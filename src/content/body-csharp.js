@@ -2,6 +2,7 @@
 import track from './csharp.js';
 import extra from './csharp-extra.js';
 import order from './csharp-order.js';
+import tryIt from './try-it.js';
 import { trackBodies } from './assemble.js';
 
-export default trackBodies(track, extra, order);
+export default trackBodies(track, extra, order, tryIt);

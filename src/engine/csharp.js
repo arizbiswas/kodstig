@@ -1071,7 +1071,9 @@ class Interp {
   }
   // Stegvis körning: sparar raden som ska köras och variablernas värden just då.
   snap(line, scope) {
-    if (!this.trace) return;
+    // Värden visas med ToString(), som kan vara elevens egen kod. Den koden ska inte
+    // spelas in som egna steg (då skulle snap anropa sig själv i all oändlighet).
+    if (!this.trace || this.snapping) return;
     this.cur = scope;
     if (this.trace.length >= TRACE_MAX) return;
     // Varje anrop blir en ram: den som körs nu först, sedan de som väntar på den.
@@ -1084,7 +1086,17 @@ class Interp {
       }
       return { name: x && x.fname ? `${x.fname}()` : 'Programmet', vars: levels.flat() };
     };
-    const frames = [frame(scope), ...this.callStack.slice().reverse().map(frame)].slice(0, 6);
+    this.snapping = true;
+    const saved = { cur: this.cur, stack: this.callStack.slice(), out: this.outLen, steps: this.steps };
+    let frames;
+    try {
+      frames = [frame(scope), ...this.callStack.slice().reverse().map(frame)].slice(0, 6);
+    } finally {
+      this.snapping = false;
+      this.cur = saved.cur;
+      this.callStack = saved.stack;
+      this.steps = saved.steps;
+    }
     this.trace.push({ line, frames, out: this.outLen });
   }
   traceStr(val) {
@@ -1092,7 +1104,7 @@ class Interp {
     if (v === null || v === undefined) return 'null';
     if (t === 'string') return JSON.stringify(v);
     if (t === 'char') return `'${v}'`;
-    if (v instanceof CsObject) return csStr(val) || `${v.cls.name}`;
+    if (v instanceof CsObject) { try { return csStr(val) || `${v.cls.name}`; } catch { return v.cls.name; } }
     const gb = genBase(t), ga = genArgs(t);
     if (gb === 'Dictionary') return `{ ${[...v].map(([k, x]) => `${this.traceStr(V(ga[0], k))}: ${this.traceStr(V(ga[1], x))}`).join(', ')} }`;
     const et = elemOf(t);

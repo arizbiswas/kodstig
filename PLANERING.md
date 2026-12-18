@@ -49,6 +49,21 @@ Eleven skriver riktig Python eller C# som styr en figur i en liten värld i pixe
 - [x] Steg 4: animation och små spel. Samma modell som Pygame Zero: eleven skriver update() och draw() (C#: void Update() och void Draw() utan static, så att de når programmets variabler som i riktig C#), och Kodstig anropar dem ungefär 30 gånger per sekund. En egen while True på toppnivå upptäcks och förklaras. En egen worker håller programmet vid liv mellan bildrutorna, varje bildruta har en egen stegbudget, och en vakthund stoppar spelet om en bildruta tar mer än 1,5 sekunder. Tangenterna gäller bara när spelytan har fokus, med tydlig fokusram, och på pekskärm finns pilknappar. Fyra spellektioner sist i kapitlet (bildrutor, tangenter, krockar och poäng, ett första spel) och två spel att leka med. Spelövningar rättas genom att spelet körs utan skärm med tangenttryck enligt ett schema.
 - [ ] Kvar att fundera på: textbeskrivning av spelets bild för skärmläsare, och fler bilder att rita med i spelen.
 
+## Fas 8: Läs medan du gör (18 december 2026)
+zira bad om en genomgång av futurecoder.io från början till slut och att det som gör den pedagogisk ska in i Kodstig, utan att bli överdrivet. futurecoders hela kurs (12 kapitel) och funktioner gicks igenom via dess öppna källkod. Det som skiljer: man läser lite, provar direkt, ser vad som hände och får förklaringen efteråt. Teorin finns alltid kvar bredvid koden.
+- [x] Teorin syns medan man övar. Under övningarna ligger lektionens text och exempel i rutan "Teorin och exemplet": bredvid övningen på breda skärmar, ihopfälld ovanför på mobil. Valet att ha den öppen eller stängd sparas.
+- [x] Exemplet går att ändra och köra. Läsdelen heter nu "Läs och prova": exemplet ligger i ett kodfält med Kör, Kör steg för steg och Återställ. En rad påminner om att gissa vad som skrivs ut innan man kör.
+- [x] "Prova själv": två eller tre små experiment per lektion i nybörjarkapitlen (Python 1–3, C# 1–3, HTML/CSS 1–2, 33 lektioner), till exempel "ta bort citattecknet och läs felet" eller "vad händer om du tar bort i += 1?". Övriga lektioner får en allmän uppmaning.
+- [x] Förutsäg och kör: efter en "Vad skrivs ut?"-fråga kan man köra koden och se vad som verkligen händer.
+- [x] Kör steg för steg i alla kodövningar i Python och C#, inte bara i Kodlabbet.
+- [x] Lösningsförslaget visas en rad i taget ("kan du skriva nästa rad själv?"), eller som ett pussel där man lägger raderna i ordning.
+- [x] Jämför med vårt förslag: när ens egen kod är rätt men skriven annorlunda kan man se Kodstigs lösning.
+- [x] Begrepp i texten: första gången ett ord ur ordlistan står i lektionstexten kan man trycka på det och läsa förklaringen på plats (högst fyra per text). Ordlistan fick tio nya grundbegrepp: uttryck, sats, tilldelning, anrop, indrag, block, kommentar, felmeddelande, undantag, klass och objekt.
+- [x] Sidan "Fastnat?" (#/fastnat): läs felet, jämför, gissa först, steg för steg, gör problemet mindre, ledtrådar, fråga Milo på ett bra sätt och sök själv. Länkad från lektionerna och ledtrådarna.
+- [x] Rättat: C#-tolkens steg för steg kraschade när ett objekt hade en egen ToString().
+- Fanns redan och behölls: trappan förutsäg, pussel, lucka, skriv själv i varje lektion, ledtrådar en i taget, förklaring per fel svar, riktade felmeddelanden på svenska, svårare nivåer ju längre man kommer.
+- [ ] Kvar att fundera på: "Prova själv" även i de senare kapitlen, och en kort sammanfattning ("det här kan du nu") i slutet av varje lektion.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.
