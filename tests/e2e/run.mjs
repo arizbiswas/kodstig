@@ -13,7 +13,9 @@ const BASE = `http://localhost:${PORT}/`;
 const EXE = process.env.CHROMIUM_PATH || (existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' : undefined);
 
 const results = [];
+// E2E_ONLY=text kör bara flöden vars namn innehåller texten.
 async function check(name, fn) {
+  if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return;
   const t = Date.now();
   try { await fn(); results.push({ name, ok: true }); console.log(`✓ ${name} (${Date.now() - t} ms)`); }
   catch (e) { results.push({ name, ok: false, err: e }); console.log(`✗ ${name}\n    ${String(e && e.stack || e).split('\n').slice(0, 4).join('\n    ')}`); }
@@ -228,6 +230,99 @@ async function main() {
       await card.locator('[data-check]').click();
       await card.locator('[data-ladder-more]').click();
       eq(await card.locator('.ladder-steps .is-solution').count(), 1, 'lösningen visas efter andra försöket');
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
+    await check('Läs och prova: exempel att ändra, steg för steg, begrepp, teorin bredvid och lösningen bit för bit', async () => {
+      const { context, page } = await newGuest(browser, { viewport: { width: 1440, height: 900 } });
+      // Lås upp lektionen genom att markera de tidigare Python-lektionerna som klara.
+      const before = LESSONS.filter((l) => l.trackId === 'python' && l.order < LESSON_BY_ID.get('py-listloop').order).map((l) => l.id);
+      await page.evaluate((ids) => {
+        const p = JSON.parse(localStorage.getItem('kodstig.guest.v1'));
+        for (const id of ids) p.doc.completed[id] = { at: new Date().toISOString() };
+        p.rev += 1;
+        localStorage.setItem('kodstig.guest.v1', JSON.stringify(p));
+      }, before);
+      await page.reload();
+      await page.locator('#main h1').waitFor();
+      await page.goto(`${BASE}#/lektion/py-listloop`);
+      const read = page.locator('.lesson .read');
+      await read.waitFor();
+      assert(await read.locator('.try-it li').count() >= 2, 'Prova själv har förslag');
+      await read.locator('[data-run-example]').click();
+      await read.locator('.output:not([hidden]) pre').waitFor();
+      eq((await read.locator('.output pre').textContent()).trim(), '10');
+      // Ändra exemplet och kör igen, återställ sedan.
+      const ta = read.locator('.example-editor textarea');
+      await ta.fill('tal = [1, 2]\nsumma = 0\nfor t in tal:\n    summa += t\nprint(summa)\n');
+      await read.locator('[data-reset-example]:not([hidden])').waitFor();
+      await read.locator('[data-run-example]').click();
+      await page.waitForFunction(() => document.querySelector('.read .output pre').textContent.trim() === '3');
+      await read.locator('[data-trace-example]').click();
+      await read.locator('.tracer').waitFor();
+      await read.locator('.tracer-controls .btn.primary').click();
+      assert((await read.locator('.tracer-code li.cur').textContent()).includes('summa = 0'));
+      await read.locator('[data-reset-example]').click();
+      eq(await read.locator('.tracer').count(), 0, 'återställning stänger steg för steg');
+      assert((await ta.inputValue()).includes('[3, 5, 2]'), 'exemplet är tillbaka');
+      // Begrepp i texten visar förklaringen på plats.
+      const term = read.locator('.prose .term-link').first();
+      await term.click();
+      await read.locator('.term-pop').waitFor();
+      eq(await term.getAttribute('aria-expanded'), 'true');
+      await term.click();
+      eq(await read.locator('.term-pop').count(), 0);
+      // Övningarna: teorin syns bredvid på bred skärm.
+      await startPractice(page);
+      await page.locator('.theory:not([hidden]) details[open]').waitFor();
+      const box = await page.locator('.theory').boundingBox();
+      const card = page.locator('.exercise-card');
+      const cbox = await card.boundingBox();
+      assert(box.x + box.width <= cbox.x + 1, 'teorin står till vänster om övningen');
+      // Förutsäg och kör.
+      await card.locator('.choice input').nth(1).check();
+      await card.locator('[data-check]').click();
+      await card.locator('[data-see-run]:not([hidden])').click();
+      await card.locator('.see-run .output pre').waitFor();
+      eq((await card.locator('.see-run .output pre').textContent()).trim(), 'kodstig');
+      // Gå till första skriv-kod-övningen.
+      const ll = LESSON_BY_ID.get('py-listloop');
+      if (await card.locator('.feedback.good').count() === 0) await solveExercise(page, ll.exercises[ll.sequence[0]]);
+      await page.locator('[data-next]').click();
+      for (const i of ll.sequence.slice(1)) {
+        if (ll.exercises[i].type === 'code') break;
+        await solveExercise(page, ll.exercises[i]);
+        await page.locator('[data-next]').click();
+      }
+      const ex = ll.exercises[ll.sequence.find((i) => ll.exercises[i].type === 'code')];
+      await card.locator('textarea').fill(ex.starter + 'print(0)\n');
+      await card.locator('[data-ex-trace]').click();
+      await card.locator('.ex-trace .tracer').waitFor();
+      await card.locator('textarea').fill(ex.starter + 'print(1)\n');
+      eq(await card.locator('.ex-trace .tracer').count(), 0, 'ändrad kod stänger steg för steg');
+      // Två fel försök, sedan lösningen en rad i taget och som pussel.
+      await card.locator('[data-check]').click();
+      await card.locator('.feedback.bad').waitFor();
+      await card.locator('[data-check]').click();
+      while (await card.locator('[data-ladder-more]').count()) await card.locator('[data-ladder-more]').click();
+      const sol = card.locator('.is-solution');
+      eq((await sol.locator('.sol-code').textContent()).split('\n').length, 1, 'först bara en rad');
+      await sol.locator('[data-sol-next]').click();
+      eq((await sol.locator('.sol-code').textContent()).split('\n').length, 2);
+      await sol.locator('[data-sol-puzzle]').click();
+      const lines = ex.solution.split('\n').filter((l) => l.trim());
+      for (const line of lines) await sol.evaluate((c, l) => [...c.querySelectorAll('[data-sol-pick]')].find((b) => b.textContent === l).click(), line);
+      assert((await sol.textContent()).includes('Rätt ordning'), 'pusslet godkänns');
+      // Egen, annorlunda men rätt lösning visar vårt förslag att jämföra med.
+      await card.locator('textarea').fill(`${ex.solution}\n# min egen kommentar\n`);
+      await card.locator('[data-check]').click();
+      await card.locator('.feedback.good').waitFor();
+      await card.locator('details.compare').waitFor();
+      // Fastnat?
+      await page.locator('.lesson-top a[href="#/fastnat"]').click();
+      await page.locator('.help h1').waitFor();
+      assert(await page.locator('.help-steps li').count() >= 8);
       eq(page.errors.length, 0, page.errors.join('\n'));
       await context.close();
     });

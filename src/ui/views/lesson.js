@@ -6,7 +6,9 @@ import { saveLessonState, completeLesson, pref } from '../../state/model.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
-import { runCode, runPixelCode, previewFor } from '../../engine/runner.js';
+import { runCode, runPixelCode, traceCode, previewFor } from '../../engine/runner.js';
+import { mountTracer } from '../tracer.js';
+import { linkTerms, bindTerms } from '../terms.js';
 import { createStage } from '../pixel-stage.js';
 import { createGameStage } from '../game-stage.js';
 import { openCelebration } from '../celebrate.js';
@@ -43,14 +45,29 @@ export function render(ctx, lessonId) {
   const el = h(`<section class="page lesson" aria-labelledby="lesson-h">
     <div class="lesson-top">
       <a class="back" href="#/lar?kapitel=${chapter.id}">← ${esc(chapter.title)}</a>
-      <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
+      <span class="row gap"><a class="btn ghost small" href="#/fastnat">Fastnat?</a><button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button></span>
     </div>
     <h1 id="lesson-h">${esc(lesson.title)}</h1>
     <p class="lesson-meta">${esc(track.name)} · ${esc(TIER_NAMES[lesson.tier])} · ${TIER_XP[lesson.tier]} XP${wasCompleted ? ' · Avklarad tidigare' : ''}</p>
     <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}"><span></span></div>
-    <div class="lesson-stage"></div>
+    <div class="lesson-body">
+      <aside class="theory" aria-label="Teorin i lektionen" hidden>
+        <details class="theory-box"${theoryOpen() ? ' open' : ''}>
+          <summary>Teorin och exemplet</summary>
+          <div class="prose small">${linkTerms(rich(lesson.text), lesson.lang)}</div>
+          <pre class="code-block small"><code>${esc(lesson.example)}</code></pre>
+        </details>
+      </aside>
+      <div class="lesson-stage"></div>
+    </div>
   </section>`);
   const stage = el.querySelector('.lesson-stage');
+  const theory = el.querySelector('.theory');
+  // Teorin finns kvar bredvid övningarna (under 1360 px ihopfälld ovanför), så att
+  // man kan läsa och göra samtidigt.
+  theory.querySelector('details').addEventListener('toggle', (e) => {
+    try { localStorage.setItem('kodstig.theory', e.target.open ? 'open' : 'closed'); } catch { /* privat läge */ }
+  });
   const bar = el.querySelector('.lesson-progress');
   let current = null;
   let saveTimer = null;
@@ -69,22 +86,65 @@ export function render(ctx, lessonId) {
 
   ctx.app.codeSource = () => (current && current.context ? { code: (current.code && current.code()) || '', lang: lesson.lang, from: 'lektion', context: current.context() } : null);
 
+  // Läs och prova: texten, sedan exemplet i ett kodfält där man kan ändra, köra och
+  // köra steg för steg. Tanken från futurecoder: läs lite, prova direkt, se vad som händer.
+  let exEditor = null;
+  let exTrace = null;
+  let exTimer = null;
+  const runnable = !lesson.pixel && (lesson.lang === 'python' || lesson.lang === 'csharp');
+  const editable = runnable || (!lesson.pixel && lesson.lang === 'web');
+  const closeExTrace = () => { if (exTrace) { exTrace.destroy(); exTrace = null; } };
+
   const showRead = () => {
     if (current && current.destroy) current.destroy();
     current = null;
+    closeExTrace();
+    theory.hidden = true;
+    el.querySelector('.lesson-body').classList.remove('practicing');
     const isWeb = lesson.lang === 'web';
+    const tips = lesson.tryIt || (editable ? [isWeb ? 'Ändra något i exemplet, till exempel en text eller en färg, och se vad som händer i förhandsvisningen.' : 'Ändra något i exemplet, till exempel ett tal eller en text, och kör igen. Stämde det du trodde?'] : []);
     stage.innerHTML = `<article class="card read">
-      <h2 class="step-label">Läs</h2>
-      <div class="prose">${rich(lesson.text)}</div>
+      <h2 class="step-label">${editable ? 'Läs och prova' : 'Läs'}</h2>
+      <div class="prose">${linkTerms(rich(lesson.text), lesson.lang)}</div>
       <h3 class="ex-h">${lesson.lang === 'text' ? 'Så här kan det se ut' : 'Exempel'}</h3>
-      <pre class="code-block"><code>${esc(lesson.example)}</code></pre>
+      ${runnable ? '<p class="predict-nudge">Innan du kör: läs exemplet rad för rad och gissa vad som skrivs ut. Kör sedan och jämför.</p>' : ''}
+      ${editable ? '<div class="example-editor"></div>' : `<pre class="code-block"><code>${esc(lesson.example)}</code></pre>`}
       ${lesson.exampleInput ? `<p class="tiny muted">Indata när exemplet körs, en rad per läsning: <code>${esc(lesson.exampleInput.replace(/\n$/, '').split('\n').join(' ⏎ '))}</code></p>` : ''}
-      ${lesson.pixel ? '<div class="read-stage"></div><div class="row"><button class="btn secondary small" type="button" data-run-pixel>Kör exemplet</button></div>' : lesson.lang === 'text' ? '<p class="tiny muted">Kodstig kan inte köra en riktig terminal. Öva kommandona här och prova dem sedan på din egen dator.</p>' : isWeb ? `<div class="preview"><span class="output-label">Så här ser det ut</span><iframe title="Exemplets resultat" sandbox="" referrerpolicy="no-referrer"></iframe></div>`
-        : '<div class="row"><button class="btn secondary small" type="button" data-run-example>Kör exemplet</button></div><div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>'}
+      ${lesson.pixel ? '<div class="read-stage"></div><div class="row"><button class="btn secondary small" type="button" data-run-pixel>Kör exemplet</button></div>' : lesson.lang === 'text' ? '<p class="tiny muted">Kodstig kan inte köra en riktig terminal. Öva kommandona här och prova dem sedan på din egen dator.</p>' : isWeb ? `<div class="preview"><span class="output-label">Så här ser det ut</span><iframe title="Exemplets resultat" sandbox="" referrerpolicy="no-referrer"></iframe></div>
+        <div class="row gap wrap"><button class="btn ghost small" type="button" data-reset-example hidden>Återställ exemplet</button></div>`
+        : `<div class="row gap wrap">
+            <button class="btn secondary small" type="button" data-run-example>Kör exemplet</button>
+            <button class="btn ghost small" type="button" data-trace-example>Kör steg för steg</button>
+            <button class="btn ghost small" type="button" data-reset-example hidden>Återställ exemplet</button>
+          </div>
+          <div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>
+          <div class="example-trace"></div>`}
+      ${tips.length ? `<section class="try-it" aria-labelledby="try-h">
+        <h3 id="try-h" class="try-h">Prova själv</h3>
+        <ul>${tips.map((t) => `<li>${inline(t)}</li>`).join('')}</ul>
+        <p class="tiny muted">Inget kan gå sönder. Ändra, kör och se vad som händer. Återställ tar tillbaka exemplet.</p>
+      </section>` : ''}
       <div class="row end"><button class="btn primary" type="button" data-start>${Object.keys(state.solved).length ? 'Fortsätt öva' : 'Börja öva'}</button></div>
     </article>`;
     const ifr = stage.querySelector('iframe');
-    if (ifr) { const pv = previewFor(lesson.example, true); ifr.setAttribute('sandbox', pv.sandbox); ifr.srcdoc = pv.srcdoc; }
+    const showPreview = () => { if (!ifr) return; const pv = previewFor(exEditor ? exEditor.value : lesson.example, true); ifr.setAttribute('sandbox', pv.sandbox); ifr.srcdoc = pv.srcdoc; };
+    exEditor = null;
+    if (editable) {
+      exEditor = codeEditor({
+        value: lesson.example,
+        lang: lesson.lang,
+        label: 'Exemplet. Du kan ändra det och köra igen.',
+        rows: Math.min(18, lesson.example.split('\n').length + 1),
+        onInput: (v) => {
+          const reset = stage.querySelector('[data-reset-example]');
+          if (reset) reset.hidden = v === lesson.example;
+          closeExTrace();
+          if (isWeb) { clearTimeout(exTimer); exTimer = setTimeout(showPreview, 300); }
+        },
+      });
+      stage.querySelector('.example-editor').append(exEditor.el);
+    }
+    showPreview();
     if (lesson.game) {
       // Spellektion: exemplet körs som ett riktigt spel.
       readStage = createGameStage();
@@ -100,6 +160,11 @@ export function render(ctx, lessonId) {
   const showExercise = (pos) => {
     if (current && current.destroy) current.destroy();
     if (readStage) { readStage.destroy(); readStage = null; }
+    closeExTrace();
+    clearTimeout(exTimer);
+    exEditor = null;
+    theory.hidden = false;
+    el.querySelector('.lesson-body').classList.add('practicing');
     const i = seq[pos];
     const ex = lesson.exercises[i];
     const wrap = h(`<article class="card exercise-card" data-i="${i}">
@@ -185,9 +250,30 @@ export function render(ctx, lessonId) {
       b.disabled = false;
       if (readStage) readStage.load(run);
     }),
+    on(el, 'click', '[data-trace-example]', async (e, b) => {
+      b.disabled = true;
+      closeExTrace();
+      const code = exEditor ? exEditor.value : lesson.example;
+      const result = await traceCode(lesson.lang, code, lesson.exampleInput);
+      b.disabled = false;
+      if (!b.isConnected || !result.trace || !result.trace.length) return;
+      stage.querySelector('.output').hidden = true;
+      exTrace = mountTracer(stage.querySelector('.example-trace'), { code, result, title: 'Exemplet steg för steg', onClose: () => { closeExTrace(); b.focus(); } });
+      exTrace.focusFirst();
+    }),
+    on(el, 'click', '[data-reset-example]', (e, b) => {
+      if (!exEditor) return;
+      exEditor.value = lesson.example;
+      exEditor.textarea.dispatchEvent(new Event('input'));
+      const out = stage.querySelector('.output');
+      if (out) out.hidden = true;
+      exEditor.textarea.focus();
+    }),
+    bindTerms(el),
     on(el, 'click', '[data-run-example]', async (e, b) => {
       b.disabled = true;
-      const run = await runCode(lesson.lang, lesson.example, [], { input: lesson.exampleInput });
+      closeExTrace();
+      const run = await runCode(lesson.lang, exEditor ? exEditor.value : lesson.example, [], { input: lesson.exampleInput });
       b.disabled = false;
       const out = stage.querySelector('.output');
       out.hidden = false;
@@ -204,12 +290,29 @@ export function render(ctx, lessonId) {
     destroy() {
       clearTimeout(saveTimer);
       if (saveTimer) persist(true);
+      clearTimeout(exTimer);
+      closeExTrace();
       if (current && current.destroy) current.destroy();
       if (readStage) readStage.destroy();
       cleanups.forEach((f) => f());
       ctx.app.codeSource = null;
     },
   };
+}
+
+// Kort text med `kod` och **fetstil**, utan stycken.
+function inline(t) {
+  return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
+// Teorin bredvid övningarna är öppen på breda skärmar och ihopfälld på smala, tills
+// eleven själv väljer.
+function theoryOpen() {
+  try {
+    const v = localStorage.getItem('kodstig.theory');
+    if (v) return v === 'open';
+    return window.matchMedia('(min-width: 1360px)').matches;
+  } catch { return false; }
 }
 
 export { codeEditor };

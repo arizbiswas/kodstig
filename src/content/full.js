@@ -11,6 +11,7 @@ import webExtra from './web-extra.js';
 import csharpOrder from './csharp-order.js';
 import pythonOrder from './python-order.js';
 import webOrder from './web-order.js';
+import TRY_IT from './try-it.js';
 import { TIER_NAMES, stairOrder, lessonBody, decorate } from './assemble.js';
 
 export { TIER_NAMES, stairOrder };
@@ -23,7 +24,7 @@ const ORDER = { ...csharpOrder, ...pythonOrder, ...webOrder };
 // Kopior, så att källfilerna aldrig ändras (spårens innehållsfiler läser samma objekt).
 export const TRACKS = [csharp, python, web, git].map((t) => ({
   ...t,
-  chapters: t.chapters.map((ch) => ({ ...ch, lessons: ch.lessons.map((l) => ({ ...l, ...lessonBody(l, EXTRA, ORDER) })) })),
+  chapters: t.chapters.map((ch) => ({ ...ch, lessons: ch.lessons.map((l) => ({ ...l, ...lessonBody(l, EXTRA, ORDER, TRY_IT) })) })),
 }));
 export const TRACK_IDS = TRACKS.map((t) => t.id);
 

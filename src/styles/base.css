@@ -693,3 +693,48 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 .game-pad { display: none; gap: .4rem; flex-wrap: wrap; }
 @media (pointer: coarse) { .game-pad { display: flex; } }
 .game-pad .btn { min-width: 3rem; touch-action: none; user-select: none; }
+
+/* ---------- Läs och prova (efter futurecoder) ---------- */
+.predict-nudge { margin: .2rem 0 .5rem; padding: .45rem .7rem; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: .95rem; }
+.example-editor { margin-bottom: .5rem; }
+.example-trace:not(:empty) { margin-top: .8rem; }
+.read .output { margin-top: .5rem; }
+.try-it { margin-top: 1rem; padding: .7rem .9rem; border: 1px dashed var(--line); border-radius: var(--radius-sm); }
+.try-it .try-h { font-size: 1rem; margin: 0 0 .3rem; }
+.try-it ul { margin: 0 0 .3rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .25rem; }
+.try-it p { margin: 0; }
+
+/* Begrepp i texten som visar ordlistans förklaring på plats. */
+.term-link { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: help; text-decoration: underline dotted var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.term-link[aria-expanded="true"] { background: var(--accent-soft); border-radius: 4px; }
+.term-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.term-pop { margin: -.3rem 0 .8rem; padding: .6rem .8rem; background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); font-size: .95rem; }
+.term-pop p { margin: 0 0 .35rem; }
+.term-pop p:last-child { margin: 0; }
+.term-pop .code-block { margin: .3rem 0; }
+
+/* Teorin bredvid övningarna. */
+.lesson-body { display: block; }
+.theory { margin-bottom: .8rem; }
+.theory-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .9rem; }
+.theory-box > summary { cursor: pointer; font-weight: 650; color: var(--accent); padding: .15rem 0; }
+.theory-box[open] > summary { margin-bottom: .5rem; }
+.prose.small { font-size: .95rem; }
+.theory .code-block { max-height: 18rem; overflow: auto; }
+@media (min-width: 1360px) {
+  .page.lesson:has(.lesson-body.practicing) { max-width: 1320px; }
+  .lesson-body.practicing { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .lesson-body.practicing .theory { position: sticky; top: 1rem; margin: 0; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+
+/* Kör koden efter en förutsägelse, lösningen bit för bit och som pussel. */
+.see-run .output { margin-top: .4rem; }
+.ex-trace:not(:empty) { margin-top: .6rem; }
+.sol-actions { margin-top: .4rem; }
+.sol-puzzle { margin-top: .5rem; }
+.sol-puzzle .order-answer { min-height: 2.4rem; }
+.compare { margin-top: .5rem; }
+.compare > summary { cursor: pointer; font-weight: 600; }
+.help-steps { display: flex; flex-direction: column; gap: .8rem; padding-left: 1.3rem; }
+.help-steps h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
+.help-steps p { margin: 0 0 .3rem; }

@@ -23,21 +23,23 @@ export function fitsReview(ex, lesson) {
 }
 
 // Det som bara behövs när man öppnar en lektion. Resten står i innehållsförteckningen.
-export const BODY_KEYS = ['text', 'example', 'exampleInput', 'exercises'];
+export const BODY_KEYS = ['text', 'example', 'exampleInput', 'exercises', 'tryIt'];
 
 // Lektionens övningar: grundövningarna, sedan extraövningar och sist förutsägelser
 // och ordningspussel. Index för gamla övningar ändras alltså aldrig.
-export function lessonBody(l, extra = {}, order = {}) {
+// tryIt: förslag på saker att ändra i exemplet ("Prova själv"), om lektionen har några.
+export function lessonBody(l, extra = {}, order = {}, tryIt = {}) {
   const exercises = [...l.exercises, ...(extra[l.id] || []), ...(order[l.id] || [])];
   const body = { exercises, sequence: stairOrder(exercises) };
+  if (tryIt[l.id]) body.tryIt = tryIt[l.id];
   for (const k of BODY_KEYS) if (k !== 'exercises' && l[k] !== undefined) body[k] = l[k];
   return body;
 }
 
 /** Innehållet för alla lektioner i ett spår: { lektions-id: { text, example, exercises, ... } }. */
-export function trackBodies(track, extra, order) {
+export function trackBodies(track, extra, order, tryIt) {
   const out = {};
-  for (const ch of track.chapters) for (const l of ch.lessons) out[l.id] = lessonBody(l, extra, order);
+  for (const ch of track.chapters) for (const l of ch.lessons) out[l.id] = lessonBody(l, extra, order, tryIt);
   return out;
 }
 
