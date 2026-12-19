@@ -1,0 +1,273 @@
+/* Kodstigs designsystem (fas 11). Ligger ovanpå base.css och under minecraft.css,
+   så att Minecraft är en färg- och formväxling ovanpå samma system.
+   Alla delar syns på den dolda sidan #/stil. */
+
+:root {
+  /* Avstånd */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem;
+  /* Rundning */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --radius-pill: 999px;
+  /* Skuggor: mjuk för kort, "tryckbar" kant för knappar */
+  --shadow: 0 1px 2px rgb(31 29 43 / 6%), 0 8px 24px rgb(60 40 120 / 7%);
+  --shadow-lift: 0 2px 4px rgb(31 29 43 / 8%), 0 14px 32px rgb(60 40 120 / 12%);
+  --press: 4px;
+  /* Typsnitt: rundat rubriktypsnitt, systemets typsnitt för brödtext */
+  --heading-font: 'Nunito Variable', 'Nunito', var(--font);
+  --fs-display: clamp(2.1rem, 1.4rem + 3vw, 3.4rem);
+  --fs-1: clamp(1.7rem, 1.3rem + 1.6vw, 2.3rem);
+  --fs-2: 1.3rem;
+  --fs-3: 1.08rem;
+  /* Lägen och belöning */
+  --gold: #e8a317;
+  --gold-soft: #fff3d1;
+  --gold-ink: #6b4a00;
+  --accent-press: #432c8a;
+  --good-press: #155c33;
+  --locked: #a7a2b8;
+}
+
+h1, h2, h3, .h-display { font-family: var(--heading-font); font-weight: 800; letter-spacing: -.01em; }
+h1 { font-size: var(--fs-1); }
+h2 { font-size: var(--fs-2); }
+h3 { font-size: var(--fs-3); }
+.h-display { font-size: var(--fs-display); line-height: 1.1; margin: 0; }
+.eyebrow { font-family: var(--heading-font); font-weight: 800; letter-spacing: .07em; }
+
+/* ---------- Tryckbara knappar ---------- */
+.btn { font-family: var(--heading-font); font-weight: 800; letter-spacing: .01em; transition: transform .08s ease, box-shadow .08s ease, background-color .15s, filter .15s; }
+.btn.primary { box-shadow: 0 var(--press) 0 var(--accent-press); margin-bottom: var(--press); }
+.btn.secondary { box-shadow: 0 var(--press) 0 color-mix(in srgb, var(--accent) 45%, var(--line)); margin-bottom: var(--press); }
+.btn.danger { box-shadow: 0 var(--press) 0 #7d1a14; margin-bottom: var(--press); }
+.btn.ghost { box-shadow: 0 3px 0 var(--line); margin-bottom: 3px; }
+.btn.primary:active:not(:disabled), .btn.secondary:active:not(:disabled), .btn.danger:active:not(:disabled) { transform: translateY(var(--press)); box-shadow: 0 0 0 transparent; }
+.btn.ghost:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
+.btn:disabled { box-shadow: none; }
+.btn.small { --press: 3px; }
+
+/* ---------- Kort ---------- */
+.card { border-radius: var(--radius); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.feedback { border-radius: var(--radius-sm); }
+.code-block, pre.code-block { border-radius: var(--radius-sm); }
+
+/* ---------- Spårmärken ---------- */
+.track-badge {
+  display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 .35rem; border-radius: 9px;
+  background: var(--track, var(--accent)); color: #fff; font: 800 .8rem/1 var(--mono); flex: none;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%);
+}
+.track-badge.big { min-width: 52px; height: 52px; border-radius: 15px; font-size: 1.05rem; }
+.track-btn { flex-direction: row; align-items: center; gap: .6rem; border-radius: var(--radius-sm); box-shadow: 0 3px 0 var(--line); margin-bottom: 3px; }
+.track-btn .tb-text { display: flex; flex-direction: column; align-items: flex-start; }
+.track-btn .tb-name { font-family: var(--heading-font); font-weight: 800; }
+.track-btn[aria-pressed="true"] { border-color: var(--track, var(--accent)); background: color-mix(in srgb, var(--track, var(--accent)) 10%, var(--surface)); color: var(--text); box-shadow: 0 3px 0 var(--track, var(--accent)); }
+.track-btn[data-track] { --track: var(--accent); }
+.track-btn[data-track="python"] { --track: var(--track-python); }
+.track-btn[data-track="csharp"] { --track: var(--track-csharp); }
+.track-btn[data-track="web"] { --track: var(--track-web); }
+.track-btn[data-track="git"] { --track: var(--track-git); }
+
+/* ---------- Toppfält: svit, dagsmål, XP ---------- */
+.deskbar { display: none; }
+@media (min-width: 901px) {
+  .deskbar { display: flex; justify-content: flex-end; position: sticky; top: 0; z-index: 20; margin-left: var(--sidebar-w); padding: .6rem clamp(1rem, 3vw, 2.5rem) 0; pointer-events: none; }
+  .deskbar .hud { pointer-events: auto; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: .25rem .4rem; box-shadow: var(--shadow); }
+  .main { padding-top: .4rem; }
+  body.focus-lesson .deskbar { display: none; }
+  body.focus-lesson .main { padding-top: 1.5rem; }
+}
+.hud { display: flex; align-items: center; gap: .15rem; }
+.hud-item { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .55rem; border-radius: var(--radius-pill); color: var(--text); text-decoration: none; font-family: var(--heading-font); font-weight: 800; font-size: .95rem; min-height: 36px; }
+.hud-item small { font-weight: 700; color: var(--muted); font-size: .75rem; }
+@media (hover: hover) { .hud-item:hover { background: var(--accent-soft); } }
+.hud-ico { font-size: 1.05rem; line-height: 1; }
+.hud-streak:not(.lit) .hud-ico { filter: grayscale(1); opacity: .55; }
+.hud-ico.xp { color: var(--gold); font-size: 1.15rem; }
+.goal-ring { flex: none; }
+.goal-ring .gr-bg { fill: none; stroke: var(--line); stroke-width: 4; }
+.goal-ring .gr-fg { fill: none; stroke: var(--good); stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+.goal-ring .gr-check { fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hud-mobile { gap: 0; }
+.hud-mobile .hud-item { padding: .2rem .35rem; font-size: .88rem; }
+.hud-mobile .hud-goal .hud-num, .hud-mobile .hud-xp small { display: none; }
+@media (max-width: 360px) { .hud-mobile .hud-xp { display: none; } }
+
+/* ---------- Lärstigen som spelbräde ---------- */
+.board-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 1.4rem; align-items: start; margin-bottom: 2rem; }
+.board-side { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 4.2rem; }
+.board-side .side-cards { display: flex; flex-direction: column; gap: 1rem; }
+.board { background: linear-gradient(180deg, color-mix(in srgb, var(--track, var(--accent)) 9%, var(--surface)) 0, var(--surface) 160px); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.1rem 1.1rem 1.6rem; }
+[data-tc="python"] { --track: var(--track-python); }
+[data-tc="csharp"] { --track: var(--track-csharp); }
+[data-tc="web"] { --track: var(--track-web); }
+[data-tc="git"] { --track: var(--track-git); }
+.board.gold { background: linear-gradient(180deg, var(--gold-soft) 0, var(--surface) 180px); border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
+.board-head { display: flex; gap: .9rem; align-items: center; margin-bottom: .6rem; }
+.board-head h2 { margin: 0 0 .3rem; }
+.board-head .eyebrow { margin: 0; }
+.board-head-text { flex: 1; min-width: 0; }
+.board-head .tiny { margin: .3rem 0 0; }
+.board-bar { margin: .2rem 0 0; height: 10px; }
+.board-bar span { background: var(--track, var(--accent)); }
+.board.gold .board-bar span { background: var(--gold); }
+.chapter-badge { position: relative; flex: none; }
+.cb-num { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: var(--surface); border: 2px solid var(--track, var(--accent)); font: 800 .8rem/1 var(--heading-font); padding: 0 .3rem; }
+.cb-crown { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 1.1rem; }
+.board-path { position: relative; padding: .8rem 0 .4rem; }
+.board-line { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.board-line .bl-bg { fill: none; stroke: var(--line); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 14; }
+.board-line .bl-done { fill: none; stroke: color-mix(in srgb, var(--track, var(--accent)) 55%, transparent); stroke-width: 8; stroke-linecap: round; }
+.board.gold .board-line .bl-done { stroke: var(--gold); }
+.nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; position: relative; }
+.node { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; transform: translateX(calc(var(--k, 0) * min(110px, 22vw))); }
+.node-btn {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; text-decoration: none;
+  background: color-mix(in srgb, var(--track, var(--accent)) 18%, var(--surface)); color: var(--track, var(--accent));
+  border: 3px solid color-mix(in srgb, var(--track, var(--accent)) 45%, var(--surface));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--track, var(--accent)) 35%, var(--line)); transition: transform .1s, box-shadow .1s;
+}
+.node-btn .ico { width: 28px; height: 28px; stroke-width: 2.6; }
+.node-star { font-size: 1.6rem; line-height: 1; }
+a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
+@media (hover: hover) { a.node-btn:hover { filter: brightness(1.05); transform: translateY(-2px); } }
+.node-title { font-size: .8rem; font-weight: 700; color: var(--muted); max-width: 160px; text-align: center; line-height: 1.2; }
+.n-done .node-btn { background: var(--track, var(--accent)); color: #fff; border-color: var(--track, var(--accent)); box-shadow: 0 5px 0 color-mix(in srgb, var(--track, var(--accent)) 70%, #000); }
+.node.gold .node-btn, .n-done.gold .node-btn { background: var(--gold); border-color: var(--gold); color: #fff; box-shadow: 0 5px 0 #a8730b; }
+.n-next .node-btn { width: 78px; height: 78px; background: var(--track, var(--accent)); color: #fff; border-color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, var(--track, var(--accent)) 70%, #000), 0 0 0 6px color-mix(in srgb, var(--track, var(--accent)) 22%, transparent); }
+.n-next .node-btn .ico { width: 34px; height: 34px; }
+.n-next .node-title { color: var(--text); font-size: .9rem; }
+.n-locked .node-btn { background: var(--surface-2); color: var(--locked); border-color: var(--line); box-shadow: 0 5px 0 var(--line); }
+.node-milo { position: absolute; top: -10px; display: flex; align-items: center; gap: .2rem; width: 170px; }
+.node-milo.right { left: calc(50% + 46px); }
+.node-milo.left { right: calc(50% + 46px); flex-direction: row-reverse; }
+.node-milo .milo { width: 64px; flex: none; }
+.node-bubble { position: relative; background: var(--surface); border: 2px solid var(--track, var(--accent)); border-radius: 14px; padding: .35rem .7rem; font: 800 .9rem/1.2 var(--heading-font); color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+@media (hover: hover) { .node-bubble:hover { background: color-mix(in srgb, var(--track, var(--accent)) 10%, var(--surface)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .n-next .node-btn { animation: node-pulse 2.2s ease-in-out infinite; }
+  .node-milo .milo-wave { animation: wave 1.2s ease-in-out 2; }
+}
+@keyframes node-pulse { 0%, 100% { box-shadow: 0 6px 0 color-mix(in srgb, var(--track, var(--accent)) 70%, #000), 0 0 0 6px color-mix(in srgb, var(--track, var(--accent)) 22%, transparent); } 50% { box-shadow: 0 6px 0 color-mix(in srgb, var(--track, var(--accent)) 70%, #000), 0 0 0 12px color-mix(in srgb, var(--track, var(--accent)) 8%, transparent); } }
+.path-h { font-size: 1.1rem; margin: 0 0 .6rem; }
+/* Klara kapitel blir guld */
+.station.s-done .station-node { background: var(--gold); color: #fff; }
+.station.s-done .station-btn { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); }
+.path-done { stroke: var(--gold); }
+@media (max-width: 900px) {
+  .board-wrap { grid-template-columns: 1fr; }
+  .board-side { position: static; }
+  .node-milo { width: 140px; }
+  .node-milo .milo { width: 52px; }
+}
+@media (max-width: 420px) {
+  .node { transform: translateX(calc(var(--k, 0) * 58px)); }
+  .node-milo { width: 118px; }
+  .node-milo.right { left: calc(50% + 42px); }
+  .node-milo.left { right: calc(50% + 42px); }
+  .node-bubble { font-size: .8rem; padding: .3rem .5rem; }
+}
+
+/* ---------- Milo i lektionen ---------- */
+.ab-milo { width: 46px; flex: none; display: block; margin: -10px 0 -6px; }
+@media (max-width: 560px) { .ab-milo { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .is-good .ab-milo .milo-head { animation: nod .5s ease-in-out 2; transform-origin: 50% 80%; transform-box: fill-box; }
+  .milo-cheer.on .milo-extra { animation: twinkle 1s ease-in-out infinite alternate; }
+  .mood-sleep .milo-extra { animation: drift 2.4s ease-in-out infinite; }
+  .mood-think .milo-extra { animation: twinkle 1.6s ease-in-out infinite alternate; }
+}
+@keyframes nod { 50% { transform: rotate(6deg) translateY(2px); } }
+@keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
+@keyframes drift { 0%, 100% { transform: translateY(0); opacity: .6; } 50% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---------- Startsidan ---------- */
+.hero-art { gap: .4rem; }
+.hero-milo { width: min(150px, 40%); }
+.hero-try { width: min(360px, 100%); text-align: left; }
+.hero-try .hero-code { margin: 0 0 .6rem; box-shadow: none; }
+.hero-try .eyebrow { margin-bottom: .4rem; }
+.hero-q { font-weight: 700; margin: 0 0 .5rem; }
+.hero-picks .btn.picked { background: var(--accent-soft); }
+.hero-fb { margin: .3rem 0 0; min-height: 1.4em; }
+.hero-fb.good { color: var(--good); }
+.hero-fb.soft { color: var(--gold-ink); }
+.step-art { display: block; position: relative; height: 54px; margin-bottom: .6rem; }
+.art-read .ar-line { position: absolute; left: 0; height: 9px; border-radius: 5px; background: var(--accent-soft); width: 70%; top: 10px; }
+.art-read .ar-line.short { width: 45%; top: 28px; }
+.art-read .ar-cursor { position: absolute; left: 47%; top: 25px; width: 3px; height: 15px; background: var(--accent); border-radius: 2px; }
+.art-practice .ap-box { position: absolute; left: 0; top: 8px; width: 38px; height: 38px; border-radius: 10px; border: 3px solid var(--good); }
+.art-practice .ap-check { position: absolute; left: 9px; top: 7px; font: 900 1.6rem/1.5 var(--heading-font); color: var(--good); }
+.art-build .ab-block { position: absolute; width: 26px; height: 16px; border-radius: 5px; }
+.art-build .b1 { left: 0; top: 34px; background: var(--track-python); }
+.art-build .b2 { left: 28px; top: 34px; background: var(--track-csharp); }
+.art-build .b3 { left: 14px; top: 16px; background: var(--track-web); }
+@media (prefers-reduced-motion: no-preference) {
+  .art-read .ar-cursor { animation: blink 1s steps(1) infinite; }
+  .art-practice .ap-check { animation: pop-check 2.4s ease-in-out infinite; }
+  .art-build .b3 { animation: drop 2.4s ease-in-out infinite; }
+}
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pop-check { 0%, 30% { transform: scale(0); } 45% { transform: scale(1.25); } 55%, 100% { transform: scale(1); } }
+@keyframes drop { 0%, 25% { transform: translateY(-22px); opacity: 0; } 50%, 100% { transform: translateY(0); opacity: 1; } }
+
+/* ---------- Designsystemsidan ---------- */
+.style-guide .card { margin-bottom: 1rem; }
+.sg-colors { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .5rem; }
+.sg-colors li { display: flex; align-items: center; gap: .5rem; }
+.sg-swatch { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); flex: none; }
+.sg-nodes { flex-direction: row; flex-wrap: wrap; gap: 1.4rem; align-items: flex-start; }
+.sg-bar { position: static; display: inline-flex; border-radius: var(--radius-sm); padding: .6rem 1rem; margin: 0; }
+.sg-moods { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem; text-align: center; }
+.sg-moods li { display: flex; flex-direction: column; align-items: center; gap: .3rem; font-size: .85rem; }
+.sg-milo { width: 96px; }
+
+/* ---------- Mörkt läge (Klassisk) ---------- */
+:root[data-dark]:not([data-theme="minecraft"]) {
+  --bg: #17151f;
+  --bg-2: #1e1b29;
+  --surface: #23202f;
+  --surface-2: #1c1a26;
+  --text: #f1eef9;
+  --muted: #b3acc8;
+  --line: #3a3550;
+  --accent: #a38bff;
+  --accent-ink: #160f2e;
+  --accent-soft: #2f2750;
+  --accent-press: #6f58c9;
+  --good: #6fdc9a;
+  --good-soft: #193526;
+  --bad: #ff8f84;
+  --bad-soft: #43201d;
+  --warn-soft: #3d3216;
+  --gold-soft: #3a2f12;
+  --gold-ink: #ffd572;
+  --done: #4cc47c;
+  --locked: #6d6884;
+  --code-bg: #0f0d16;
+  --code-text: #f3f0ff;
+  --focus: #8ab4ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+  --track-python: #5b9bd8;
+  --track-csharp: #3fb950;
+  --track-web: #f0784f;
+  --track-git: #f08040;
+  color-scheme: dark;
+}
+:root[data-dark]:not([data-theme="minecraft"]) .feedback.bad,
+:root[data-dark]:not([data-theme="minecraft"]) .exercise .feedback.bad { background: var(--warn-soft); color: #ffe2a0; }
+:root[data-dark]:not([data-theme="minecraft"]) .answer-bar.is-bad { color: #ffe2a0; }
+:root[data-dark]:not([data-theme="minecraft"]) .feedback.good { color: var(--good); }
+:root[data-dark]:not([data-theme="minecraft"]) .editor-hl { background: rgba(240, 196, 25, .16); }
+:root[data-dark]:not([data-theme="minecraft"]) .notice { color: var(--text); }
+@media (max-width: 560px) {
+  .learn .track-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .learn .track-btn { padding: .45rem .6rem; min-width: 0; }
+  .learn .track-btn .tb-name { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .learn .track-btn .tb-text { min-width: 0; }
+}
+:root[data-dark]:not([data-theme="minecraft"]) .track-badge { color: #11131a; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 22%); }
+:root[data-dark]:not([data-theme="minecraft"]) .btn.danger { color: #2a0d0a; }
+.sg-h { font-family: var(--heading-font); font-weight: 800; margin: 0; line-height: 1.2; }
+.sg-h1 { font-size: var(--fs-1); } .sg-h2 { font-size: var(--fs-2); } .sg-h3 { font-size: var(--fs-3); }
+.term dd pre { white-space: pre-wrap; overflow-wrap: anywhere; }

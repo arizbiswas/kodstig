@@ -85,6 +85,16 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Småfel: ett kort besked överst i återkopplingen för vanliga missar, till exempel "Menade du print?" (stora och små bokstäver eller en felstavning), saknat kolon eller semikolon, = i stället för ==, krokiga citattecken och utskrift som bara skiljer i stora bokstäver, mellanslag, skiljetecken eller en rad för mycket. Knappen "Varför blev det fel? Fråga Milo" öppnar Milo med frågan ifylld och uppgiften bifogad.
 - [x] Spårfärger: Python blå, C# grön, HTML/CSS orange, Git rödorange (GitHubs språkfärger). Används mer i fas 11.
 
+### Fas 11: Den stora utseendelyftet (steg 3)
+- [x] Designsystem (`src/styles/system.css`): rundat rubriktypsnitt (Nunito, ligger i appen), typskala, avstånd, mjukare skuggor, större rundning, "tryckbara" knappar med kant som trycks ner, och tydliga lägen: låst, öppen, nästa, klar och guld. Den dolda sidan `#/stil` visar alla delar. Minecraft är samma system med kantiga block och egna färger.
+- [x] Mörkt läge för Klassisk: följer enheten från början, och går att välja Ljust, Mörkt eller Som enheten under Inställningar. Sätts före första ritningen så att sidan inte blinkar.
+- [x] Lärstigen som spelbräde överst på Lär dig: kapitlet du är i med en rund nod per lektion i sicksack, ett märke per kapitel med spårets färg och nummer, en framstegsrad, guld och krona när kapitlet är klart, och Milo som vinkar vid nästa nod med en Starta-bubbla (sover efter en vecka utan övning). Alla kapitel finns kvar under, och klara kapitel blir guld.
+- [x] Toppfält på alla sidor: svit 🔥, dagsmålsring (minuter i dag av målet) och XP. På mobilen i den övre raden, på datorn uppe till höger. Göms i lektionernas fokusläge.
+- [x] Färg och märke per spår (Py, C#, </>, git) i spårvalet, på brädet, i lektionens framstegsrad och på designsystemsidan. Lila är märkesfärgen.
+- [x] Milo i sex lägen i SVG och CSS: vinkar, funderar, nickar, firar, "det är okej" och sover. Han funderar i svarspanelen, nickar vid rätt, tröstar vid fel och firar på slutskärmen. Karaktärsbibel för tonen i `docs/milo.md`.
+- [x] Levande startsida: "Prova direkt, här" med demons första fråga direkt på första skärmen (Milo firar eller tröstar), och små animerade bilder i "Så fungerar det".
+- [x] Tillgänglighet: ett nytt webbläsartest kör axe (WCAG 2.2 AA) på tio sidor i ljust och mörkt läge och stoppar vid allvarliga fel. Rättat: kontrast för spårmärken och Fara-knappen i mörkt läge, kodexempel i ordlistan som gick att scrolla men inte nå med tangentbordet, och ett felaktigt aria-pressed på kodfältet i Kodlabbet (som också kunde byta språk vid klick i koden). Rätt och fel visas alltid med symbol och text, inte bara färg, och minskad rörelse respekteras överallt.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.

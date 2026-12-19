@@ -227,3 +227,15 @@
 [data-theme="minecraft"] .answer-bar.is-good { background: #24401c; color: #b6f09c; }
 [data-theme="minecraft"] .answer-bar.is-bad { background: #4a3a12; color: #ffe08a; }
 [data-theme="minecraft"] .exercise .feedback.bad { background: #4a3a12; color: #ffe08a; }
+
+/* Designsystemet i Minecraft-form (fas 11): kantiga block i stället för runda former. */
+[data-theme="minecraft"] .node-btn { border-radius: 0; border-width: 2px; border-color: #0e140a; box-shadow: var(--bevel), 0 4px 0 rgb(0 0 0 / 45%); }
+[data-theme="minecraft"] .n-next .node-btn { background: #7bd858; color: #11210a; }
+[data-theme="minecraft"] .n-done .node-btn { background: #3fbf5a; color: #0b2410; }
+[data-theme="minecraft"] .node.gold .node-btn, [data-theme="minecraft"] .n-done.gold .node-btn { background: #f2c94c; color: #3a2a00; }
+[data-theme="minecraft"] .n-locked .node-btn { background: #7c7c7c; color: #262626; }
+[data-theme="minecraft"] .track-badge, [data-theme="minecraft"] .cb-num, [data-theme="minecraft"] .node-bubble, [data-theme="minecraft"] .deskbar .hud { border-radius: 0; }
+[data-theme="minecraft"] .board { background: var(--surface); border-radius: 0; }
+[data-theme="minecraft"] .board-line .bl-bg { stroke: #6b5536; stroke-dasharray: none; }
+[data-theme="minecraft"] .h-display, [data-theme="minecraft"] .board-head h2 { font-family: var(--pixel); font-weight: 600; }
+[data-theme="minecraft"] .btn.primary, [data-theme="minecraft"] .btn.secondary, [data-theme="minecraft"] .btn.ghost { margin-bottom: 0; }

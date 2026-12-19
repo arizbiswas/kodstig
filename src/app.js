@@ -12,8 +12,9 @@ import { Milo } from './ai/milo.js';
 import { h, esc, on, openDialog, toast, announce } from './ui/dom.js';
 import { ICONS, MILO_SVG } from './ui/icons.js';
 import { confetti, stopConfetti, stopLoop } from './ui/media.js';
-import { applyTheme, currentTheme, setTheme } from './ui/theme.js';
+import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme } from './ui/theme.js';
 import { MiloPanel } from './ui/milo-panel.js';
+import { hudHtml } from './ui/hud.js';
 import { loginDialog } from './ui/login.js';
 import { applyDemo, forgetDemo, pendingDemo } from './state/demo.js';
 import * as welcome from './ui/views/welcome.js';
@@ -29,6 +30,7 @@ import * as quiz from './ui/views/quiz.js';
 import * as shared from './ui/views/shared.js';
 import * as pixel from './ui/views/pixel.js';
 import * as promise from './ui/views/promise.js';
+import * as styleGuide from './ui/views/style.js';
 
 const local = safeStorage('localStorage');
 const session = safeStorage('sessionStorage');
@@ -62,6 +64,8 @@ export class App {
 
   async boot() {
     applyTheme(currentTheme());
+    applyScheme();
+    watchScheme();
     this.root.innerHTML = '<div class="boot" role="status">Laddar Kodstig…</div>';
     window.addEventListener('hashchange', () => this.route());
     window.addEventListener('pagehide', () => { if (this.store) this.store.flush(); });
@@ -281,6 +285,7 @@ export class App {
     else if (path === '/repetition') view = review.render(this.ctx());
     else if (path === '/fastnat') view = help.render(this.ctx());
     else if (path === '/lofte') view = promise.render(this.ctx());
+    else if (path === '/stil') view = styleGuide.render(this.ctx());
     else if (path === '/pixelvarld') view = pixel.render(this.ctx(), params);
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);
@@ -338,10 +343,12 @@ export class App {
         <header class="topbar">
           <a class="brand" href="#/lar"><span class="brand-mark" aria-hidden="true">▙</span><span>Kodstig</span></a>
           <div class="topbar-actions">
+            <div class="hud hud-mobile" role="group" aria-label="Din dag"></div>
             <button class="milo-mini" type="button" data-milo aria-label="Öppna Milo" aria-expanded="false" aria-controls="milo-panel">${MILO_SVG}</button>
             <a class="icon-btn" href="#/installningar" aria-label="Inställningar">${ICONS.gear}</a>
           </div>
         </header>
+        <div class="deskbar"><div class="hud" role="group" aria-label="Din dag"></div></div>
         <main id="main" class="main" tabindex="-1"></main>
         <nav class="bottom-nav" aria-label="Huvudmeny">
           ${NAV.map((n) => `<a class="bottom-link" href="#${n.path}" data-path="${n.path}">${ICONS[n.icon]}<span>${n.label}</span></a>`).join('')}
@@ -376,6 +383,8 @@ export class App {
     const info = levelInfo(this.store.state);
     const el = this.shell.querySelector('.side-stats');
     el.innerHTML = `<span class="lvl-badge">Nivå ${info.level}</span><span class="side-title">${esc(info.title)}</span><span class="side-xp">${info.xp} XP</span>`;
+    const hud = hudHtml(this.store.state);
+    this.shell.querySelectorAll('.hud').forEach((x) => { x.innerHTML = hud; });
   }
 
   renderStatus() {

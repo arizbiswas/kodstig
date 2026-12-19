@@ -3,7 +3,7 @@
 // 2. "Det här kan du nu", 3. sviten som räknas upp i en veckoremsa.
 // Kort och lugn: firandeljudet spelas en gång, och inget rör sig vid minskad rörelse.
 import { openDialog, reducedMotion, esc, inline } from './dom.js';
-import { MILO_SVG } from './icons.js';
+import { miloSvg } from './milo-moods.js';
 import { LOOP_SECONDS, startLoop, stopLoop } from './media.js';
 
 const dayWord = (n) => (n === 1 ? 'dag' : 'dagar');
@@ -17,7 +17,7 @@ export function openCelebration({ title, lines = [], learned = [], struggled = f
     title: heading,
     className: `celebrate${struggled ? ' struggled' : ''}`,
     body: `<div class="celebrate-top">
-        <div class="celebrate-media" data-media><div class="milo-cheer${still ? '' : ' on'}">${MILO_SVG}</div></div>
+        <div class="celebrate-media" data-media><div class="milo-cheer${still ? '' : ' on'}">${miloSvg(struggled ? 'comfort' : 'cheer')}</div></div>
         <div><p class="celebrate-title">${esc(title)}</p><p class="muted small">${esc(sub)}</p></div>
       </div>
       ${lines.length ? `<ul class="celebrate-lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}

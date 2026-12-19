@@ -763,10 +763,10 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 /* ---------- Steg 2: lektionskänsla (fas 10) ---------- */
 /* Färg per spår (GitHubs språkfärger). Lila är märkesfärgen, inte färgen på allt. */
 :root { --track-python: #3572a5; --track-csharp: #178600; --track-web: #e34c26; --track-git: #c2410c; }
-[data-track="python"] { --track: var(--track-python); }
-[data-track="csharp"] { --track: var(--track-csharp); }
-[data-track="web"] { --track: var(--track-web); }
-[data-track="git"] { --track: var(--track-git); }
+[data-track="python"], [data-tc="python"] { --track: var(--track-python); }
+[data-track="csharp"], [data-tc="csharp"] { --track: var(--track-csharp); }
+[data-track="web"], [data-tc="web"] { --track: var(--track-web); }
+[data-track="git"], [data-tc="git"] { --track: var(--track-git); }
 
 /* Fokusläge i lektionen */
 .lesson-top { flex-wrap: nowrap; position: sticky; top: 0; z-index: 6; background: var(--bg); padding: .5rem 0; margin-bottom: .2rem; }

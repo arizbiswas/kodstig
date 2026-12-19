@@ -10,6 +10,33 @@ import { TIER_XP, DAILY_XP, REVIEW_XP, today, isUnlocked, availableLessons, next
 import { currentTheme } from '../theme.js';
 import { renderWorld } from '../world.js';
 import { renderExercise } from '../exercise.js';
+import { miloSvg } from '../milo-moods.js';
+import { activityByDay } from '../../state/model.js';
+
+// Ett litet märke per spår: färg och kort tecken, aldrig bara färg.
+export const TRACK_BADGE = { python: 'Py', csharp: 'C#', web: '</>', git: 'git' };
+export const trackBadge = (id, cls = '') => `<span class="track-badge ${cls}" data-tc="${esc(id)}" aria-hidden="true">${esc(TRACK_BADGE[id] || id.slice(0, 2))}</span>`;
+
+// Sicksack för noderna på spelbrädet: -1 till 1, multipliceras med en bredd i CSS.
+const ZIG = [0, 0.55, 0.9, 0.55, 0, -0.55, -0.9, -0.55];
+
+// Dagar sedan eleven senast övade (för Milo som sover efter en lång paus).
+export function daysAway(profile, now = new Date()) {
+  const days = [...Object.keys(activityByDay(profile)), ...Object.values(profile.completed || {}).map((c) => String(c.at).slice(0, 10))].sort();
+  const last = days[days.length - 1];
+  if (!last) return 0;
+  return Math.floor((now - new Date(`${last}T12:00:00`)) / 86400000);
+}
+
+// En mjuk kurva genom punkterna (samma som lärstigen).
+function curve(pts) {
+  return pts.map((p, i) => {
+    if (i === 0) return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    const a = pts[i - 1];
+    const my = (a.y + p.y) / 2;
+    return `C${a.x.toFixed(1)} ${my.toFixed(1)} ${p.x.toFixed(1)} ${my.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }).join(' ');
+}
 
 function hashStr(s) {
   let x = 2166136261;
@@ -53,14 +80,17 @@ export function render(ctx, params = {}) {
     </header>
     <div class="world-slot"></div>
     <div class="track-switch" role="group" aria-label="Välj spår">
-      ${TRACKS.map((t) => `<button class="track-btn" type="button" data-track="${t.id}">${esc(t.name)}<small></small></button>`).join('')}
+      ${TRACKS.map((t) => `<button class="track-btn" type="button" data-track="${t.id}">${trackBadge(t.id)}<span class="tb-text"><span class="tb-name">${esc(t.name)}</span><small></small></span></button>`).join('')}
     </div>
-    <div class="learn-grid">
-      <div class="next-slot"></div>
-      <div class="side-cards"><div class="review-slot"></div><div class="daily-slot"></div></div>
-    </div>
+    <section class="board-wrap" aria-labelledby="board-h">
+      <div class="board-slot"></div>
+      <div class="board-side">
+        <div class="next-slot"></div>
+        <div class="side-cards"><div class="review-slot"></div><div class="daily-slot"></div></div>
+      </div>
+    </section>
     <section class="path-wrap" aria-labelledby="path-h">
-      <h2 id="path-h" class="sr-only">Lärstig</h2>
+      <h2 id="path-h" class="path-h">Alla kapitel i ${esc(track.name)}</h2>
       <div class="path">
         <svg class="path-line" aria-hidden="true" focusable="false"><path class="path-bg"/><path class="path-done"/></svg>
         <ol class="stations"></ol>
@@ -85,7 +115,7 @@ export function render(ctx, params = {}) {
   };
 
   const renderTracks = () => {
-    el.querySelectorAll('[data-track]').forEach((b) => {
+    el.querySelectorAll('.track-btn[data-track]').forEach((b) => {
       const t = trackById(b.dataset.track);
       const tp = trackProgress(store.state, t.id);
       b.setAttribute('aria-pressed', String(t.id === track.id));
@@ -181,6 +211,67 @@ export function render(ctx, params = {}) {
     slot.querySelector('.daily-host').append(daily.el);
   };
 
+  // Spelbrädet: kapitlet du är i, med en rund nod per lektion. Milo står vid nästa.
+  const boardSlot = el.querySelector('.board-slot');
+  const renderBoard = () => {
+    el.querySelector('.board-wrap').dataset.tc = track.id;
+    el.querySelector('.path-h').textContent = `Alla kapitel i ${track.name}`;
+    const next = availableLessons(store.state, track.id)[0];
+    const chIdx = next ? track.chapters.findIndex((c) => c.id === next.chapterId) : track.chapters.length - 1;
+    const ch = track.chapters[chIdx];
+    const st = chapterState(store.state, ch);
+    const gold = st.status === 'done';
+    const away = daysAway(store.state);
+    const nodes = ch.lessons.map((l, i) => {
+      const done = !!store.state.completed[l.id];
+      const isNext = next && l.id === next.id;
+      const open = done || isUnlocked(store.state, l);
+      const state = done ? 'done' : isNext ? 'next' : open ? 'open' : 'locked';
+      const k = ZIG[i % ZIG.length];
+      const word = { done: 'klar', next: 'nästa', open: 'öppen', locked: 'låst' }[state];
+      const icon = done ? ICONS.check : state === 'locked' ? ICONS.lock : l.tier === 5 ? '<span class="node-star">★</span>' : ICONS.play;
+      const label = `${l.title}, ${word}${l.tier === 5 ? ', miniprojekt' : ''}`;
+      return `<li class="node n-${state}${gold ? ' gold' : ''}" style="--k:${k}" data-lesson="${l.id}">
+        ${open ? `<a class="node-btn" href="#/lektion/${l.id}" aria-label="${esc(label)}">${icon}</a>` : `<span class="node-btn" role="img" aria-label="${esc(label)}">${icon}</span>`}
+        <span class="node-title" aria-hidden="true">${esc(l.title)}</span>
+        ${isNext ? `<span class="node-milo ${k > 0 ? 'left' : 'right'}">${miloSvg(away >= 7 ? 'sleep' : 'wave', { decorative: true })}<a class="node-bubble" href="#/lektion/${l.id}">${away >= 7 ? 'Välkommen tillbaka! Starta' : 'Starta'}</a></span>` : ''}
+      </li>`;
+    }).join('');
+    boardSlot.innerHTML = `<div class="board${gold ? ' gold' : ''}" data-tc="${track.id}">
+      <header class="board-head">
+        <span class="chapter-badge" aria-hidden="true">${trackBadge(track.id, 'big')}<span class="cb-num">${chIdx + 1}</span>${gold ? '<span class="cb-crown">👑</span>' : ''}</span>
+        <div class="board-head-text">
+          <p class="eyebrow">${esc(track.name)} · Kapitel ${chIdx + 1} av ${track.chapters.length}</p>
+          <h2 id="board-h">${esc(ch.title)}</h2>
+          <div class="bar board-bar" role="progressbar" aria-label="Lektioner klara i kapitlet" aria-valuemin="0" aria-valuemax="${ch.lessons.length}" aria-valuenow="${st.done}" aria-valuetext="${st.done} av ${ch.lessons.length} klara"><span style="width:${(st.done / ch.lessons.length) * 100}%"></span></div>
+          <p class="tiny muted">${st.done} av ${ch.lessons.length} lektioner klara${gold ? ' · Kapitlet är guld!' : ''}</p>
+        </div>
+      </header>
+      <div class="board-path">
+        <svg class="board-line" aria-hidden="true" focusable="false"><path class="bl-bg"/><path class="bl-done"/></svg>
+        <ol class="nodes" aria-label="Lektioner i kapitlet">${nodes}</ol>
+      </div>
+    </div>`;
+    requestAnimationFrame(drawBoard);
+  };
+  const drawBoard = () => {
+    const wrap = boardSlot.querySelector('.board-path');
+    if (!wrap) return;
+    const box = wrap.getBoundingClientRect();
+    if (!box.width) return;
+    const pts = [...wrap.querySelectorAll('.node-btn')].map((n) => { const r = n.getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 }; });
+    const svgB = wrap.querySelector('.board-line');
+    svgB.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    svgB.setAttribute('width', box.width);
+    svgB.setAttribute('height', box.height);
+    svgB.querySelector('.bl-bg').setAttribute('d', curve(pts));
+    const lis = [...wrap.querySelectorAll('.node')];
+    let last = -1;
+    lis.forEach((li, i) => { if (li.classList.contains('n-done') && last === i - 1) last = i; });
+    const upto = pts.slice(0, Math.min(pts.length, last + 2));
+    svgB.querySelector('.bl-done').setAttribute('d', last >= 0 && upto.length > 1 ? curve(upto) : '');
+  };
+
   const stations = el.querySelector('.stations');
   const renderStations = () => {
     stations.innerHTML = track.chapters.map((ch, i) => {
@@ -222,8 +313,8 @@ export function render(ctx, params = {}) {
     const donePts = nodes.slice(0, Math.min(nodes.length, lastDone + 2));
     svg.querySelector('.path-done').setAttribute('d', lastDone >= 0 && donePts.length > 1 ? seg(donePts) : '');
   };
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => drawPath()) : null;
-  if (ro) ro.observe(el.querySelector('.path'));
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { drawPath(); drawBoard(); }) : null;
+  if (ro) { ro.observe(el.querySelector('.path')); ro.observe(boardSlot); }
 
   const chapterSlot = el.querySelector('.chapter-slot');
   const renderChapter = ({ focus = false } = {}) => {
@@ -262,11 +353,11 @@ export function render(ctx, params = {}) {
   const setUrl = () => history.replaceState(null, '', `#/lar${openChapter ? `?kapitel=${openChapter}` : ''}`);
 
   const renderAll = () => {
-    renderGreeting(); renderTracks(); renderNext(); renderReview(); renderDaily(); renderStations(); renderChapter();
+    renderGreeting(); renderTracks(); renderBoard(); renderNext(); renderReview(); renderDaily(); renderStations(); renderChapter();
   };
 
   const cleanups = [
-    on(el, 'click', '[data-track]', (e, b) => {
+    on(el, 'click', '.track-btn[data-track]', (e, b) => {
       if (b.dataset.track === track.id) return;
       track = trackById(b.dataset.track);
       openChapter = null; // byte av spår stänger öppet kapitel
@@ -295,7 +386,7 @@ export function render(ctx, params = {}) {
     }),
   ];
 
-  const onWin = () => drawPath();
+  const onWin = () => { drawPath(); drawBoard(); };
   window.addEventListener('resize', onWin);
   mountWorld();
   renderAll();
@@ -307,7 +398,7 @@ export function render(ctx, params = {}) {
   return {
     el,
     noFocus: !!openChapter,
-    onTheme() { mountWorld(); requestAnimationFrame(drawPath); },
+    onTheme() { mountWorld(); requestAnimationFrame(() => { drawPath(); drawBoard(); }); },
     onReplaced() { openChapter = null; setUrl(); renderAll(); },
     destroy() {
       if (ro) ro.disconnect();

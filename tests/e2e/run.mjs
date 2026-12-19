@@ -3,7 +3,7 @@
 // Milo testas här med den riktiga koden men utan WebGPU (headless Chromium har
 // ingen), så modellen laddas aldrig. Riktiga modellsvar testas inte automatiskt.
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { LESSON_BY_ID, LESSONS, STATS, TRACKS } from '../../src/content/full.js';
 
@@ -316,6 +316,65 @@ async function main() {
       eq(await dlg.locator('img').count(), 0, 'ingen GIF');
       eq(page.errors.length, 0, page.errors.join('\n'));
       await context.close();
+    });
+
+    await check('Utseende: toppfält, designsystemsidan, Milo i sex lägen och mörkt läge', async () => {
+      const { context, page } = await newGuest(browser);
+      const hud = page.locator('.deskbar .hud');
+      assert(await hud.isVisible(), 'toppfältet syns');
+      const t = await hud.textContent();
+      assert(t.includes('0/10') && t.includes('XP'), t);
+      eq(await hud.locator('.goal-ring').count(), 1, 'dagsmålsring');
+      await page.goto(`${BASE}#/stil`);
+      await page.locator('#sg-h').waitFor();
+      eq(await page.locator('.sg-moods .milo').count(), 6, 'sex lägen');
+      for (const m of ['wave', 'think', 'nod', 'cheer', 'comfort', 'sleep']) eq(await page.locator(`.sg-moods .mood-${m}`).count(), 1, m);
+      await page.goto(`${BASE}#/installningar`);
+      await page.locator('label:has(input[name="scheme"][value="dark"])').click();
+      eq(await page.evaluate(() => document.documentElement.dataset.dark), '1', 'mörkt läge');
+      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      eq(bg, 'rgb(23, 21, 31)', 'mörk bakgrund');
+      await page.reload();
+      await page.locator('#set-h').waitFor();
+      eq(await page.evaluate(() => document.documentElement.dataset.dark), '1', 'mörkt läge sparas');
+      await page.locator('label:has(input[name="scheme"][value="light"])').click();
+      eq(await page.evaluate(() => document.documentElement.dataset.dark), undefined, 'ljust läge');
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
+    await check('Tillgänglighet: inga allvarliga fel enligt axe (WCAG 2.2 AA), ljust och mörkt', async () => {
+      const axeSrc = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+      const problems = [];
+      for (const scheme of ['light', 'dark']) {
+        const { context, page } = await newGuest(browser, { colorScheme: scheme, reducedMotion: 'reduce' });
+        const scan = async (name) => {
+          await page.waitForTimeout(400);
+          await page.addScriptTag({ content: axeSrc });
+          const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } }))
+            .violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`));
+          for (const x of v) problems.push(`${scheme} ${name}: ${x}`);
+        };
+        await scan('lär dig');
+        await page.goto(`${BASE}#/lektion/py-print`);
+        await page.locator('.warmup').waitFor();
+        await scan('gissa först');
+        await startPractice(page);
+        await page.locator('.choice input').nth(1).check({ force: true });
+        await page.locator('[data-check]').click();
+        await page.locator('.answer-bar.is-bad').waitFor();
+        await scan('lektion, fel svar');
+        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        await context.close();
+      }
+      const intro = await browser.newPage();
+      await intro.goto(BASE);
+      await intro.locator('.hero').waitFor();
+      await intro.addScriptTag({ content: axeSrc });
+      const v = await intro.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => x.id));
+      for (const x of v) problems.push(`första sidan: ${x}`);
+      await intro.close();
+      assert(!problems.length, problems.join('\n'));
     });
 
     await check('Läs och prova: exempel att ändra, steg för steg, begrepp, teorin bredvid och lösningen bit för bit', async () => {
@@ -680,7 +739,7 @@ async function main() {
       await context.close();
     });
 
-    await check('Klart kapitel blir grönt och nästa låses upp', async () => {
+    await check('Klart kapitel blir guld och nästa låses upp', async () => {
       const { context, page } = await newGuest(browser);
       for (const id of ['web-headings', 'web-links', 'web-lists', 'web-images']) {
         await finishLesson(page, id);
@@ -691,7 +750,11 @@ async function main() {
       assert(await page.locator('.station[data-ch="web1"]').evaluate((e) => e.classList.contains('s-done')));
       assert(await page.locator('.station[data-ch="web2"]').evaluate((e) => e.classList.contains('s-open')));
       const color = await page.locator('.station[data-ch="web1"] .station-node').evaluate((e) => getComputedStyle(e).backgroundColor);
-      assert(/rgb\((6[0-9]|5[0-9]|4[0-9]|3[0-9]), (1[5-9][0-9]|2[0-9]{2}), /.test(color), `grön färg: ${color}`);
+      eq(color, 'rgb(232, 163, 23)', 'guldfärg för klart kapitel');
+      // Spelbrädet visar nästa kapitel, med Milo vid nästa lektion.
+      eq(await page.locator('.board .board-head h2').textContent(), await page.locator('.station[data-ch="web2"] .station-title').textContent(), 'brädet visar kapitel 2');
+      eq(await page.locator('.board .n-next').count(), 1, 'en nästa-nod');
+      assert(await page.locator('.board .n-next .node-bubble').isVisible(), 'Milo med Starta-bubbla');
       eq((await xpText(page)).trim(), '120 XP');
       await context.close();
     });
