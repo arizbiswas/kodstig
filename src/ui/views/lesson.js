@@ -3,7 +3,9 @@
 import { h, esc, rich, inline, on, codeEditor, announce, reveal } from '../dom.js';
 import { LESSON_BY_ID, LESSONS, TIER_NAMES, trackById } from '../../content/index.js';
 import { saveLessonState, completeLesson, pref, setPref } from '../../state/model.js';
-import { streakInfo } from '../../state/streak.js';
+import { streakInfo, milestoneReached } from '../../state/streak.js';
+import { buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
+import { hookFor } from '../../content/hooks.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
@@ -289,12 +291,22 @@ export function render(ctx, lessonId) {
     const next = LESSONS.find((l) => l.order === lesson.order + 1 && l.trackId === lesson.trackId);
     announce('Lektionen är klar.');
     const after = streakInfo(store.state);
+    const mBefore = milestoneReached(before.streak);
+    const mAfter = milestoneReached(after.streak);
+    // Påminnelsen erbjuds en gång, efter den allra första avklarade lektionen.
+    const offerReminder = firstTime && Object.keys(store.state.completed).length === 1 && !pref(store.state, 'reminderAsked');
     openCelebration({
       title: lesson.title,
       lines,
       learned: learnedFrom(lesson),
       struggled: missed.length >= Math.max(2, Math.ceil(total / 2)),
       streak: after.streak > 0 ? { before: before.streak, after: after.streak, week: after.week } : null,
+      milestone: mAfter > mBefore ? mAfter : 0,
+      hook: next ? hookFor(next.id) : null,
+      reminder: offerReminder ? (hour) => {
+        store.update((p) => setPref(p, 'reminderAsked', true));
+        if (hour !== null) downloadIcs(buildIcs({ hour, url: appUrl(), minutes: pref(store.state, 'goal') }));
+      } : null,
       soundOn: () => pref(store.state, 'sound'),
       primary: next ? { label: `Nästa: ${next.title}`, onClick: () => ctx.navigate(`/lektion/${next.id}`) } : { label: 'Till lärstigen', onClick: () => ctx.navigate('/lar') },
       secondary: next ? { label: 'Till lärstigen', onClick: () => ctx.navigate(`/lar?kapitel=${chapter.id}`) } : null,

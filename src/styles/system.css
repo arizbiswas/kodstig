@@ -271,3 +271,55 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .sg-h { font-family: var(--heading-font); font-weight: 800; margin: 0; line-height: 1.2; }
 .sg-h1 { font-size: var(--fs-1); } .sg-h2 { font-size: var(--fs-2); } .sg-h3 { font-size: var(--fs-3); }
 .term dd pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Fas 12: välj demo, Kom igång, milstolpar, Din vecka ---------- */
+.demo-pick { display: grid; gap: var(--s-3); margin: var(--s-4) 0; }
+.demo-opt {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%; text-align: left; cursor: pointer;
+  padding: var(--s-3) var(--s-4); border: 2px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); font: inherit; box-shadow: 0 3px 0 var(--line); margin-bottom: 3px;
+  transition: transform .08s ease, box-shadow .08s ease, border-color .15s;
+}
+.demo-opt strong { display: block; font-family: var(--heading-font); font-size: 1.05rem; }
+.demo-opt small { display: block; color: var(--muted); }
+.demo-opt:hover { border-color: var(--accent); }
+.demo-opt:active { transform: translateY(3px); box-shadow: none; }
+.demo-opt.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.demo-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.ob-milo { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-3); }
+.ob-milo .milo { width: 64px; height: 64px; flex: none; }
+.ob-milo p { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; }
+.ob-track { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 0; padding: 0; margin: 0 0 var(--s-3); }
+.ob-track legend { font-weight: 700; margin-bottom: var(--s-2); }
+.ob-track .chip-radio .track-badge { min-width: 24px; height: 24px; min-height: 0; padding: 0 .3rem; font-size: .7rem; border: 0; border-radius: 7px; background: var(--track); }
+.ob-week { list-style: none; padding: 0; margin: var(--s-3) 0; display: grid; gap: var(--s-2); }
+.ob-week li { display: flex; gap: var(--s-3); align-items: baseline; padding: var(--s-2) var(--s-3); border-left: 4px solid var(--accent); background: var(--surface-2, var(--bg)); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.ob-day { font-family: var(--heading-font); font-weight: 800; min-width: 4rem; color: var(--accent); }
+
+.back-card { display: flex; gap: var(--s-4); align-items: center; border: 2px solid var(--gold); background: var(--gold-soft); color: var(--gold-ink); margin-bottom: var(--s-4); }
+.back-card h2, .back-card p { color: var(--gold-ink); }
+.back-milo { flex: none; }
+.back-milo svg { width: 72px; height: 72px; display: block; }
+
+.milestone-banner { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius-sm); background: var(--gold-soft); color: var(--gold-ink); border: 2px solid var(--gold); }
+.celebrate-hook { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius-sm); background: var(--accent-soft); }
+.celebrate-hook .eyebrow { display: block; margin-bottom: 2px; }
+.celebrate-remind { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border: 2px dashed var(--line); border-radius: var(--radius-sm); }
+.celebrate-remind h3 { margin: 0 0 var(--s-1); }
+
+.week-card h2 { margin-top: 0; }
+.wk-stats { list-style: none; padding: 0; margin: var(--s-2) 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); }
+.wk-stats li { display: flex; flex-direction: column; padding: var(--s-3); border-radius: var(--radius-sm); background: var(--accent-soft); }
+.wk-stats strong { font-family: var(--heading-font); font-size: 1.6rem; line-height: 1.1; }
+.wk-label { font-size: .85rem; color: var(--muted); }
+.trend { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.trend.up { color: var(--good); }
+.week-card.compact .wk-stats { grid-template-columns: 1fr; }
+.week-card.compact .wk-stats li { flex-direction: row; align-items: baseline; gap: var(--s-2); }
+.week-card.compact .wk-stats strong { font-size: 1.1rem; }
+
+:root[data-dark]:not([data-theme="minecraft"]) .back-card,
+:root[data-dark]:not([data-theme="minecraft"]) .milestone-banner { background: #3a2c05; color: #ffe2a0; }
+:root[data-dark]:not([data-theme="minecraft"]) .back-card h2,
+:root[data-dark]:not([data-theme="minecraft"]) .back-card p { color: #ffe2a0; }

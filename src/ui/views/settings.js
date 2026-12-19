@@ -4,6 +4,7 @@ import { pref, setPref } from '../../state/model.js';
 import { currentTheme, setTheme, currentScheme, setScheme } from '../theme.js';
 import { playSample, startLoop, stopLoop } from '../media.js';
 import { authConfigured } from '../../state/auth.js';
+import { REMINDER_TIMES, buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
 
 const CONFIRM_WORD = 'NOLLSTÄLL';
 
@@ -24,6 +25,13 @@ export function render(ctx) {
       <fieldset class="goal-pick"><legend>Hur många minuter vill du öva per dag?</legend>
         ${[5, 10, 15].map((g) => `<label class="chip-radio"><input type="radio" name="set-goal" value="${g}" ${g === pref(p, 'goal') ? 'checked' : ''}><span>${g} min</span></label>`).join('')}
       </fieldset>
+      <p class="small"><a href="#/start">Gör om din plan</a> (spår, mål och dagsmål).</p>
+    </section>
+
+    <section class="card stack">
+      <h2>Påminnelse</h2>
+      <p>Lägg en daglig kodstund i din egen kalender. Du får en fil att öppna, och kalendern påminner dig. Inget skickas till oss, och du tar bort den i kalendern när du vill.</p>
+      <div class="row gap wrap">${REMINDER_TIMES.map((t) => `<button class="btn secondary small" type="button" data-remind="${t.hour}">${esc(t.label)}</button>`).join('')}</div>
     </section>
 
     <section class="card stack">
@@ -76,6 +84,11 @@ export function render(ctx) {
       const v = el.querySelector('#set-name').value.trim().slice(0, 40);
       store.update((x) => setPref(x, 'name', v));
       toast('Namnet är sparat.');
+    }),
+    on(el, 'click', '[data-remind]', (e, b) => {
+      store.update((x) => setPref(x, 'reminderAsked', true));
+      downloadIcs(buildIcs({ hour: Number(b.dataset.remind), url: appUrl(), minutes: pref(store.state, 'goal') }));
+      toast('Öppna filen som laddades ner så hamnar kodstunden i din kalender.', 'success');
     }),
     on(el, 'change', 'input[name="set-goal"]', (e, i) => { store.update((x) => setPref(x, 'goal', Number(i.value))); announce(`Dagsmål ${i.value} minuter.`); }),
     on(el, 'change', '[data-sound]', (e, i) => {
