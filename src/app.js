@@ -16,7 +16,7 @@ import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme } from './
 import { MiloPanel } from './ui/milo-panel.js';
 import { hudHtml } from './ui/hud.js';
 import { loginDialog } from './ui/login.js';
-import { applyDemo, forgetDemo, pendingDemo } from './state/demo.js';
+import { applyDemo, demoTrack, forgetDemo, pendingDemo } from './state/demo.js';
 import * as welcome from './ui/views/welcome.js';
 import * as learn from './ui/views/learn.js';
 import * as lesson from './ui/views/lesson.js';
@@ -31,6 +31,7 @@ import * as shared from './ui/views/shared.js';
 import * as pixel from './ui/views/pixel.js';
 import * as promise from './ui/views/promise.js';
 import * as styleGuide from './ui/views/style.js';
+import * as onboarding from './ui/views/onboarding.js';
 
 const local = safeStorage('localStorage');
 const session = safeStorage('sessionStorage');
@@ -124,12 +125,18 @@ export class App {
   async claimDemo() {
     if (!pendingDemo(local)) return;
     const store = this.store;
-    try { await loadTrack('python'); } catch { return; }
+    const track = demoTrack(local) || 'python';
+    try { await loadTrack(track); } catch { return; }
     if (!store || store !== this.store) return;
     let n = 0;
-    store.update((p) => { n = applyDemo(p, (id) => LESSON_BY_ID.get(id)); });
+    store.update((p) => {
+      n = applyDemo(p, (id) => LESSON_BY_ID.get(id), Date.now(), track);
+      // Demons spår blir förvalt på lärstigen om eleven inte redan valt.
+      if (!pref(p, 'track')) setPref(p, 'track', track);
+    });
     forgetDemo(local);
-    if (n) toast('Det du gjorde i demon följer med. Två steg i de första Python-lektionerna är redan klara.', 'success');
+    const name = { python: 'Python', web: 'webb', csharp: 'C#' }[track];
+    if (n) toast(`Det du gjorde i demon följer med. ${n === 1 ? 'Ett steg' : `${n} steg`} i de första ${name}-lektionerna är redan klara.`, 'success');
   }
 
   async endSession({ keepMode = false } = {}) {
@@ -152,9 +159,9 @@ export class App {
     if (!keepMode) this.writeMode(null);
   }
 
-  async continueAsGuest() {
+  async continueAsGuest(path = '/lar') {
     await this.startSession({ id: 'guest', email: '', name: '', guest: true });
-    this.navigate('/lar');
+    this.navigate(path);
   }
 
   async logout() {
@@ -268,14 +275,15 @@ export class App {
     if (this.view && this.view.destroy) this.view.destroy();
     this.view = null;
     if (!this.user) {
-      if (path === '/prova') return this.renderBare(welcome.demo(this.ctx()));
+      if (path === '/prova') return this.renderBare(welcome.demo(this.ctx(), params));
       if (path === '/delat') return this.renderBare(shared.render(this.ctx(), params, { bare: true }));
       if (path === '/lofte') return this.renderBare(promise.render(this.ctx(), { bare: true }));
       if (path !== '/' && !path.startsWith('/intro')) { history.replaceState(null, '', '#/'); }
       return this.renderBare(welcome.intro(this.ctx()));
     }
     if (path === '/' || path === '') { history.replaceState(null, '', '#/lar'); return this.route(); }
-    if (path === '/prova') return this.renderBare(welcome.demo(this.ctx()));
+    if (path === '/prova') return this.renderBare(welcome.demo(this.ctx(), params));
+    if (path === '/start') return this.renderBare(onboarding.render(this.ctx()));
     if (path === '/intro') return this.renderBare(welcome.intro(this.ctx()));
     let view;
     const m = path.match(/^\/lektion\/([\w-]+)$/);

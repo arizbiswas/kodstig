@@ -67,9 +67,11 @@ async function finishLesson(page, id) {
   const lesson = LESSON_BY_ID.get(id);
   await page.goto(`${BASE}#/lektion/${id}`);
   await startPractice(page);
-  for (const ex of lesson.sequence.map((i) => lesson.exercises[i])) {
-    // Hoppa över redan lösta (utkast) genom att lösa igen; det är tillåtet.
-    await solveExercise(page, ex);
+  // Lektionen börjar på första olösta övningen; lös den som visas tills slutet.
+  for (let n = 0; n < lesson.sequence.length; n++) {
+    if (await page.locator('dialog.celebrate').isVisible()) break;
+    const i = Number(await page.locator('.exercise-card').getAttribute('data-i'));
+    if (!(await page.locator('.exercise-card .feedback.good').isVisible())) await solveExercise(page, lesson.exercises[i]);
     await page.locator('[data-next]').click();
   }
   await page.locator('dialog.celebrate').waitFor();
@@ -124,6 +126,8 @@ async function main() {
     await check('Demo: tre steg utan konto och utan XP', async () => {
       const page = await browser.newPage();
       await page.goto(`${BASE}#/prova`);
+      await page.locator('h2:has-text("Vad vill du prova?")').waitFor();
+      await page.locator('[data-pick="python"]').click();
       assert((await page.locator('pre').first().textContent()).includes('steg = 1'));
       await page.locator('[data-next]').click();
       await page.locator('input[name="d2"][value="2"]').check();
@@ -145,12 +149,62 @@ async function main() {
       eq(await page.evaluate(() => localStorage.getItem('kodstig.guest.v1')), null, 'demon ger ingen profil eller XP');
       assert(await page.evaluate(() => localStorage.getItem('kodstig.demo')), 'demon minns att den är klar');
       await page.locator('[data-guest]').click();
-      await page.locator('#learn-h').waitFor();
+      // Efter demon: Kom igång (går att hoppa över).
+      await page.locator('h1:has-text("Kom igång")').waitFor();
       await page.locator('.toast:has-text("följer med")').waitFor();
+      await page.locator('[data-skip-all]').click();
+      await page.locator('#learn-h').waitFor();
       eq(await page.evaluate(() => localStorage.getItem('kodstig.demo')), null, 'tas emot en gång');
       eq((await xpText(page)).trim(), '0 XP', 'demon ger inga XP');
       await page.goto(`${BASE}#/lektion/py-print`);
       await page.locator('[data-start]:has-text("Fortsätt öva")').waitFor();
+      await page.close();
+    });
+
+    await check('Demo i webb, Kom igång-planen och påminnelse efter första lektionen', async () => {
+      const page = await browser.newPage();
+      await page.goto(`${BASE}#/prova?sprak=web`);
+      assert((await page.locator('pre').first().textContent()).includes('<h1>Min sida</h1>'));
+      await page.locator('[data-next]').click();
+      await page.locator('input[name="d2"][value="1"]').check();
+      await page.locator('[data-check2]').click();
+      await page.locator('.feedback.good').waitFor();
+      await page.locator('[data-next]').click();
+      await page.locator('.blank').fill('</H2>');
+      await page.locator('[data-check3]').click();
+      await page.locator('.feedback:has-text("små bokstäver")').waitFor();
+      await page.locator('.blank').fill('</h2>');
+      await page.locator('[data-check3]').click();
+      await page.locator('.feedback.good').waitFor();
+      assert(await page.locator('.preview iframe').isVisible(), 'sidan visas');
+      await page.locator('[data-next]').click();
+      await page.locator('[data-guest]').click();
+      await page.locator('h1:has-text("Kom igång")').waitFor();
+      await page.locator('.toast:has-text("webb-lektionerna")').waitFor();
+      await page.locator('[data-aim="web"]').click();
+      await page.locator('[data-exp="some"]').click();
+      await page.locator('[data-goal="5"]').click();
+      await page.locator('h2:has-text("Din plan")').waitFor();
+      assert(await page.locator('input[name="ob-track"][value="web"]').isChecked(), 'demons spår är valt');
+      assert(await page.locator('a[href="#/nivatest/web"]').isVisible(), 'nivåtest erbjuds den som kodat lite');
+      eq(await page.locator('.ob-week li').count(), 4);
+      await page.locator('input[name="ob-track"][value="python"]').check({ force: true });
+      await page.locator('a.btn.primary[href="#/lektion/py-print"]').waitFor();
+      await page.locator('input[name="ob-track"][value="web"]').check({ force: true });
+      await page.locator('a.btn.primary[href="#/lektion/web-headings"]').click();
+      await page.locator('.lesson-top').waitFor();
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem('kodstig.guest.v1') || '{}').doc?.prefs?.onboarded);
+      const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('kodstig.guest.v1')).doc.prefs);
+      eq(prefs.goal.v, 5); eq(prefs.track.v, 'web'); eq(prefs.onboarded.v, true); eq(prefs.aim.v, 'web');
+      // Gör klart första lektionen: påminnelse erbjuds en gång, som kalenderfil.
+      await finishLesson(page, 'web-headings');
+      await page.locator('[data-remind-box]').waitFor();
+      const dl = page.waitForEvent('download');
+      await page.locator('[data-remind="19"]').click();
+      const file = await dl;
+      eq(file.suggestedFilename(), 'kodstig-paminnelse.ics');
+      await page.locator('[data-remind-box]:has-text("Klart!")').waitFor();
+      assert(await page.locator('.celebrate-hook:has-text("länkar")').isVisible(), 'nyfikenhetskrok för nästa lektion');
       await page.close();
     });
 
@@ -365,6 +419,17 @@ async function main() {
         await page.locator('.answer-bar.is-bad').waitFor();
         await scan('lektion, fel svar');
         for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        await page.goto(`${BASE}#/start`);
+        await page.locator('[data-aim]').first().waitFor();
+        await scan('kom igång');
+        await page.locator('[data-skip-all]').click();
+        await page.goto(`${BASE}#/start`);
+        for (const k of ['aim', 'exp', 'goal']) await page.locator(`[data-${k}]`).first().click();
+        await page.locator('.ob-week').waitFor();
+        await scan('din plan');
+        await page.goto(`${BASE}#/prova`);
+        await page.locator('[data-pick]').first().waitFor();
+        await scan('välj demo');
         await context.close();
       }
       const intro = await browser.newPage();

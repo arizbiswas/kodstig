@@ -3,7 +3,7 @@
 import { h, esc, on } from '../dom.js';
 import { TRACKS, LESSONS, TIER_NAMES } from '../../content/index.js';
 import { pref, setPref } from '../../state/model.js';
-import { streakInfo } from '../../state/streak.js';
+import { streakInfo, weekSummary, MILESTONES } from '../../state/streak.js';
 import { LEVELS, levelInfo, nextStepAdvice, today, trackProgress, missingReqs, REVIEW_XP, DAILY_XP } from '../../state/progression.js';
 
 const GOALS = [5, 10, 15];
@@ -22,6 +22,36 @@ export function milestones(profile) {
 }
 
 const mins = (s) => Math.floor(s / 60);
+
+function nextMilestone(streak) {
+  const m = MILESTONES.find((x) => x > streak);
+  if (!m) return '';
+  const left = m - streak;
+  return `<p class="tiny muted">🏅 Nästa milstolpe: ${m} dagar i rad (${left} ${left === 1 ? 'dag' : 'dagar'} kvar).</p>`;
+}
+
+// "Din vecka": den här veckan jämfört med förra, utan att skämmas för en lugn vecka.
+export function weekCard(wk, { compact = false } = {}) {
+  const row = (label, a, b, unit) => {
+    const diff = a - b;
+    const trend = b === 0 && a === 0 ? '' : diff > 0 ? `<span class="trend up">+${diff}</span>` : diff < 0 ? `<span class="trend">${diff}</span>` : '<span class="trend">lika</span>';
+    return `<li><span class="wk-label">${label}</span><strong>${a}</strong>${unit ? ` <span class="muted">${unit}</span>` : ''} ${trend}<span class="sr-only"> (förra veckan ${b})</span></li>`;
+  };
+  const { cur, prev } = wk;
+  const msg = cur.days === 0 ? 'En ny vecka. Fem minuter i dag är en bra start.'
+    : cur.lessons > prev.lessons ? 'Mer än förra veckan. Snyggt!'
+      : cur.days >= 3 ? 'Du kommer tillbaka gång på gång, och det är det som gör att man lär sig.'
+        : 'Bra jobbat. Varje litet pass räknas.';
+  return `<article class="card week-card${compact ? ' compact' : ''}" aria-labelledby="wk-h">
+    <h2 id="wk-h">Din vecka</h2>
+    <ul class="wk-stats">
+      ${row('Lektioner', cur.lessons, prev.lessons)}
+      ${row('Aktiva minuter', cur.minutes, prev.minutes)}
+      ${row('Dagar med övning', cur.days, prev.days, 'av 7')}
+    </ul>
+    <p class="small muted">${msg} Siffran efter är jämfört med förra veckan.</p>
+  </article>`;
+}
 
 export function render(ctx) {
   const { store } = ctx;
@@ -53,7 +83,9 @@ export function render(ctx) {
         ${adv && adv.enoughXp ? `<p class="advice">Nästa konkreta steg: ${adv.lesson ? `gör <a href="#/lektion/${adv.lesson.id}">${esc(adv.lesson.title)}</a> (${esc(TIER_NAMES[adv.lesson.tier].toLowerCase())}).` : adv.path ? `fortsätt med <a href="#/lektion/${adv.path.id}">${esc(adv.path.title)}</a> så låser du upp lektioner av rätt sort.` : 'fortsätt på lärstigen.'}</p>` : ''}`;
     }
 
+    const wk = weekSummary(p);
     body.innerHTML = `
+      ${wk.cur.days || wk.prev.days || wk.cur.lessons ? weekCard(wk) : ''}
       <article class="card level-card">
         <div class="level-badge" aria-hidden="true">${info.level}</div>
         <div><p class="eyebrow">Nivå ${info.level}</p><h2>${esc(info.title)}</h2><p class="xp-total"><strong>${info.xp}</strong> XP</p></div>
@@ -77,8 +109,10 @@ export function render(ctx) {
           <ol class="week" aria-label="Senaste sju dagarna">
             ${st.week.map((d) => `<li class="${d.ok ? 'ok' : ''} ${d.frozen ? 'frozen' : ''} ${d.isToday ? 'today' : ''}"><span class="dot" aria-hidden="true">${d.frozen ? '❄' : ''}</span><span>${d.name}</span><span class="sr-only">${d.ok ? 'övat' : d.frozen ? 'frysning' : 'inte övat'}${d.isToday ? ' (i dag)' : ''}</span></li>`).join('')}
           </ol>
-          <p class="tiny muted">${st.streak === 0 && st.everActive ? 'Välkommen tillbaka! En kort stund i dag räcker för att komma igång igen.' : !st.todayDone && st.streak > 0 ? 'Gör en lektion, dagens repetition eller nå dagsmålet i dag så fortsätter rytmen.' : 'Pauser är okej. Det viktiga är att du kommer tillbaka.'}</p>
-          <p class="tiny muted freezes">❄ ${st.freezesLeft} av 2 frysningar kvar den här veckan. En missad dag fryses automatiskt, så sviten håller.</p>
+          <p class="tiny muted">${st.streak === 0 && st.everActive ? 'Välkommen tillbaka! En kort stund i dag räcker för att komma igång igen.' : !st.todayDone && st.streak > 0 ? 'En lektion eller dagens repetition räcker för att hålla rytmen i dag.' : 'Pauser är okej. Det viktiga är att du kommer tillbaka.'}</p>
+          ${st.longest > st.streak ? `<p class="tiny muted">Ditt rekord: ${st.longest} dagar i rad.</p>` : ''}
+          ${nextMilestone(st.streak)}
+          <p class="tiny muted freezes">❄ ${st.freezesLeft} av 2 frysningar kvar den här veckan${st.earnedFreezes ? `, plus ${st.earnedFreezes} ${st.earnedFreezes === 1 ? 'förtjänad' : 'förtjänade'}` : ''}. En missad dag fryses automatiskt, så sviten håller. Dagens repetition ger en extra frysning (högst två sparade).</p>
         </article>
       </div>
 

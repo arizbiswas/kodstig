@@ -95,6 +95,16 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Levande startsida: "Prova direkt, här" med demons första fråga direkt på första skärmen (Milo firar eller tröstar), och små animerade bilder i "Så fungerar det".
 - [x] Tillgänglighet: ett nytt webbläsartest kör axe (WCAG 2.2 AA) på tio sidor i ljust och mörkt läge och stoppar vid allvarliga fel. Rättat: kontrast för spårmärken och Fara-knappen i mörkt läge, kodexempel i ordlistan som gick att scrolla men inte nå med tangentbordet, och ett felaktigt aria-pressed på kodfältet i Kodlabbet (som också kunde byta språk vid klick i koden). Rätt och fel visas alltid med symbol och text, inte bara färg, och minskad rörelse respekteras överallt.
 
+### Fas 12: Plan och dag 2 (steg 4)
+- [x] Snällare svit: en dag räknas när en lektion blir klar eller dagens repetition eller utmaning görs (dagsmålet i minuter är en egen bonus). Två missade dagar per vecka fryses automatiskt, och varje dag med repetition ger en extra frysning (högst två sparade, går aldrig ut). Rekordet sparas och visas.
+- [x] Milstolpar vid 3, 7, 14, 30, 50 och 100 dagar i rad, på slutskärmen och efter repetitionen. Min utveckling visar nästa milstolpe.
+- [x] Demon finns i Python, webb och C#. Man väljer först, och det man gör följer med in i spårets första lektioner. Demons spår blir förvalt.
+- [x] Kom igång (`#/start`) efter demon: tre frågor som går att hoppa över (vad vill du göra, har du kodat förut, minuter per dag), sedan Din plan med spår, dagsmål, vad som händer första veckan och nivåtestet för den som kodat förut. Ny elev ser en länk till planen på lärstigen, och planen kan göras om från Inställningar.
+- [x] Välkommen tillbaka efter en vecka eller mer: ett kort överst med repetition först (eller en kort lektion), utan skuld.
+- [x] Påminnelse i kalendern: erbjuds en gång efter den första klara lektionen (morgon, eftermiddag eller kväll), och finns under Inställningar. Det är en vanlig kalenderfil (.ics) som laddas ner. Inget skickas till oss. Riktiga notiser från webbläsaren kräver en server och görs inte.
+- [x] Din vecka: lektioner, aktiva minuter och dagar med övning, jämfört med förra veckan. På Min utveckling, och på lärstigen på måndagar.
+- [x] Nyfikenhetskrokar: slutskärmen säger vad nästa lektion låter dig göra, för de första lektionerna i varje spår (`src/content/hooks.js`).
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.

@@ -6,6 +6,7 @@ import { claimBonus, pref } from '../../state/model.js';
 import { REVIEW_XP, today } from '../../state/progression.js';
 import { sessionFor, recordReview, nextDue, reviewKey } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
+import { streakInfo, milestoneReached } from '../../state/streak.js';
 
 const fmtDay = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -26,16 +27,21 @@ export function render(ctx) {
   const done = () => {
     if (current) { current.destroy(); current = null; }
     let xpLine = '';
+    let milestone = 0;
     if (items.length) {
       const had = !!store.state.bonuses[reviewKey(day)];
+      const before = streakInfo(store.state).streak;
       store.update((p) => { claimBonus(p, reviewKey(day), { n: items.length }); });
-      xpLine = had ? '' : `+${REVIEW_XP} XP för dagens repetition.`;
+      const after = streakInfo(store.state).streak;
+      if (milestoneReached(after) > milestoneReached(before)) milestone = milestoneReached(after);
+      xpLine = had ? '' : `+${REVIEW_XP} XP för dagens repetition. Repetitionen ger också en extra frysning till din svit (högst två sparade).`;
     }
     const next = nextDue(store.state, day);
     stage.innerHTML = `<article class="card review-done">
       <h2>${items.length ? 'Klart för i dag!' : 'Inget att repetera just nu'}</h2>
       ${items.length ? `<p>Du hade rätt direkt på ${right} av ${items.length}. ${right < items.length ? 'Det som gick fel kommer tillbaka i morgon.' : 'Snyggt!'}</p>` : '<p>Klara en lektion så dyker den upp här dagen efter.</p>'}
       ${xpLine ? `<p class="xp-line">${esc(xpLine)}</p>` : ''}
+      ${milestone ? `<p class="milestone-banner" role="status"><span aria-hidden="true">🏅</span> <strong>Milstolpe: ${milestone} dagar i rad!</strong></p>` : ''}
       ${next ? `<p class="muted">Nästa repetition: ${esc(fmtDay(next))}.</p>` : ''}
       <a class="btn primary" href="#/lar">Till lärstigen</a>
     </article>`;

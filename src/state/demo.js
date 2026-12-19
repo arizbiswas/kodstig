@@ -1,18 +1,38 @@
 // Demon på första sidan ger inga XP, men det eleven gjorde där ska följa med.
-// Demons steg 2 och 3 är samma uppgifter som två övningar i de första
-// Python-lektionerna. När profilen startar markeras de som gjorda där.
+// Demons steg 2 och 3 är samma uppgifter som övningar i spårets första
+// lektioner. När profilen startar markeras de som gjorda där.
 
 export const DEMO_KEY = 'kodstig.demo';
 
-// Uppgifterna i demon, och hur motsvarande övning känns igen i lektionen.
-export const DEMO_STEPS = [
-  { lesson: 'py-var', match: (ex) => ex.type === 'choice' && ex.code === 'steg = 1\nprint(steg + 2)', answer: (ex) => ex.answer },
-  { lesson: 'py-print', match: (ex) => ex.type === 'fill' && ex.answers.length === 1 && ex.answers[0].includes('print'), answer: () => ['print'] },
-];
+// Uppgifterna i demon per spår, och hur motsvarande övning känns igen i lektionen.
+export const DEMO_TRACK_STEPS = {
+  python: [
+    { lesson: 'py-var', match: (ex) => ex.type === 'choice' && ex.code === 'steg = 1\nprint(steg + 2)', answer: (ex) => ex.answer },
+    { lesson: 'py-print', match: (ex) => ex.type === 'fill' && ex.answers.length === 1 && ex.answers[0].includes('print'), answer: () => ['print'] },
+  ],
+  web: [
+    { lesson: 'web-headings', match: (ex) => ex.type === 'choice' && /huvudrubrik/.test(ex.prompt) && ex.options[ex.answer] === '<h1>', answer: (ex) => ex.answer },
+    { lesson: 'web-headings', match: (ex) => ex.type === 'fill' && ex.code === '<h2>Om mig___', answer: () => ['</h2>'] },
+  ],
+  csharp: [
+    { lesson: 'cs-hello', match: (ex) => ex.type === 'fill' && ex.answers.length === 1 && ex.answers[0].includes('WriteLine'), answer: () => ['WriteLine'] },
+  ],
+};
+export const DEMO_STEPS = DEMO_TRACK_STEPS.python;
 
 /** Sparar att demon är klar (i webbläsaren, tills en profil tar emot den). */
-export function rememberDemo(storage, at = new Date().toISOString()) {
-  try { storage.setItem(DEMO_KEY, JSON.stringify({ at })); } catch { /* privat läge */ }
+export function rememberDemo(storage, track = 'python', at = new Date().toISOString()) {
+  try { storage.setItem(DEMO_KEY, JSON.stringify({ at, track: DEMO_TRACK_STEPS[track] ? track : 'python' })); } catch { /* privat läge */ }
+}
+
+/** Vilket spår demon gjordes i (äldre sparningar saknar spår och var Python). */
+export function demoTrack(storage) {
+  try {
+    const raw = storage && storage.getItem(DEMO_KEY);
+    if (!raw) return null;
+    const t = JSON.parse(raw).track;
+    return DEMO_TRACK_STEPS[t] ? t : 'python';
+  } catch { return null; }
 }
 
 export function pendingDemo(storage) {
@@ -29,9 +49,9 @@ export function forgetDemo(storage) {
  * @param p profilen (muteras)
  * @param lessonById (id) => lektion med övningar
  */
-export function applyDemo(p, lessonById, ts = Date.now()) {
+export function applyDemo(p, lessonById, ts = Date.now(), track = 'python') {
   let n = 0;
-  for (const step of DEMO_STEPS) {
+  for (const step of DEMO_TRACK_STEPS[track] || DEMO_STEPS) {
     if (p.completed[step.lesson]) continue;
     const lesson = lessonById(step.lesson);
     if (!lesson || !lesson.exercises) continue;

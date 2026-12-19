@@ -11,6 +11,8 @@ import { currentTheme } from '../theme.js';
 import { renderWorld } from '../world.js';
 import { renderExercise } from '../exercise.js';
 import { miloSvg } from '../milo-moods.js';
+import { weekSummary } from '../../state/streak.js';
+import { weekCard } from './progress.js';
 import { activityByDay } from '../../state/model.js';
 
 // Ett litet märke per spår: färg och kort tecken, aldrig bara färg.
@@ -86,7 +88,7 @@ export function render(ctx, params = {}) {
       <div class="board-slot"></div>
       <div class="board-side">
         <div class="next-slot"></div>
-        <div class="side-cards"><div class="review-slot"></div><div class="daily-slot"></div></div>
+        <div class="side-cards"><div class="review-slot"></div><div class="daily-slot"></div><div class="week-slot"></div></div>
       </div>
     </section>
     <section class="path-wrap" aria-labelledby="path-h">
@@ -143,6 +145,7 @@ export function render(ctx, params = {}) {
     // Nivåtestet erbjuds bara innan man har börjat på spåret.
     const fresh = !LESSONS.some((l) => l.trackId === track.id && (store.state.completed[l.id] || store.state.lessons[l.id])) && !track.chapters.some((c) => store.state.skipped?.[c.id]);
     const started = store.state.lessons[next.id] && (store.state.lessons[next.id].step > 0 || Object.keys(store.state.lessons[next.id].solved || {}).length);
+    const newcomer = !pref(store.state, 'onboarded') && !Object.keys(store.state.completed).length;
     slot.innerHTML = `<article class="card next-card">
       <p class="eyebrow">${started ? 'Fortsätt där du var' : 'Nästa steg'} · ${esc(ch.title)}</p>
       <h2>${esc(next.title)}</h2>
@@ -150,7 +153,25 @@ export function render(ctx, params = {}) {
       ${adviceHtml}
       <a class="btn primary" href="#/lektion/${next.id}">${ICONS.play}<span>${started ? 'Fortsätt' : 'Starta lektionen'}</span></a>
       ${fresh ? `<p class="tiny placement-link">Kan du redan lite ${esc(track.name)}? <a href="#/nivatest/${track.id}">Gör nivåtestet</a> och börja på rätt ställe.</p>` : ''}
+      ${newcomer ? '<p class="tiny plan-link">Ny här? <a href="#/start">Gör din plan</a>. Tre frågor, en halv minut.</p>' : ''}
     </article>`;
+    // Välkommen tillbaka efter en lång paus: börja mjukt, utan skuld.
+    const away = daysAway(store.state);
+    if (away >= 7) {
+      const due = dueLessons(store.state).length;
+      slot.insertAdjacentHTML('afterbegin', `<article class="card back-card" data-back>
+        <div class="back-milo">${miloSvg('wave', { decorative: true })}</div>
+        <div><p class="eyebrow">Välkommen tillbaka!</p><h2>Skönt att se dig igen</h2>
+        <p>Det har gått ${away} dagar. ${due ? 'Börja mjukt: några snabba frågor på det du redan kan, sedan en kort lektion.' : 'Börja mjukt med en kort lektion.'} Allt du lärt dig finns kvar.</p>
+        <div class="row">${due ? '<a class="btn primary" href="#/repetition">Värm upp med repetitionen</a>' : `<a class="btn primary" href="#/lektion/${next.id}">Starta en kort lektion</a>`}</div></div>
+      </article>`);
+    }
+  };
+
+  // På måndagar: en kort sammanfattning av förra veckan (om man övade då).
+  const renderWeek = () => {
+    const wk = weekSummary(store.state);
+    el.querySelector('.week-slot').innerHTML = wk.isMonday && wk.prev.days > 0 ? weekCard(wk, { compact: true }) : '';
   };
 
   // Dagens repetition gäller alla spår, eftersom kön innehåller begrepp från alla.
@@ -353,7 +374,7 @@ export function render(ctx, params = {}) {
   const setUrl = () => history.replaceState(null, '', `#/lar${openChapter ? `?kapitel=${openChapter}` : ''}`);
 
   const renderAll = () => {
-    renderGreeting(); renderTracks(); renderBoard(); renderNext(); renderReview(); renderDaily(); renderStations(); renderChapter();
+    renderGreeting(); renderTracks(); renderBoard(); renderNext(); renderWeek(); renderReview(); renderDaily(); renderStations(); renderChapter();
   };
 
   const cleanups = [

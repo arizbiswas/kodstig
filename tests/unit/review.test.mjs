@@ -88,8 +88,43 @@ test('svit: repetition räknas, och två missade dagar per vecka fryses', () => 
   // En tredje missad dag samma vecka bryter sviten.
   const q = emptyProfile();
   completeLesson(q, 'py-print', at('2026-10-12'));
-  addActivity(q, 'dev', '2026-10-16', 3600);
+  claimBonus(q, 'review:2026-10-16', {}, at('2026-10-16'));
   assert.equal(streakInfo(q, new Date('2026-10-16T20:00:00')).streak, 1);
+  assert.equal(streakInfo(q, new Date('2026-10-16T20:00:00')).longest, 1);
+  // Dagsmålet i minuter är en bonus och räknas inte till sviten.
+  const g = emptyProfile();
+  addActivity(g, 'dev', '2026-10-16', 3600);
+  const gs = streakInfo(g, new Date('2026-10-16T20:00:00'));
+  assert.equal(gs.streak, 0);
+  assert.equal(gs.goalDone, true);
   // Inget gjort i dag ännu bryter inte sviten.
   assert.equal(streakInfo(p, new Date('2026-10-18T09:00:00')).streak, 4);
+});
+
+test('svit: förtjänade frysningar från repetition räddar sviten när veckans är slut, och längsta svit sparas', () => {
+  const p = emptyProfile();
+  // Vecka 1: repetition måndag och tisdag ger två förtjänade frysningar.
+  claimBonus(p, 'review:2026-10-12', {}, at('2026-10-12'));
+  claimBonus(p, 'review:2026-10-13', {}, at('2026-10-13'));
+  completeLesson(p, 'py-print', at('2026-10-14'));
+  // Torsdag, fredag (automatiska) och lördag (förtjänad) missas. Söndag lektion.
+  completeLesson(p, 'py-var', at('2026-10-18'));
+  let s = streakInfo(p, new Date('2026-10-18T20:00:00'));
+  assert.equal(s.streak, 4);
+  assert.equal(s.earnedFreezes, 1);
+  assert.ok(s.week.find((d) => d.key === '2026-10-17').earned, 'lördagen räddades av en förtjänad frysning');
+  // Måndag till fredag missas: två automatiska, en förtjänad, sedan bryts sviten.
+  completeLesson(p, 'py-math', at('2026-10-25'));
+  s = streakInfo(p, new Date('2026-10-25T20:00:00'));
+  assert.equal(s.streak, 1);
+  assert.equal(s.longest, 4);
+});
+
+test('svit: milstolpar', async () => {
+  const { milestoneReached, MILESTONES } = await import('../../src/state/streak.js');
+  assert.deepEqual(MILESTONES, [3, 7, 14, 30, 50, 100]);
+  assert.equal(milestoneReached(2), 0);
+  assert.equal(milestoneReached(7), 7);
+  assert.equal(milestoneReached(13), 7);
+  assert.equal(milestoneReached(120), 100);
 });
