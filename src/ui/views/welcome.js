@@ -1,6 +1,6 @@
 // Introduktionen för nya besökare och prova-på-demon (utan konto och utan XP).
 import { h, esc, on } from '../dom.js';
-import { MILO_SVG } from '../icons.js';
+import { miloSvg } from '../milo-moods.js';
 import { STATS, TRACKS } from '../../content/index.js';
 import { squash } from '../../engine/grade.js';
 import { playCorrect } from '../media.js';
@@ -28,22 +28,30 @@ export function intro(ctx) {
           ${authConfigured && !ctx.user ? '<p class="tiny">Har du redan ett konto? <button class="linklike" data-login type="button">Logga in</button></p>' : ''}
           <ul class="trust-badges" aria-label="Vårt löfte i korthet">${PROMISES.map((p) => `<li>${p}</li>`).join('')}</ul>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="hero-milo">${MILO_SVG}</div>
-          <pre class="hero-code"><code>steg = 1
+        <div class="hero-art">
+          <div class="hero-milo" aria-hidden="true">${miloSvg('wave', { decorative: true })}</div>
+          <section class="hero-try card" aria-labelledby="try-h">
+            <p class="eyebrow" id="try-h">Prova direkt, här</p>
+            <pre class="hero-code"><code>steg = 1
 print(steg + 2)</code></pre>
+            <p class="hero-q">Vad skriver programmet ut?</p>
+            <div class="row gap wrap hero-picks" role="group" aria-label="Välj ett svar">
+              ${['3', 'steg + 2', '12'].map((o, i) => `<button class="btn secondary small" type="button" data-hero-pick="${i}">${esc(o)}</button>`).join('')}
+            </div>
+            <p class="hero-fb" role="status" aria-live="polite"></p>
+          </section>
         </div>
       </section>
       <section class="method" aria-labelledby="method-h">
         <h2 id="method-h">Så fungerar det</h2>
         <ol class="method-steps">
-          <li><span class="step-n">1</span><h3>Läs och prova</h3><p>En kort förklaring och ett exempel som du kan ändra och köra. Ett begrepp i taget.</p></li>
-          <li><span class="step-n">2</span><h3>Öva</h3><p>Gissa, lägg pussel och skriv riktig kod. Fel är en del av lärandet, och du får försöka igen.</p></li>
-          <li><span class="step-n">3</span><h3>Bygg vidare</h3><p>Kombinera det du kan till små program, spel och egna projekt.</p></li>
+          <li><span class="step-art art-read" aria-hidden="true"><span class="ar-line"></span><span class="ar-line short"></span><span class="ar-cursor"></span></span><span class="step-n">1</span><h3>Läs och prova</h3><p>En kort förklaring och ett exempel som du kan ändra och köra. Ett begrepp i taget.</p></li>
+          <li><span class="step-art art-practice" aria-hidden="true"><span class="ap-box"></span><span class="ap-check">✓</span></span><span class="step-n">2</span><h3>Öva</h3><p>Gissa, lägg pussel och skriv riktig kod. Fel är en del av lärandet, och du får försöka igen.</p></li>
+          <li><span class="step-art art-build" aria-hidden="true"><span class="ab-block b1"></span><span class="ab-block b2"></span><span class="ab-block b3"></span></span><span class="step-n">3</span><h3>Bygg vidare</h3><p>Kombinera det du kan till små program, spel och egna projekt.</p></li>
         </ol>
       </section>
       <section class="milo-promise card" aria-labelledby="mp-h">
-        <span class="milo-promise-avatar" aria-hidden="true">${MILO_SVG}</span>
+        <span class="milo-promise-avatar" aria-hidden="true">${miloSvg('nod', { decorative: true })}</span>
         <div><h2 id="mp-h">Möt Milo</h2><p>${MILO_PROMISE}</p></div>
       </section>
       <details class="more">
@@ -56,6 +64,18 @@ print(steg + 2)</code></pre>
     <footer class="welcome-foot">${promiseBadge()}</footer>
   </div>`);
   const offs = [
+    // Prova direkt: första frågan ur demon, på första skärmen.
+    on(el, 'click', '[data-hero-pick]', (e, b) => {
+      const fb = el.querySelector('.hero-fb');
+      const right = b.dataset.heroPick === '0';
+      el.querySelectorAll('[data-hero-pick]').forEach((x) => x.classList.toggle('picked', x === b));
+      el.querySelector('.hero-milo').innerHTML = miloSvg(right ? 'cheer' : 'comfort', { decorative: true });
+      fb.className = `hero-fb ${right ? 'good' : 'soft'}`;
+      fb.innerHTML = right
+        ? '<strong>Rätt!</strong> steg är 1, och 1 + 2 blir 3. Du tänker redan som en programmerare. <a href="#/prova">Fortsätt med ditt första steg →</a>'
+        : `<strong>Bra gissning!</strong> ${b.dataset.heroPick === '1' ? 'Utan citattecken är steg + 2 en uträkning, inte text.' : 'steg är ett tal, så 1 och 2 räknas ihop i stället för att sättas ihop.'} Prova igen.`;
+      if (right) playCorrect();
+    }),
     on(el, 'click', '[data-login]', () => ctx.login()),
     on(el, 'click', '[data-guest]', () => (ctx.user ? ctx.navigate('/lar') : ctx.app.continueAsGuest())),
   ];

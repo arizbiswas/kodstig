@@ -173,7 +173,7 @@ export function render(ctx, params = {}) {
       },
     });
     el.querySelector('.editor-slot').replaceChildren(editor.el);
-    el.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    el.querySelectorAll('.lang-tabs [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     el.querySelector('[data-run]').hidden = lang === 'web';
     el.querySelector('[data-trace]').hidden = lang === 'web';
     el.querySelector('.share-slot').replaceChildren();
@@ -208,7 +208,7 @@ export function render(ctx, params = {}) {
   ctx.app.codeSource = () => (editor && editor.value.trim() ? { code: editor.value, lang, from: 'labb' } : null);
 
   const cleanups = [
-    on(el, 'click', '[data-lang]', (e, b) => {
+    on(el, 'click', '.lang-tabs [data-lang]', (e, b) => {
       if (b.dataset.lang === lang) return;
       flushSave();
       runToken++;

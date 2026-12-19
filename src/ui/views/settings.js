@@ -1,7 +1,7 @@
 // Inställningar: namn, dagsmål, ljud, tema, konto och nollställning.
 import { h, esc, on, openDialog, toast, announce } from '../dom.js';
 import { pref, setPref } from '../../state/model.js';
-import { currentTheme, setTheme } from '../theme.js';
+import { currentTheme, setTheme, currentScheme, setScheme } from '../theme.js';
 import { playSample, startLoop, stopLoop } from '../media.js';
 import { authConfigured } from '../../state/auth.js';
 
@@ -40,6 +40,9 @@ export function render(ctx) {
       <fieldset class="theme-pick"><legend class="sr-only">Välj tema</legend>
         <label class="theme-opt"><input type="radio" name="theme" value="classic" ${currentTheme() === 'classic' ? 'checked' : ''}><span class="swatch cl" aria-hidden="true"></span><span><strong>Klassisk</strong><small>Lugn och ren</small></span></label>
         <label class="theme-opt"><input type="radio" name="theme" value="minecraft" ${currentTheme() === 'minecraft' ? 'checked' : ''}><span class="swatch mc" aria-hidden="true"></span><span><strong>Minecraft</strong><small>Block, pixelrubriker och en liten värld</small></span></label>
+      </fieldset>
+      <fieldset class="goal-pick scheme-pick"><legend>Ljust eller mörkt (Klassisk)</legend>
+        ${[['auto', 'Som enheten'], ['light', 'Ljust'], ['dark', 'Mörkt']].map(([v, t]) => `<label class="chip-radio"><input type="radio" name="scheme" value="${v}" ${currentScheme() === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}
       </fieldset>
     </section>
 
@@ -92,6 +95,7 @@ export function render(ctx) {
       } else setTimeout(() => { if (loopOn) { stopLoop(); setLoopBtn(false); } }, 8000);
     }),
     on(el, 'change', 'input[name="theme"]', (e, i) => { setTheme(i.value); app.renderThemeToggle(); }),
+    on(el, 'change', 'input[name="scheme"]', (e, i) => { setScheme(i.value); announce(i.value === 'dark' ? 'Mörkt läge.' : i.value === 'light' ? 'Ljust läge.' : 'Följer enheten.'); }),
     on(el, 'click', '[data-login]', () => ctx.login()),
     on(el, 'click', '[data-logout]', () => app.logout()),
     on(el, 'click', '[data-reset]', () => confirmReset(ctx)),

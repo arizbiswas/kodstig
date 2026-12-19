@@ -15,6 +15,8 @@
   <script>
     // Tema före första ritningen, så sidan inte blinkar i fel tema.
     try { var t = localStorage.getItem('kodstig.theme'); if (t === 'classic' || t === 'minecraft') { document.documentElement.dataset.theme = t; if (t === 'minecraft') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1f2a1a'); } } catch (e) {}
+    // Mörkt läge före första ritningen (Klassisk följer enheten om inget annat är valt).
+    try { var sc = localStorage.getItem('kodstig.scheme') || 'auto'; if (sc === 'dark' || (sc === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.dark = '1'; } catch (e) {}
   </script>
   <script src="%BASE_URL%config.js"></script>
 </head>

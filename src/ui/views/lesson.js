@@ -15,6 +15,7 @@ import { createGameStage } from '../game-stage.js';
 import { openCelebration } from '../celebrate.js';
 import { learnedFrom } from '../../content/learned.js';
 import { playCorrect } from '../media.js';
+import { miloSvg } from '../milo-moods.js';
 
 export function render(ctx, lessonId) {
   const lesson = LESSON_BY_ID.get(lessonId);
@@ -46,7 +47,7 @@ export function render(ctx, lessonId) {
   if (state.step > 0 && !state.solved[state.step - 1] && state.step - 1 >= 0) { /* fortsätt där man var */ }
 
   // Fokusläge: bottenmenyn göms, ett stort kryss tar en ut, och framstegsraden har spårets färg.
-  const el = h(`<section class="page lesson" data-track="${esc(lesson.trackId)}" aria-labelledby="lesson-h">
+  const el = h(`<section class="page lesson" data-tc="${esc(lesson.trackId)}" aria-labelledby="lesson-h">
     <div class="lesson-top">
       <a class="lesson-close" href="#/lar?kapitel=${chapter.id}" title="Avsluta lektionen"><span aria-hidden="true">✕</span><span class="sr-only">Avsluta lektionen och gå tillbaka till ${esc(chapter.title)}</span></a>
       <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}">${Array.from({ length: total + 1 }, () => '<span class="seg"></span>').join('')}</div>
@@ -217,6 +218,7 @@ export function render(ctx, lessonId) {
       <div class="ex-host"></div>
       <div class="row between nav-row answer-bar">
         <button class="btn ghost" type="button" data-prev>${pos === 0 ? 'Läs igen' : 'Föregående'}</button>
+        <span class="ab-milo" aria-hidden="true">${miloSvg(state.solved[i] ? 'nod' : 'think', { decorative: true })}</span>
         <p class="answer-status"></p>
         <button class="btn primary" type="button" data-next ${state.solved[i] ? '' : 'hidden'}>${pos === total - 1 ? 'Avsluta lektionen' : 'Fortsätt'}</button>
       </div>
@@ -227,6 +229,8 @@ export function render(ctx, lessonId) {
       navRow.classList.remove('is-good', 'is-bad');
       if (kind) navRow.classList.add(`is-${kind}`);
       barStatus.innerHTML = text;
+      // Milo följer lektionen: funderar, nickar vid rätt, tröstar vid fel.
+      wrap.querySelector('.ab-milo').innerHTML = miloSvg(kind === 'good' ? 'nod' : kind === 'bad' ? 'comfort' : 'think', { decorative: true });
     };
     if (state.solved[i]) setBar('good', '<span class="ab-icon" aria-hidden="true">✓</span> Klar');
     current = renderExercise(ex, {

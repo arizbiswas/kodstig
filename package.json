@@ -13,11 +13,13 @@
     "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
     "@fontsource-variable/pixelify-sans": "5.3.1",
     "@mlc-ai/web-llm": "0.2.85",
     "@supabase/supabase-js": "2.118.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright": "1.56.1",
     "vite": "8.3.2"
   }
