@@ -75,6 +75,16 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Milo-löftet: "Milo arbetar med dig, inte åt dig. Han ger ledtrådar, aldrig svaret, och körs i din webbläsare." På första sidan, i Milo-panelen och på löftessidan.
 - [x] Typsnittet till Minecraft-temat ligger nu i appen i stället för att hämtas från Google, så att löftet om ingen spårning håller.
 
+### Fas 10: Varje lektion känns bättre (steg 2)
+- [x] Svarspanel: raden längst ner i övningen ligger kvar i bild och blir grön med ✓ och ett kort beröm vid rätt svar, och mjukt gul med ↻ vid fel. Aldrig röd larmkänsla, även återkopplingen vid fel är gul. Kort ljud och vibration (på mobilen) som följer ljudvalet.
+- [x] Ljud på från början men lågt (ungefär halva volymen mot förut), med en ljudknapp 🔊/🔇 överst i varje lektion och under Inställningar. Fel svar ger en mjuk låg ton.
+- [x] Slutskärm i tre delar: "Snyggt!" (eller "Du gav inte upp!" när hälften av övningarna gick fel först), "Det här kan du nu" med lektionens viktigaste meningar, och sviten som räknas upp i en veckoremsa med de sju senaste dagarna. Ersätter GIF:en, och firandeljudet spelas en gång i stället för i slinga.
+- [x] Fokusläge: bottenmenyn göms i lektionen på mobilen, ett stort ✕ tar en ut, och framstegsraden är segmenterad (ett segment per steg) i spårets färg. Enter kontrollerar, och Enter igen går vidare.
+- [x] Gissa först: en ny lektion börjar med förutsäg-frågan innan Läs och prova. Fel gissning räknas inte ("Bra gissning, nu ska vi se varför"), rätt gissning räknas som löst. Går att hoppa över.
+- [x] Felraden markeras i kodfältet, och felrutan ligger direkt under koden, aldrig över den.
+- [x] Småfel: ett kort besked överst i återkopplingen för vanliga missar, till exempel "Menade du print?" (stora och små bokstäver eller en felstavning), saknat kolon eller semikolon, = i stället för ==, krokiga citattecken och utskrift som bara skiljer i stora bokstäver, mellanslag, skiljetecken eller en rad för mycket. Knappen "Varför blev det fel? Fråga Milo" öppnar Milo med frågan ifylld och uppgiften bifogad.
+- [x] Spårfärger: Python blå, C# grön, HTML/CSS orange, Git rödorange (GitHubs språkfärger). Används mer i fas 11.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.

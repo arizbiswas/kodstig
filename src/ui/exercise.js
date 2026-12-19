@@ -5,10 +5,11 @@ import { h, esc, on, codeEditor, announce, reveal } from './dom.js';
 import { grade, show, orderLines, shuffled, worldTarget } from '../engine/grade.js';
 import { runCode, runPixelCode, runGameSim, checkWeb, previewFor, traceCode } from '../engine/runner.js';
 import { mountTracer } from './tracer.js';
+import { quickFix } from '../engine/quickfix.js';
 import { createGameStage } from './game-stage.js';
 import { createStage } from './pixel-stage.js';
 import { getHints } from '../engine/hints.js';
-import { playCorrect } from './media.js';
+import { playCorrect, playWrong, buzz } from './media.js';
 
 const TYPE_LABEL = { choice: 'Flerval', fill: 'Fyll i', code: 'Skriv kod', debug: 'Hitta felet', web: 'Bygg', order: 'Ordna raderna', world: 'Styr hjälten', game: 'Bygg spelet' };
 const pixelRunner = (lang, code, level) => runPixelCode(lang, code, { level });
@@ -24,7 +25,7 @@ const kindLabel = (ex) => {
 // Lösningsförslaget låses upp efter så här många misslyckade försök.
 const SOLUTION_AFTER = 2;
 
-export function renderExercise(ex, { lang, saved, solved = false, onChange, onSolved, onAttempt, soundOn = () => true, idPrefix = 'ex', example = '' }) {
+export function renderExercise(ex, { lang, saved, solved = false, onChange, onSolved, onAttempt, onAskWhy = null, soundOn = () => true, idPrefix = 'ex', example = '' }) {
   const isCode = ex.type === 'code' || ex.type === 'debug';
   const isWorld = ex.type === 'world';
   const isGame = ex.type === 'game';
@@ -98,9 +99,9 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     if (Array.isArray(saved)) blanks.forEach((b, k) => { b.value = saved[k] ?? ''; });
     getAnswer = () => blanks.map((b) => b.value);
     input.addEventListener('input', () => onChange && onChange(getAnswer()));
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.classList.contains('solved')) { e.preventDefault(); check(); } });
   } else if (isCode || isWorld || isGame) {
-    editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang, label: 'Din kod', rows: Math.min(16, Math.max(6, (ex.starter || '').split('\n').length + 3)), onInput: (v) => { closeTrace(); onChange && onChange(v); } });
+    editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang, label: 'Din kod', rows: Math.min(16, Math.max(6, (ex.starter || '').split('\n').length + 3)), onInput: (v) => { closeTrace(); if (editor.el.classList.contains('has-error')) markErrorLine(null); onChange && onChange(v); } });
     input.append(editor.el);
     if (!isWorld && !isGame) input.insertAdjacentHTML('beforeend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
     else el.querySelector('.ex-stage').insertAdjacentHTML('afterend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
@@ -163,6 +164,9 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   const setFeedback = (res) => {
     fb.className = `feedback ${res.ok ? 'good' : 'bad'}`;
     let html = `<p class="fb-title"><span class="fb-icon" aria-hidden="true">${res.ok ? '✓' : '↻'}</span><strong>${esc(res.title)}</strong></p>`;
+    // Småfel först: ett kort, direkt besked när det bara är en liten miss.
+    const small = !res.ok && (isCode || isWorld || isGame) && textLang ? quickFix(lang, getAnswer(), res) : null;
+    if (small) html += `<p class="fb-small"><span class="fb-small-tag">Småfel</span> ${prompt(small)}</p>`;
     if (res.error) {
       html += `<div class="err"><p><strong>${esc(res.error.kind)}${res.error.line ? ` på rad ${res.error.line}` : ''}:</strong> ${esc(res.error.message)}</p></div>`;
     }
@@ -177,6 +181,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
         <p class="tiny muted">Din lösning fungerar. Så här skrev vi. Leta efter skillnader: finns det något du vill ta med dig?</p>
         <pre class="code-block small"><code>${esc(ex.solution)}</code></pre></details>`;
     }
+    if (!res.ok && onAskWhy && (isCode || isWorld || isGame) && textLang) html += '<p class="fb-why"><button class="btn ghost small" type="button" data-ask-why>Varför blev det fel? Fråga Milo</button></p>';
     fb.innerHTML = html;
     // Starta om in-animationen även när samma typ av svar kommer igen.
     fb.style.animation = 'none';
@@ -191,7 +196,15 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     const pre = out.querySelector('pre');
     pre.textContent = run.output ? run.output.replace(/\n$/, '') : (run.error ? '' : '(ingen utskrift)');
     if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
+    markErrorLine(run.error);
   };
+
+  // Felraden markeras i kodfältet, och felrutan ligger direkt under koden, aldrig över den.
+  function markErrorLine(error) {
+    if (!editor || isWorld || isGame) return;
+    if (error && Number.isInteger(error.line) && error.line > 0) { editor.highlight(error.line); editor.el.classList.add('has-error'); }
+    else { editor.highlight(null); editor.el.classList.remove('has-error'); }
+  }
 
   async function check() {
     const answer = getAnswer();
@@ -203,6 +216,8 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       res = await grade(ex, answer, { lang, runner: runCode, webChecker: checkWeb, pixelRunner, gameRunner: runGameSim });
     } finally { btn.disabled = false; }
     lastRes = res;
+    // Först svarspanelen (den kan bli högre), sedan scrollas återkopplingen fram.
+    if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok);
     if (res.run && isWorld) { if (res.run.output) showOutput(res.run); stage.load(res.run); }
     else if (res.run) showOutput(res.run);
     // Förutsäg, kör, undersök: efter svaret kan eleven se koden köras.
@@ -212,15 +227,16 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     setFeedback(res);
     reveal(fb, el.querySelector('.ex-actions'));
     announce(res.ok ? 'Rätt svar.' : 'Inte rätt än. Läs ledtråden och försök igen.');
-    if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok);
+    if (!res.run && editor && !isWorld && !isGame) markErrorLine(res.error || null);
     if (res.ok) {
-      if (soundOn()) playCorrect();
+      if (soundOn()) { playCorrect(); buzz(true); }
       btn.hidden = true;
       el.classList.add('solved');
       ladder = null;
       renderLadder();
       onSolved && onSolved();
     } else {
+      if (soundOn()) { playWrong(); buzz(false); }
       attempts++;
       const steps = ladderSteps(res, answer);
       ladder = { steps, shown: ladder ? Math.min(ladder.shown, steps.length) : 0, sol: ladder ? ladder.sol : null };
@@ -347,6 +363,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   };
   const cleanups = [
     on(el, 'click', '[data-check]', () => check()),
+    on(el, 'click', '[data-ask-why]', () => onAskWhy && onAskWhy()),
     on(el, 'click', '[data-sol-next]', solAct((s) => { s.shown++; }, '[data-sol-next]')),
     on(el, 'click', '[data-sol-all]', solAct((s) => { s.shown = Infinity; }, '[data-sol-puzzle]')),
     on(el, 'click', '[data-sol-puzzle]', solAct((s) => { s.puzzle = { picked: [] }; }, '.sol-puzzle .order-pick')),

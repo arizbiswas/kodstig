@@ -1,8 +1,9 @@
 // En lektion: Läs → övningar → klart. Steg och utkast sparas på kontot så att
 // man kan lämna och fortsätta senare.
-import { h, esc, rich, on, codeEditor, announce, reveal } from '../dom.js';
+import { h, esc, rich, inline, on, codeEditor, announce, reveal } from '../dom.js';
 import { LESSON_BY_ID, LESSONS, TIER_NAMES, trackById } from '../../content/index.js';
-import { saveLessonState, completeLesson, pref } from '../../state/model.js';
+import { saveLessonState, completeLesson, pref, setPref } from '../../state/model.js';
+import { streakInfo } from '../../state/streak.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
@@ -12,6 +13,8 @@ import { linkTerms, bindTerms } from '../terms.js';
 import { createStage } from '../pixel-stage.js';
 import { createGameStage } from '../game-stage.js';
 import { openCelebration } from '../celebrate.js';
+import { learnedFrom } from '../../content/learned.js';
+import { playCorrect } from '../media.js';
 
 export function render(ctx, lessonId) {
   const lesson = LESSON_BY_ID.get(lessonId);
@@ -42,14 +45,20 @@ export function render(ctx, lessonId) {
   };
   if (state.step > 0 && !state.solved[state.step - 1] && state.step - 1 >= 0) { /* fortsätt där man var */ }
 
-  const el = h(`<section class="page lesson" aria-labelledby="lesson-h">
+  // Fokusläge: bottenmenyn göms, ett stort kryss tar en ut, och framstegsraden har spårets färg.
+  const el = h(`<section class="page lesson" data-track="${esc(lesson.trackId)}" aria-labelledby="lesson-h">
     <div class="lesson-top">
-      <a class="back" href="#/lar?kapitel=${chapter.id}">← ${esc(chapter.title)}</a>
-      <span class="row gap"><a class="btn ghost small" href="#/fastnat">Fastnat?</a><button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button></span>
+      <a class="lesson-close" href="#/lar?kapitel=${chapter.id}" title="Avsluta lektionen"><span aria-hidden="true">✕</span><span class="sr-only">Avsluta lektionen och gå tillbaka till ${esc(chapter.title)}</span></a>
+      <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}">${Array.from({ length: total + 1 }, () => '<span class="seg"></span>').join('')}</div>
+      <span class="row gap lesson-tools">
+        <button class="icon-toggle" type="button" data-sound-toggle></button>
+        <a class="btn ghost small" href="#/fastnat">Fastnat?</a>
+        <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
+      </span>
     </div>
+    <p class="lesson-crumb"><a href="#/lar?kapitel=${chapter.id}">${esc(chapter.title)}</a></p>
     <h1 id="lesson-h">${esc(lesson.title)}</h1>
     <p class="lesson-meta">${esc(track.name)} · ${esc(TIER_NAMES[lesson.tier])} · ${TIER_XP[lesson.tier]} XP${wasCompleted ? ' · Avklarad tidigare' : ''}</p>
-    <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}"><span></span></div>
     <div class="lesson-body">
       <aside class="theory" aria-label="Teorin i lektionen" hidden>
         <details class="theory-box"${theoryOpen() ? ' open' : ''}>
@@ -81,8 +90,30 @@ export function render(ctx, lessonId) {
   const updateBar = () => {
     bar.setAttribute('aria-valuenow', String(state.step));
     bar.setAttribute('aria-valuetext', state.step === 0 ? 'Läs' : `Övning ${Math.min(state.step, total)} av ${total}`);
-    bar.querySelector('span').style.width = `${(state.step / (total + 1)) * 100}%`;
+    bar.querySelectorAll('.seg').forEach((seg, k) => {
+      const done = k === 0 ? state.step > 0 : !!state.solved[seq[k - 1]];
+      seg.classList.toggle('done', done);
+      seg.classList.toggle('cur', k === state.step);
+    });
   };
+
+  // Ljud av och på direkt i lektionen. Ljudet är på från början, men lågt.
+  const renderSound = () => {
+    const b = el.querySelector('[data-sound-toggle]');
+    const on_ = pref(store.state, 'sound');
+    b.setAttribute('aria-pressed', String(on_));
+    b.setAttribute('aria-label', on_ ? 'Ljud på. Tryck för att stänga av.' : 'Ljud av. Tryck för att sätta på.');
+    b.title = on_ ? 'Ljud på' : 'Ljud av';
+    b.innerHTML = `<span aria-hidden="true">${on_ ? '🔊' : '🔇'}</span>`;
+  };
+  renderSound();
+  document.body.classList.add('focus-lesson');
+
+  // Gissa först: en ny lektion börjar med förutsäg-frågan innan Läs och prova.
+  // Ett fel svar räknas inte. Rätt svar räknas som löst.
+  const first = lesson.exercises[seq[0]];
+  let warm = !wasCompleted && state.step === 0 && !Object.keys(state.solved).length && !lesson.pixel
+    && first && first.type === 'choice' && first.code && first.out && ['python', 'csharp', 'web'].includes(lesson.lang);
 
   ctx.app.codeSource = () => (current && current.context ? { code: (current.code && current.code()) || '', lang: lesson.lang, from: 'lektion', context: current.context() } : null);
 
@@ -103,7 +134,21 @@ export function render(ctx, lessonId) {
     el.querySelector('.lesson-body').classList.remove('practicing');
     const isWeb = lesson.lang === 'web';
     const tips = lesson.tryIt || (editable ? [isWeb ? 'Ändra något i exemplet, till exempel en text eller en färg, och se vad som händer i förhandsvisningen.' : 'Ändra något i exemplet, till exempel ett tal eller en text, och kör igen. Stämde det du trodde?'] : []);
-    stage.innerHTML = `<article class="card read">
+    const warmHtml = warm ? `<article class="card warmup" aria-labelledby="warm-h">
+      <h2 class="step-label" id="warm-h">Gissa först</h2>
+      <p>Innan du läser: vad tror du att koden gör? Det gör inget om du gissar fel, det räknas inte.</p>
+      <pre class="code-block"><code>${esc(first.code)}</code></pre>
+      <p class="ex-prompt">${inline(first.prompt)}</p>
+      <fieldset class="choices"><legend class="sr-only">Din gissning</legend>
+        ${first.options.map((o, k) => `<label class="choice"><input type="radio" name="warm" value="${k}"><span>${o.includes('\n') ? `<pre>${esc(o)}</pre>` : esc(o)}</span></label>`).join('')}
+      </fieldset>
+      <div class="feedback" role="status" aria-live="polite"></div>
+      <div class="row gap end wrap">
+        <button class="btn ghost" type="button" data-warm-skip>Hoppa över</button>
+        <button class="btn primary" type="button" data-warm-check>Gissa</button>
+      </div>
+    </article>` : '';
+    stage.innerHTML = `${warmHtml}<article class="card read"${warm ? ' hidden' : ''}>
       <h2 class="step-label">${editable ? 'Läs och prova' : 'Läs'}</h2>
       <div class="prose">${linkTerms(rich(lesson.text), lesson.lang)}</div>
       <h3 class="ex-h">${lesson.lang === 'text' ? 'Så här kan det se ut' : 'Exempel'}</h3>
@@ -170,12 +215,22 @@ export function render(ctx, lessonId) {
     const wrap = h(`<article class="card exercise-card" data-i="${i}">
       <h2 class="step-label">Övning ${pos + 1} av ${total}</h2>
       <div class="ex-host"></div>
-      <div class="row between nav-row">
+      <div class="row between nav-row answer-bar">
         <button class="btn ghost" type="button" data-prev>${pos === 0 ? 'Läs igen' : 'Föregående'}</button>
+        <p class="answer-status"></p>
         <button class="btn primary" type="button" data-next ${state.solved[i] ? '' : 'hidden'}>${pos === total - 1 ? 'Avsluta lektionen' : 'Fortsätt'}</button>
       </div>
     </article>`);
+    const barStatus = wrap.querySelector('.answer-status');
+    const setBar = (kind, text) => {
+      const navRow = wrap.querySelector('.nav-row');
+      navRow.classList.remove('is-good', 'is-bad');
+      if (kind) navRow.classList.add(`is-${kind}`);
+      barStatus.innerHTML = text;
+    };
+    if (state.solved[i]) setBar('good', '<span class="ab-icon" aria-hidden="true">✓</span> Klar');
     current = renderExercise(ex, {
+      onAskWhy: () => ctx.openMilo({ attach: true, prefill: 'Varför blev det fel? Ge mig en ledtråd, inte svaret.' }),
       lang: lesson.lang,
       saved: state.answers[i],
       solved: !!state.solved[i],
@@ -183,10 +238,15 @@ export function render(ctx, lessonId) {
       example: lesson.example,
       soundOn: () => pref(store.state, 'sound'),
       onChange: (v) => { state.answers[i] = v; persist(); },
-      onAttempt: (ok) => { if (!ok && !state.missed.includes(i)) { state.missed.push(i); persist(); } },
+      onAttempt: (ok) => {
+        if (!ok && !state.missed.includes(i)) { state.missed.push(i); persist(); }
+        if (!ok) setBar('bad', '<span class="ab-icon" aria-hidden="true">↻</span> Inte riktigt än. Läs ledtråden och försök igen.');
+      },
       onSolved: () => {
         state.solved[i] = true;
         persist(true);
+        updateBar();
+        setBar('good', `<span class="ab-icon" aria-hidden="true">✓</span> ${esc(PRAISE[(pos + lesson.order) % PRAISE.length])}`);
         const nb = wrap.querySelector('[data-next]');
         nb.hidden = false;
         nb.focus({ preventScroll: true });
@@ -213,6 +273,7 @@ export function render(ctx, lessonId) {
     const firstTime = !store.state.completed[lesson.id];
     const lines = [];
     const missed = state.missed;
+    const before = streakInfo(store.state);
     if (firstTime) {
       store.update((p) => { completeLesson(p, lesson.id); scheduleLesson(p, lesson.id, missed); saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }); });
       lines.push(`+${TIER_XP[lesson.tier]} XP`);
@@ -223,9 +284,13 @@ export function render(ctx, lessonId) {
     }
     const next = LESSONS.find((l) => l.order === lesson.order + 1 && l.trackId === lesson.trackId);
     announce('Lektionen är klar.');
+    const after = streakInfo(store.state);
     openCelebration({
       title: lesson.title,
       lines,
+      learned: learnedFrom(lesson),
+      struggled: missed.length >= Math.max(2, Math.ceil(total / 2)),
+      streak: after.streak > 0 ? { before: before.streak, after: after.streak, week: after.week } : null,
       soundOn: () => pref(store.state, 'sound'),
       primary: next ? { label: `Nästa: ${next.title}`, onClick: () => ctx.navigate(`/lektion/${next.id}`) } : { label: 'Till lärstigen', onClick: () => ctx.navigate('/lar') },
       secondary: next ? { label: 'Till lärstigen', onClick: () => ctx.navigate(`/lar?kapitel=${chapter.id}`) } : null,
@@ -243,6 +308,58 @@ export function render(ctx, lessonId) {
     on(el, 'click', '[data-prev]', () => go(state.step - 1)),
     on(el, 'click', '[data-next]', () => { if (state.step >= total) finish(); else go(state.step + 1); }),
     on(el, 'click', '[data-milo-lesson]', () => ctx.openMilo()),
+    on(el, 'click', '[data-sound-toggle]', () => {
+      store.update((p) => setPref(p, 'sound', !pref(p, 'sound')));
+      window.dispatchEvent(new Event('kodstig:sound'));
+      renderSound();
+      announce(pref(store.state, 'sound') ? 'Ljudet är på.' : 'Ljudet är av.');
+    }),
+    on(el, 'click', '[data-warm-check]', () => {
+      const card = stage.querySelector('.warmup');
+      const sel = card.querySelector('input[name="warm"]:checked');
+      const fb = card.querySelector('.feedback');
+      if (!sel) { fb.className = 'feedback info'; fb.textContent = 'Välj en gissning först, eller hoppa över.'; return; }
+      const k = Number(sel.value);
+      const right = k === first.answer;
+      fb.className = `feedback ${right ? 'good' : 'info'}`;
+      fb.innerHTML = right
+        ? `<p class="fb-title"><span class="fb-icon" aria-hidden="true">✓</span><strong>Rätt gissat!</strong></p><p>${inline(first.explain || '')}</p><p class="tiny muted">Den här frågan är redan klar. Läs nu varför.</p>`
+        : `<p class="fb-title"><span class="fb-icon" aria-hidden="true">💡</span><strong>Bra gissning, nu ska vi se varför.</strong></p>${first.why && first.why[k] ? `<p>${inline(first.why[k])}</p>` : ''}<p class="tiny muted">Det räknas inte. Läs och prova, sedan får du frågan igen.</p>`;
+      if (right) {
+        state.solved[seq[0]] = true;
+        state.answers[seq[0]] = k;
+        persist(true);
+        updateBar();
+        if (pref(store.state, 'sound')) playCorrect();
+      }
+      card.querySelectorAll('input').forEach((x) => { x.disabled = true; });
+      card.querySelector('[data-warm-check]').remove();
+      const skip = card.querySelector('[data-warm-skip]');
+      skip.textContent = 'Läs och prova';
+      skip.className = 'btn primary';
+      skip.focus();
+    }),
+    on(el, 'click', '[data-warm-skip]', () => {
+      warm = false;
+      const card = stage.querySelector('.warmup');
+      const read = stage.querySelector('.read');
+      read.hidden = false;
+      const answered = card.querySelector('.feedback').textContent.trim();
+      if (answered) card.classList.add('done'); else card.remove();
+      card.querySelector('.row')?.remove();
+      const lbl = read.querySelector('.step-label');
+      lbl.setAttribute('tabindex', '-1');
+      lbl.focus({ preventScroll: true });
+      reveal(read, read, { align: 'top' });
+    }),
+    // Enter går vidare: Kontrollera, och sedan Fortsätt. Inte i kodfält eller på knappar.
+    on(el, 'keydown', '.exercise-card', (e) => {
+      if (e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest('textarea, button, a, summary, select, [contenteditable]')) return;
+      const next = stage.querySelector('[data-next]:not([hidden])');
+      const check = stage.querySelector('[data-check]:not([hidden])');
+      if (next) { e.preventDefault(); next.click(); } else if (check && !check.disabled) { e.preventDefault(); check.click(); }
+    }),
     on(el, 'click', '[data-run-pixel]', async (e, b) => {
       if (lesson.game) { if (readStage) readStage.start(lesson.lang, lesson.example); return; }
       b.disabled = true;
@@ -294,15 +411,11 @@ export function render(ctx, lessonId) {
       closeExTrace();
       if (current && current.destroy) current.destroy();
       if (readStage) readStage.destroy();
+      document.body.classList.remove('focus-lesson');
       cleanups.forEach((f) => f());
       ctx.app.codeSource = null;
     },
   };
-}
-
-// Kort text med `kod` och **fetstil**, utan stycken.
-function inline(t) {
-  return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 }
 
 // Teorin bredvid övningarna är öppen på breda skärmar och ihopfälld på smala, tills
@@ -314,5 +427,8 @@ function theoryOpen() {
     return window.matchMedia('(min-width: 1360px)').matches;
   } catch { return false; }
 }
+
+// Korta, varierade beröm i svarspanelen.
+const PRAISE = ['Rätt! Snyggt.', 'Rätt! Bra jobbat.', 'Precis rätt.', 'Rätt! Du fattar det här.', 'Helt rätt.'];
 
 export { codeEditor };

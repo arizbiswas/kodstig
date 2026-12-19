@@ -169,6 +169,13 @@ export class MiloPanel {
       </form>`;
     const ta = this.el.querySelector('textarea');
     ta.value = draft;
+    // "Varför blev det fel?": frågan är ifylld och uppgiften bifogad, men eleven skickar själv.
+    if (this.opts && this.opts.prefill) {
+      if (!draft.trim()) ta.value = this.opts.prefill;
+      const cb = this.el.querySelector('#milo-attach');
+      if (cb && this.opts.attach) cb.checked = true;
+      this.opts = { ...this.opts, prefill: null };
+    }
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } });
     if (hadFocus || s === 'ready') ta.focus({ preventScroll: true });
     const list = this.el.querySelector('.msgs');

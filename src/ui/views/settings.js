@@ -28,7 +28,7 @@ export function render(ctx) {
 
     <section class="card stack">
       <h2>Ljud</h2>
-      <label class="switch"><input type="checkbox" data-sound ${pref(p, 'sound') ? 'checked' : ''}><span>Ljud vid rätt svar och firande</span></label>
+      <label class="switch"><input type="checkbox" data-sound ${pref(p, 'sound') ? 'checked' : ''}><span>Ljud och vibration vid svar och firande (lågt)</span></label>
       <div class="row gap wrap">
         <button class="btn ghost small" type="button" data-preview-correct>Lyssna: rätt svar</button>
         <button class="btn ghost small" type="button" data-preview-loop aria-pressed="false">Lyssna: firande</button>

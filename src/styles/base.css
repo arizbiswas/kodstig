@@ -759,3 +759,87 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 .promise .card h2 { margin-bottom: .2rem; }
 .promise-ico { width: 20px; display: inline-grid; place-items: center; }
 @media (max-width: 560px) { .milo-promise { align-items: flex-start; } .milo-promise-avatar { flex-basis: 48px; width: 48px; } }
+
+/* ---------- Steg 2: lektionskänsla (fas 10) ---------- */
+/* Färg per spår (GitHubs språkfärger). Lila är märkesfärgen, inte färgen på allt. */
+:root { --track-python: #3572a5; --track-csharp: #178600; --track-web: #e34c26; --track-git: #c2410c; }
+[data-track="python"] { --track: var(--track-python); }
+[data-track="csharp"] { --track: var(--track-csharp); }
+[data-track="web"] { --track: var(--track-web); }
+[data-track="git"] { --track: var(--track-git); }
+
+/* Fokusläge i lektionen */
+.lesson-top { flex-wrap: nowrap; position: sticky; top: 0; z-index: 6; background: var(--bg); padding: .5rem 0; margin-bottom: .2rem; }
+.lesson-close { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 1.35rem; font-weight: 700; color: var(--muted); text-decoration: none; }
+.lesson-close:hover { background: var(--accent-soft); color: var(--text); }
+.lesson .lesson-progress { flex: 1 1 auto; display: flex; gap: 4px; height: 12px; margin: 0; background: none; overflow: visible; border-radius: 0; }
+.lesson-progress .seg { flex: 1 1 0; height: 100%; border-radius: 99px; background: var(--line); transition: background .3s ease, transform .3s ease; }
+.lesson-progress .seg.done { background: var(--track, var(--accent)); }
+.lesson-progress .seg.cur { box-shadow: inset 0 0 0 2px var(--track, var(--accent)); }
+.lesson-tools { flex: 0 0 auto; }
+.lesson-crumb { margin: .2rem 0 0; font-size: .85rem; }
+.lesson-crumb a { color: var(--muted); text-decoration: none; }
+.lesson-crumb a:hover { text-decoration: underline; }
+.icon-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 1.05rem; }
+.icon-toggle[aria-pressed="false"] { opacity: .75; }
+@media (max-width: 900px) {
+  body.focus-lesson .bottom-nav { display: none; }
+  body.focus-lesson .main { padding-bottom: 2rem; }
+  body.focus-lesson .milo-panel { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  body.focus-lesson .toasts { bottom: 96px; }
+  .lesson-top { top: 57px; }
+  .lesson-tools .btn { display: none; }
+}
+
+/* Svarspanelen: ligger kvar längst ner i övningen medan man scrollar. */
+.answer-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .8rem; background: var(--surface); margin-left: -.4rem; margin-right: -.4rem; padding: .8rem .4rem calc(.8rem + env(safe-area-inset-bottom)); transition: background .25s ease; }
+.answer-status { flex: 1 1 auto; margin: 0; font-weight: 700; text-align: center; min-height: 1.4em; }
+.ab-icon { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; margin-right: .3em; font-weight: 800; }
+.answer-bar.is-good { background: var(--good-soft); border-top-color: var(--good); color: var(--good); }
+.answer-bar.is-good .ab-icon { background: var(--good); color: #fff; }
+.answer-bar.is-bad { background: var(--warn-soft); border-top-color: #e0b44a; color: #6b4b00; }
+.answer-bar.is-bad .ab-icon { background: #e0b44a; color: #fff; }
+.answer-bar.is-good, .answer-bar.is-bad { animation: bar-in .28s ease-out; }
+@keyframes bar-in { from { transform: translateY(12px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (max-width: 560px) { .answer-status { font-size: .9rem; } }
+
+/* Fel svar: mjuk ton, aldrig röd larmkänsla. */
+.exercise .feedback.bad { background: var(--warn-soft); color: #5c4300; }
+.exercise .feedback.bad .fb-icon { background: #e0b44a; color: #fff; }
+.fb-small { margin: .3rem 0 .5rem; font-weight: 600; }
+.fb-small-tag { display: inline-block; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; background: #e0b44a; color: #fff; border-radius: 99px; padding: .1rem .55rem; margin-right: .3rem; }
+.fb-why { margin: .5rem 0 0; }
+.editor.has-error .editor-hl, .has-error .editor-hl { background: rgba(224, 82, 60, .16); border-left-color: #d9534f; }
+
+/* Gissa först */
+.warmup { border: 2px dashed var(--track, var(--accent)); }
+.warmup.done { border-style: solid; opacity: .85; }
+.warmup.done .choices { display: none; }
+.warmup + .read { margin-top: 1rem; }
+
+/* Slutskärmen i tre delar */
+.celebrate-top { display: flex; align-items: center; gap: 1rem; text-align: left; }
+.celebrate .celebrate-media { min-height: 0; margin: 0; flex: 0 0 96px; }
+.celebrate .milo-cheer { width: 96px; }
+.celebrate-title { margin: 0; }
+.celebrate-lines { margin-top: .8rem; }
+.celebrate-learned { text-align: left; background: var(--accent-soft); border-radius: var(--radius-sm); padding: .7rem 1rem; margin: .6rem 0; }
+.celebrate-learned h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.celebrate-learned ul { margin: 0; padding-left: 1.2rem; }
+.celebrate-learned li { margin: .15rem 0; }
+.celebrate-streak { margin: .6rem 0 1rem; }
+.streak-count { font-size: 1.15rem; margin: 0 0 .4rem; }
+.streak-count strong { display: inline-block; font-size: 1.5rem; min-width: 1.2em; }
+.streak-count strong.bump { animation: bump .5s ease-out; }
+@keyframes bump { 40% { transform: scale(1.45); color: #e8590c; } }
+.week-strip { list-style: none; display: flex; justify-content: center; gap: .35rem; padding: 0; margin: 0; }
+.week-strip li { display: flex; flex-direction: column; align-items: center; gap: .15rem; font-size: .72rem; color: var(--muted); }
+.week-strip .dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--line); color: #fff; font-weight: 800; font-size: .85rem; }
+.week-strip .ok .dot { background: #f08c00; }
+.week-strip .frozen .dot { background: #74c0fc; }
+.week-strip .today .wd { font-weight: 800; color: var(--text); }
+.week-strip .today.pop .dot { animation: bump .5s ease-out; }
+.celebrate.struggled .celebrate-learned { background: var(--good-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .answer-bar.is-good, .answer-bar.is-bad, .streak-count strong.bump, .week-strip .today.pop .dot { animation: none; }
+}

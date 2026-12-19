@@ -13,6 +13,11 @@ export function rich(text) {
   }).join('');
 }
 
+// Kort text med `kod` och **fetstil**, utan stycken.
+export function inline(t) {
+  return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
 export function h(html) {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
@@ -44,7 +49,7 @@ export function reveal(first, last = first, { align = 'bottom' } = {}) {
     return b && getComputedStyle(b).display !== 'none' && getComputedStyle(b).position !== 'static' ? b.getBoundingClientRect().height : 0;
   };
   const viewTop = barH('.topbar') + 12;
-  const viewBottom = window.innerHeight - barH('.bottom-nav') - 12;
+  const viewBottom = window.innerHeight - barH('.bottom-nav') - barH('.answer-bar') - 12;
   const top = first.getBoundingClientRect().top, bottom = last.getBoundingClientRect().bottom;
   let delta = 0;
   if (align === 'top') { if (top < viewTop || top > viewBottom - 96) delta = top - viewTop; }
