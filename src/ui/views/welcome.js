@@ -4,23 +4,29 @@ import { MILO_SVG } from '../icons.js';
 import { STATS, TRACKS } from '../../content/index.js';
 import { squash } from '../../engine/grade.js';
 import { playCorrect } from '../media.js';
+import { authConfigured } from '../../state/auth.js';
+import { safeStorage } from '../../state/store.js';
+import { rememberDemo } from '../../state/demo.js';
+import { PROMISES, MILO_PROMISE, promiseBadge } from './promise.js';
 
 export function intro(ctx) {
+  // Utan inloggning (Supabase) visas ingen inloggningsknapp alls, bara vägen in utan konto.
   const el = h(`<div class="welcome">
     <header class="welcome-top">
       <span class="brand"><span class="brand-mark" aria-hidden="true">▙</span><span>Kodstig</span></span>
-      <button class="btn ghost" data-login type="button">Logga in</button>
+      ${authConfigured ? '<button class="btn ghost" data-login type="button">Logga in</button>' : '<a class="btn ghost" href="#/lofte">Vårt löfte</a>'}
     </header>
     <main class="welcome-main" id="main">
       <section class="hero">
         <div class="hero-text">
           <h1>Din första kodrad.<br><span>Början på något mer.</span></h1>
-          <p class="lead">Lär dig C#, Python och HTML/CSS med korta lektioner. Ingen förkunskap behövs.</p>
+          <p class="lead">Lär dig Python, C#, HTML/CSS och Git med korta lektioner på svenska. Ingen förkunskap behövs.</p>
           <div class="row gap wrap">
-            <a class="btn primary big" href="#/prova">Prova ett första steg</a>
-            <button class="btn secondary big" data-login type="button">Logga in</button>
+            <a class="btn primary big" href="#/prova">Börja direkt, inget konto behövs</a>
+            ${ctx.user ? '<a class="btn secondary big" href="#/lar">Tillbaka till din lärstig</a>' : '<button class="btn secondary big" data-guest type="button">Hoppa till lärstigen</button>'}
           </div>
-          ${ctx.user ? '<p class="tiny"><a href="#/lar">Tillbaka till din lärstig</a></p>' : ''}
+          ${authConfigured && !ctx.user ? '<p class="tiny">Har du redan ett konto? <button class="linklike" data-login type="button">Logga in</button></p>' : ''}
+          <ul class="trust-badges" aria-label="Vårt löfte i korthet">${PROMISES.map((p) => `<li>${p}</li>`).join('')}</ul>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="hero-milo">${MILO_SVG}</div>
@@ -31,10 +37,14 @@ print(steg + 2)</code></pre>
       <section class="method" aria-labelledby="method-h">
         <h2 id="method-h">Så fungerar det</h2>
         <ol class="method-steps">
-          <li><span class="step-n">1</span><h3>Läs</h3><p>En kort förklaring och ett tydligt exempel. Ett begrepp i taget.</p></li>
-          <li><span class="step-n">2</span><h3>Testa</h3><p>Prova själv direkt. Fel är en del av lärandet, och du får försöka igen.</p></li>
-          <li><span class="step-n">3</span><h3>Bygg vidare</h3><p>Kombinera det du kan till små program och egna projekt.</p></li>
+          <li><span class="step-n">1</span><h3>Läs och prova</h3><p>En kort förklaring och ett exempel som du kan ändra och köra. Ett begrepp i taget.</p></li>
+          <li><span class="step-n">2</span><h3>Öva</h3><p>Gissa, lägg pussel och skriv riktig kod. Fel är en del av lärandet, och du får försöka igen.</p></li>
+          <li><span class="step-n">3</span><h3>Bygg vidare</h3><p>Kombinera det du kan till små program, spel och egna projekt.</p></li>
         </ol>
+      </section>
+      <section class="milo-promise card" aria-labelledby="mp-h">
+        <span class="milo-promise-avatar" aria-hidden="true">${MILO_SVG}</span>
+        <div><h2 id="mp-h">Möt Milo</h2><p>${MILO_PROMISE}</p></div>
       </section>
       <details class="more">
         <summary>Vad finns i Kodstig?</summary>
@@ -43,9 +53,13 @@ print(steg + 2)</code></pre>
         <p>Du får XP för avklarade lektioner, en lugn lärstig att följa, ett kodlabb för egna experiment och Milo, en liten AI-studiekompis.</p>
       </details>
     </main>
+    <footer class="welcome-foot">${promiseBadge()}</footer>
   </div>`);
-  const off = on(el, 'click', '[data-login]', () => ctx.login());
-  return { el, destroy: off };
+  const offs = [
+    on(el, 'click', '[data-login]', () => ctx.login()),
+    on(el, 'click', '[data-guest]', () => (ctx.user ? ctx.navigate('/lar') : ctx.app.continueAsGuest())),
+  ];
+  return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
 export function demo(ctx) {
@@ -60,7 +74,7 @@ export function demo(ctx) {
     </header>
     <main class="welcome-main narrow" id="main">
       <h1>Ditt första steg</h1>
-      <p class="muted">Ungefär en minut. Inget konto behövs, och inget sparas.</p>
+      <p class="muted">Ungefär en minut. Inget konto behövs, och det du gör följer med in i lektionerna.</p>
       <div class="steps-bar" aria-hidden="true"><span></span><span></span><span></span></div>
       <p class="sr-only" aria-live="polite" data-step-label></p>
       <section class="card demo-card" data-stage></section>
@@ -75,6 +89,10 @@ export function demo(ctx) {
     step = n;
     bars.forEach((b, i) => b.classList.toggle('on', i <= n));
     label.textContent = n < 3 ? `Steg ${n + 1} av 3` : 'Klart';
+    if (n === 3) {
+      rememberDemo(safeStorage('localStorage'));
+      if (ctx.app.store) ctx.app.claimDemo();
+    }
     stage.innerHTML = STAGES[n]();
     const f = stage.querySelector('[data-focus]') || stage.querySelector('h2');
     if (f) { if (f.tagName === 'H2') f.setAttribute('tabindex', '-1'); f.focus(); }
@@ -102,19 +120,20 @@ print(steg + 2)</code></pre>
       <div class="feedback" role="status" aria-live="polite"></div>
       <div class="row end"><button class="btn primary" data-check3>Kör koden</button></div>`,
     () => `<h2>Snyggt! Det där var din första kod.</h2>
-      <p>Du har skapat en variabel, förutsett vad ett program gör och skrivit en egen kodrad. Precis så fungerar Kodstig: läs, testa, bygg vidare.</p>
+      <p>Du har skapat en variabel, förutsett vad ett program gör och skrivit en egen kodrad. Precis så fungerar Kodstig: läs, prova, bygg vidare.</p>
+      <p class="notice good"><strong>Det du gjorde följer med.</strong> De två stegen blir markerade som klara i dina första Python-lektioner.</p>
       <div class="stack">
-        <button class="btn primary big" data-login data-focus>Skapa konto eller logga in</button>
-        <button class="btn secondary" data-guest>Fortsätt utan konto</button>
-        <a class="btn ghost" href="#/">Tillbaka till introduktionen</a>
+        <button class="btn primary big" data-guest data-focus>Fortsätt till lärstigen</button>
+        ${authConfigured ? '<button class="btn secondary" data-login>Skapa konto eller logga in</button>' : ''}
+        <a class="btn ghost" href="#/">Tillbaka till första sidan</a>
       </div>
-      <p class="tiny muted">Den här demon gav inga XP och sparades inte. Ditt konto börjar från början.</p>`,
+      <p class="tiny muted">${authConfigured ? 'Utan konto sparas dina framsteg på den här enheten. Med ett konto följer de med till andra enheter.' : 'Inget konto behövs. Dina framsteg sparas på den här enheten.'}</p>`,
   ];
 
   const cleanups = [
     on(el, 'click', '[data-next]', () => show(step + 1)),
     on(el, 'click', '[data-login]', () => ctx.login()),
-    on(el, 'click', '[data-guest]', () => ctx.app.continueAsGuest()),
+    on(el, 'click', '[data-guest]', () => (ctx.user ? ctx.navigate('/lar') : ctx.app.continueAsGuest())),
     on(el, 'click', '[data-check2]', () => {
       const fb = stage.querySelector('.feedback');
       const sel = stage.querySelector('input[name="d2"]:checked');

@@ -112,6 +112,7 @@ export class MiloPanel {
     if (s === 'off') {
       this.body.innerHTML = `<div class="milo-intro">
         <p>Hej! Jag är Milo, en liten AI som kan hjälpa dig att hitta nästa steg när något känns rörigt.</p>
+        <p class="milo-promise-line"><strong>Jag arbetar med dig, inte åt dig.</strong> Jag ger ledtrådar, aldrig svaret, och jag körs i din webbläsare.</p>
         <details class="info"><summary>Innan du startar</summary>
           <ul>
             <li>Första gången hämtas en språkmodell på ungefär <strong>1 GB</strong>. Efter det kan webbläsaren återanvända den.</li>
@@ -164,7 +165,7 @@ export class MiloPanel {
           ${s === 'busy' ? '<button class="btn secondary" data-stop type="button">Stoppa</button>' : ''}
           <button class="btn primary" type="submit" ${s === 'busy' ? 'disabled' : ''}>Skicka</button>
         </div>
-        <p class="tiny muted">Milo är en AI och kan ha fel.</p>
+        <p class="tiny muted">Milo ger ledtrådar, aldrig svaret. Milo är en AI och kan ha fel.</p>
       </form>`;
     const ta = this.el.querySelector('textarea');
     ta.value = draft;

@@ -13,15 +13,14 @@ export function loginDialog(app) {
         <button class="btn secondary wide" type="submit">Skicka inloggningslänk</button>
       </form>` : ''}
       <p class="form-msg" role="status" aria-live="polite"></p>`
-    : `<p><strong>Inloggning är inte konfigurerad i den här installationen ännu.</strong></p>
-      <p class="muted">Den som driftar Kodstig behöver koppla in Supabase (se README). Tills dess kan du öva utan konto. Framstegen sparas då bara i den här webbläsaren, och du kan flytta dem till ett konto senare.</p>`;
+    : '<p class="lead-sm">Börja utan konto. Dina framsteg sparas på den här enheten.</p>';
   const dlg = openDialog({
-    title: 'Skapa konto eller logga in',
+    title: authConfigured ? 'Skapa konto eller logga in' : 'Börja utan konto',
     className: 'login',
     body: `${body}
-      <div class="divider"></div>
-      <button class="btn ghost wide" data-guest ${authConfigured ? '' : 'autofocus'}>Fortsätt utan konto</button>
-      <p class="tiny muted">Utan konto sparas framstegen bara i den här webbläsaren.</p>`,
+      ${authConfigured ? '<div class="divider"></div>' : ''}
+      <button class="btn ${authConfigured ? 'ghost' : 'primary'} wide" data-guest ${authConfigured ? '' : 'autofocus'}>${authConfigured ? 'Fortsätt utan konto' : 'Börja'}</button>
+      ${authConfigured ? '<p class="tiny muted">Utan konto sparas framstegen bara i den här webbläsaren.</p>' : ''}`,
   });
   const msg = dlg.body.querySelector('.form-msg');
   dlg.body.querySelector('[data-guest]').addEventListener('click', () => { dlg.close(); app.continueAsGuest(); });

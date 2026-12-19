@@ -3,6 +3,7 @@ import { h, esc, on, openDialog, toast, announce } from '../dom.js';
 import { pref, setPref } from '../../state/model.js';
 import { currentTheme, setTheme } from '../theme.js';
 import { playSample, startLoop, stopLoop } from '../media.js';
+import { authConfigured } from '../../state/auth.js';
 
 const CONFIRM_WORD = 'NOLLSTÄLL';
 
@@ -45,8 +46,8 @@ export function render(ctx) {
     <section class="card stack">
       <h2>Konto</h2>
       ${user.guest
-        ? `<p>Du övar <strong>utan konto</strong>. Framstegen sparas bara i den här webbläsaren.</p>
-           <div class="row gap wrap"><button class="btn primary" type="button" data-login>Skapa konto eller logga in</button><button class="btn ghost" type="button" data-logout>Lämna profilen</button></div>`
+        ? `<p>Du övar <strong>utan konto</strong>. Dina framsteg sparas på den här enheten. <a href="#/lofte">Vårt löfte</a></p>
+           <div class="row gap wrap">${authConfigured ? '<button class="btn primary" type="button" data-login>Skapa konto eller logga in</button>' : ''}<button class="btn ghost" type="button" data-logout>Lämna profilen</button></div>`
         : `<p>Inloggad som <strong>${esc(user.email || user.name || 'ditt konto')}</strong>. Framstegen sparas på kontot.</p>
            <div class="row gap"><button class="btn secondary" type="button" data-logout>Logga ut</button></div>`}
     </section>
