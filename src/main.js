@@ -1,3 +1,5 @@
+// Typsnittet ligger i appen själv, så att inget hämtas från Google.
+import '@fontsource-variable/pixelify-sans/wght.css';
 import './styles/base.css';
 import './styles/minecraft.css';
 import { App } from './app.js';

@@ -80,8 +80,7 @@ async function newGuest(browser, opts = {}) {
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) page.errors.push(m.text()); });
   await page.goto(BASE);
-  await page.locator('.hero [data-login]').click();
-  await page.locator('dialog [data-guest]').click();
+  await page.locator('.hero [data-guest]').click();
   await page.locator('#learn-h').waitFor();
   return { context, page };
 }
@@ -103,8 +102,16 @@ async function main() {
       await page.goto(BASE);
       const h1 = await page.locator('h1').textContent();
       assert(h1.includes('Din första kodrad.') && h1.includes('Början på något mer.'), h1);
-      assert(await page.locator('a:has-text("Prova ett första steg")').isVisible());
-      assert(await page.locator('.hero button:has-text("Logga in")').isVisible());
+      assert(await page.locator('a:has-text("Börja direkt, inget konto behövs")').isVisible());
+      const badges = await page.locator('.hero .trust-badges').textContent();
+      for (const w of ['Gratis för alltid', 'Ingen gräns per dag', 'Ingen reklam', 'Ingen spårning', 'Fungerar offline', 'För alla åldrar']) assert(badges.includes(w), w);
+      assert((await page.locator('.milo-promise').textContent()).includes('ledtrådar, aldrig svaret'));
+      await page.locator('.welcome-foot .promise-badge').click();
+      await page.locator('#pr-h').waitFor();
+      const promise = await page.locator('.promise').textContent();
+      assert(promise.includes('Under 13 år') && promise.includes('Ingen spårning'), 'löftessidan');
+      await page.goBack();
+      await page.locator('.hero').waitFor();
       await page.locator('details.more summary').click();
       assert((await page.locator('details.more').textContent()).includes(`${STATS.lessons} lektioner`));
       await page.close();
@@ -130,9 +137,16 @@ async function main() {
       await page.locator('.feedback.good').waitFor();
       eq((await page.locator('.output pre').textContent()).trim(), 'Hej, kodare!');
       await page.locator('[data-next]').click();
-      assert(await page.locator('[data-guest]').isVisible());
-      const stored = await page.evaluate(() => localStorage.getItem('kodstig.guest.v1'));
-      eq(stored, null, 'demon sparar inget');
+      assert((await page.locator('.demo-card').textContent()).includes('Det du gjorde följer med'));
+      eq(await page.evaluate(() => localStorage.getItem('kodstig.guest.v1')), null, 'demon ger ingen profil eller XP');
+      assert(await page.evaluate(() => localStorage.getItem('kodstig.demo')), 'demon minns att den är klar');
+      await page.locator('[data-guest]').click();
+      await page.locator('#learn-h').waitFor();
+      await page.locator('.toast:has-text("följer med")').waitFor();
+      eq(await page.evaluate(() => localStorage.getItem('kodstig.demo')), null, 'tas emot en gång');
+      eq((await xpText(page)).trim(), '0 XP', 'demon ger inga XP');
+      await page.goto(`${BASE}#/lektion/py-print`);
+      await page.locator('[data-start]:has-text("Fortsätt öva")').waitFor();
       await page.close();
     });
 
@@ -145,8 +159,7 @@ async function main() {
       await page.locator('h1').waitFor();
       await page.waitForTimeout(500);
       eq(got.join(','), '', 'introduktionen laddar varken lektioner eller Python-motorn');
-      await page.locator('.hero [data-login]').click();
-      await page.locator('dialog [data-guest]').click();
+      await page.locator('.hero [data-guest]').click();
       await page.locator('#learn-h').waitFor();
       const first = got.filter((x) => x.startsWith('body-'));
       eq(first.length, 1, `bara ett spår vid start, fick ${first.join(',')}`);
@@ -160,13 +173,18 @@ async function main() {
     });
 
     // 2. Inloggning utan konfiguration är ärlig
-    await check('Inloggning: ingen låtsasknapp när Supabase saknas', async () => {
+    await check('Inloggning: ingen inloggningsknapp eller teknisk text när Supabase saknas', async () => {
       const page = await browser.newPage();
       await page.goto(BASE);
-      await page.locator('.hero [data-login]').click();
-      const text = await page.locator('dialog').textContent();
-      assert(text.includes('inte konfigurerad'), text);
-      eq(await page.locator('dialog [data-google]').count(), 0);
+      await page.locator('.hero').waitFor();
+      eq(await page.locator('[data-login]').count(), 0, 'ingen Logga in på första sidan');
+      const body = await page.locator('body').textContent();
+      assert(!/Supabase|konfigurerad/.test(body), 'ingen teknisk text');
+      await page.locator('.hero [data-guest]').click();
+      await page.goto(`${BASE}#/installningar`);
+      await page.locator('#set-h').waitFor();
+      eq(await page.locator('[data-login]').count(), 0, 'ingen Logga in under Inställningar');
+      assert((await page.locator('.settings').textContent()).includes('sparas på den här enheten'));
       await page.close();
     });
 
@@ -939,8 +957,8 @@ async function main() {
       const page = await context.newPage();
       const DEV = `http://localhost:${DEV_PORT}/`;
       await page.goto(DEV);
-      await page.locator('.hero [data-login]').click();
-      await page.locator('dialog [data-guest]').click();
+      await page.locator('.hero [data-guest]').click();
+      await page.locator('#learn-h').waitFor();
       await page.goto(`${DEV}#/labb`);
       await page.locator('#lab-code').fill('print("hemlig kod")');
       await page.locator('.milo-launch').click();
@@ -961,6 +979,8 @@ async function main() {
       assert(sent.includes('hemlig kod'), 'koden skickades när den valdes');
       assert(await page.locator('#milo-panel .tag:has-text("Bifogat")').count() === 1);
       await page.goto(`${DEV}#/installningar`);
+      // Milo-panelen ligger över sidan; stäng den som en elev skulle göra.
+      await page.locator('.milo-launch').click();
       await page.locator('[data-logout]').click();
       await page.locator('.hero').waitFor();
       const keys = await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('kodstig.milo')));

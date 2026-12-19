@@ -64,10 +64,22 @@ zira bad om en genomgång av futurecoder.io från början till slut och att det 
 - Fanns redan och behölls: trappan förutsäg, pussel, lucka, skriv själv i varje lektion, ledtrådar en i taget, förklaring per fel svar, riktade felmeddelanden på svenska, svårare nivåer ju längre man kommer.
 - [ ] Kvar att fundera på: "Prova själv" även i de senare kapitlen, och en kort sammanfattning ("det här kan du nu") i slutet av varje lektion.
 
+## Masterplanen: fas 9–16 (från 19 december 2026)
+Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna från Duolingo, Mimo, Brilliant och futurecoder till åtta steg. Här blir de fas 9–16. zira svarade "kör på rekommendationerna" på planens sju frågor, se Beslut nedan.
+
+### Fas 9: Förstaintryck och förtroende (steg 1)
+- [x] Demons resultat följer med. "Det du gjorde följer med", och demons två steg markeras som klara i de första Python-lektionerna (Variabler och Din första kodrad). Ger inga XP. Fungerar även om man redan har en profil.
+- [x] Ingen teknisk inloggningstext. Utan inloggning finns ingen Logga in-knapp alls, bara "Börja direkt, inget konto behövs" och "Hoppa till lärstigen". Inställningar säger "Dina framsteg sparas på den här enheten".
+- [x] Löfte och förtroendemärken på första sidan: gratis för alltid, ingen gräns per dag, ingen reklam, ingen spårning, fungerar offline, för alla åldrar.
+- [x] Sidan "Vårt löfte" (#/lofte): gratis, ingen spårning, Milo, konto, under 13 år, offline. Nås utan konto, från sidfoten på första sidan och från sidomenyn.
+- [x] Milo-löftet: "Milo arbetar med dig, inte åt dig. Han ger ledtrådar, aldrig svaret, och körs i din webbläsare." På första sidan, i Milo-panelen och på löftessidan.
+- [x] Typsnittet till Minecraft-temat ligger nu i appen i stället för att hämtas från Google, så att löftet om ingen spårning håller.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.
 - [x] Anonym statistik (14): **nej, inte nu** (zira, 21 oktober 2026).
+- [x] Masterplanens frågor (zira, 19 december 2026, "kör på rekommendationerna"): steg 1 och 2 först, sedan utseendelyftet, sedan resten i ordning. Ljud på för nya besökare, lågt, med tydlig av/på-knapp. SQL-spår ja, men sist. Ingen Pyodide nu. Inget eget domännamn nu. Sidor för föräldrar och lärare senare. Påminnelser avstängda från början och erbjuds först efter första klara lektionen.
 
 ## Behålls hela tiden
 Inga hjärtan eller energi, ingen betalvägg, inga globala topplistor, lokalt först utan spårning, svenska felmeddelanden och testrättning med gränsfall.

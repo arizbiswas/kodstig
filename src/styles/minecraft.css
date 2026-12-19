@@ -25,7 +25,7 @@
   --radius: 4px;
   --radius-sm: 3px;
   --shadow: 0 4px 0 rgb(0 0 0 / 35%);
-  --pixel: 'Pixelify Sans', var(--mono);
+  --pixel: 'Pixelify Sans Variable', 'Pixelify Sans', var(--mono);
   --bevel: inset 3px 3px 0 rgb(255 255 255 / 9%), inset -3px -3px 0 rgb(0 0 0 / 35%);
   color-scheme: dark;
 }

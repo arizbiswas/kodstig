@@ -7,7 +7,7 @@ import { startActivity, deviceId } from './state/activity.js';
 import { addActivity, hasProgress, merge, normalize, pref, setPref } from './state/model.js';
 import { levelInfo } from './state/progression.js';
 import { sessionTracks } from './state/review.js';
-import { LESSON_BY_ID, TRACKS, loadTracks, loadAllTracks, trackLoaded, trackById } from './content/index.js';
+import { LESSON_BY_ID, TRACKS, loadTrack, loadTracks, loadAllTracks, trackLoaded, trackById } from './content/index.js';
 import { Milo } from './ai/milo.js';
 import { h, esc, on, openDialog, toast, announce } from './ui/dom.js';
 import { ICONS, MILO_SVG } from './ui/icons.js';
@@ -15,6 +15,7 @@ import { confetti, stopConfetti, stopLoop } from './ui/media.js';
 import { applyTheme, currentTheme, setTheme } from './ui/theme.js';
 import { MiloPanel } from './ui/milo-panel.js';
 import { loginDialog } from './ui/login.js';
+import { applyDemo, forgetDemo, pendingDemo } from './state/demo.js';
 import * as welcome from './ui/views/welcome.js';
 import * as learn from './ui/views/learn.js';
 import * as lesson from './ui/views/lesson.js';
@@ -27,6 +28,7 @@ import * as help from './ui/views/help.js';
 import * as quiz from './ui/views/quiz.js';
 import * as shared from './ui/views/shared.js';
 import * as pixel from './ui/views/pixel.js';
+import * as promise from './ui/views/promise.js';
 
 const local = safeStorage('localStorage');
 const session = safeStorage('sessionStorage');
@@ -111,6 +113,19 @@ export class App {
     });
     if (!user.guest && !pref(store.state, 'name') && user.name) store.update((p) => setPref(p, 'name', user.name.split(' ')[0]));
     if (!user.guest) this.offerGuestImport();
+    this.claimDemo();
+  }
+
+  // Det eleven gjorde i demon följer med till de första lektionerna.
+  async claimDemo() {
+    if (!pendingDemo(local)) return;
+    const store = this.store;
+    try { await loadTrack('python'); } catch { return; }
+    if (!store || store !== this.store) return;
+    let n = 0;
+    store.update((p) => { n = applyDemo(p, (id) => LESSON_BY_ID.get(id)); });
+    forgetDemo(local);
+    if (n) toast('Det du gjorde i demon följer med. Två steg i de första Python-lektionerna är redan klara.', 'success');
   }
 
   async endSession({ keepMode = false } = {}) {
@@ -251,6 +266,7 @@ export class App {
     if (!this.user) {
       if (path === '/prova') return this.renderBare(welcome.demo(this.ctx()));
       if (path === '/delat') return this.renderBare(shared.render(this.ctx(), params, { bare: true }));
+      if (path === '/lofte') return this.renderBare(promise.render(this.ctx(), { bare: true }));
       if (path !== '/' && !path.startsWith('/intro')) { history.replaceState(null, '', '#/'); }
       return this.renderBare(welcome.intro(this.ctx()));
     }
@@ -264,6 +280,7 @@ export class App {
     else if (path === '/installningar') view = settings.render(this.ctx());
     else if (path === '/repetition') view = review.render(this.ctx());
     else if (path === '/fastnat') view = help.render(this.ctx());
+    else if (path === '/lofte') view = promise.render(this.ctx());
     else if (path === '/pixelvarld') view = pixel.render(this.ctx(), params);
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);
@@ -314,6 +331,7 @@ export class App {
             <div class="side-stats" aria-live="off"></div>
             <a class="nav-link small" href="#/installningar" data-path="/installningar">${ICONS.gear}<span>Inställningar</span></a>
             <button class="theme-toggle" type="button" data-theme-toggle></button>
+            <a class="nav-link small" href="#/lofte" data-path="/lofte"><span aria-hidden="true" class="promise-ico">🛡️</span><span>Vårt löfte</span></a>
             <p class="save-status" role="status" aria-live="polite"></p>
           </div>
         </aside>
