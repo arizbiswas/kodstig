@@ -3,7 +3,8 @@
 // begreppet, vad som kan ändras, ett liknande exempel och sist ett lösningsförslag.
 import { h, esc, on, codeEditor, announce, reveal } from './dom.js';
 import { grade, show, orderLines, shuffled, worldTarget } from '../engine/grade.js';
-import { runCode, runPixelCode, runGameSim, checkWeb, previewFor } from '../engine/runner.js';
+import { runCode, runPixelCode, runGameSim, checkWeb, previewFor, traceCode } from '../engine/runner.js';
+import { mountTracer } from './tracer.js';
 import { createGameStage } from './game-stage.js';
 import { createStage } from './pixel-stage.js';
 import { getHints } from '../engine/hints.js';
@@ -27,26 +28,37 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   const isCode = ex.type === 'code' || ex.type === 'debug';
   const isWorld = ex.type === 'world';
   const isGame = ex.type === 'game';
+  const textLang = lang === 'python' || lang === 'csharp';
+  // Förutsäg och kör: efter svaret kan eleven köra koden och se vad som verkligen händer.
+  const canSeeRun = ex.type === 'choice' && !!ex.code && !!ex.out && textLang && !isPixel(ex);
+  // Steg för steg i vanliga kodövningar, som Kodlabbet.
+  const canTrace = isCode && textLang && !isPixel(ex) && !ex.pixel && !ex.game;
   const el = h(`<div class="exercise${isPixel(ex) ? ' is-pixel' : ''}" data-type="${ex.type}">
     <p class="ex-kind">${kindLabel(ex)}</p>
     <div class="ex-prompt">${prompt(ex.prompt)}</div>
     ${ex.type === 'choice' && ex.code ? `<pre class="code-block"><code>${esc(ex.code)}</code></pre>` : ''}
     ${inputNote(ex)}
     <div class="ex-input"></div>
+    ${canTrace ? '<div class="ex-trace"></div>' : ''}
     ${isPixel(ex) || isGame ? '<div class="ex-stage"></div>' : ''}
     <div class="feedback" role="status" aria-live="polite"></div>
     <div class="ex-actions row gap wrap">
       ${isCode || isWorld || isGame ? `<button class="btn secondary" type="button" data-run>${isGame ? 'Spela' : 'Kör'}</button>` : ''}
       ${isPixel(ex) && !isWorld ? '<button class="btn secondary" type="button" data-px-see hidden>Kör och se</button>' : ''}
+      ${canTrace ? '<button class="btn ghost" type="button" data-ex-trace>Kör steg för steg</button>' : ''}
+      ${canSeeRun ? '<button class="btn secondary" type="button" data-see-run hidden>Kör koden och se</button>' : ''}
       <button class="btn primary" type="button" data-check>${solved ? 'Kontrollera igen' : 'Kontrollera'}</button>
     </div>
+    ${canSeeRun ? '<div class="see-run"></div>' : ''}
     <div class="ladder-slot"></div>
   </div>`);
   const input = el.querySelector('.ex-input');
   const fb = el.querySelector('.feedback');
   let attempts = 0;
   let lastRes = null;
-  let ladder = null; // { steps, shown }
+  let ladder = null; // { steps, shown, sol }
+  let exTrace = null;
+  const closeTrace = () => { if (exTrace) { exTrace.destroy(); exTrace = null; } };
   let getAnswer;
   let editor = null;
   // Scenen i Pixelvärlden: startläget syns direkt, och körningen spelas upp efter Kör.
@@ -88,7 +100,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     input.addEventListener('input', () => onChange && onChange(getAnswer()));
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
   } else if (isCode || isWorld || isGame) {
-    editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang, label: 'Din kod', rows: Math.min(16, Math.max(6, (ex.starter || '').split('\n').length + 3)), onInput: (v) => onChange && onChange(v) });
+    editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang, label: 'Din kod', rows: Math.min(16, Math.max(6, (ex.starter || '').split('\n').length + 3)), onInput: (v) => { closeTrace(); onChange && onChange(v); } });
     input.append(editor.el);
     if (!isWorld && !isGame) input.insertAdjacentHTML('beforeend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
     else el.querySelector('.ex-stage').insertAdjacentHTML('afterend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
@@ -159,6 +171,12 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     }
     const detail = res.ok ? res.detail : firstHint(res);
     if (detail) html += `<p class="fb-detail">${res.ok ? '<strong>Därför fungerar det:</strong> ' : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
+    // Rätt med egen kod: visa vårt förslag också, för det finns ofta flera bra sätt.
+    if (res.ok && (isCode || ex.type === 'web') && ex.solution && editor && norm(editor.value) !== norm(ex.solution)) {
+      html += `<details class="compare"><summary>Jämför med vårt förslag</summary>
+        <p class="tiny muted">Din lösning fungerar. Så här skrev vi. Leta efter skillnader: finns det något du vill ta med dig?</p>
+        <pre class="code-block small"><code>${esc(ex.solution)}</code></pre></details>`;
+    }
     fb.innerHTML = html;
     // Starta om in-animationen även när samma typ av svar kommer igen.
     fb.style.animation = 'none';
@@ -190,6 +208,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     // Förutsäg, kör, undersök: efter svaret kan eleven se koden köras.
     // För pussel och luckor bara när svaret är rätt, annars skulle uppspelningen avslöja lösningen.
     if (stage && !isWorld && (ex.type === 'choice' || res.ok)) { const see = el.querySelector('[data-px-see]'); if (see) see.hidden = false; }
+    if (canSeeRun) el.querySelector('[data-see-run]').hidden = false;
     setFeedback(res);
     reveal(fb, el.querySelector('.ex-actions'));
     announce(res.ok ? 'Rätt svar.' : 'Inte rätt än. Läs ledtråden och försök igen.');
@@ -204,7 +223,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     } else {
       attempts++;
       const steps = ladderSteps(res, answer);
-      ladder = { steps, shown: ladder ? Math.min(ladder.shown, steps.length) : 0 };
+      ladder = { steps, shown: ladder ? Math.min(ladder.shown, steps.length) : 0, sol: ladder ? ladder.sol : null };
       renderLadder();
     }
   }
@@ -262,7 +281,11 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       exampleStep();
     }
     const sol = ex.type === 'fill' ? ex.answers.map((a) => a[0]).join('  ·  ') : ex.type === 'order' ? ex.lines.join('\n') : ex.solution;
-    if (sol) steps.push({ title: 'Lösningsförslag', text: 'Läs det, stäng det och prova att skriva lösningen själv. Det finns ofta flera sätt som fungerar.', code: sol, solution: true });
+    // Kodlösningar visas en rad i taget, eller som ett pussel, så att eleven får
+    // tänka själv så långt det går (som i futurecoder).
+    const stepwise = sol && ex.type !== 'fill' && ex.type !== 'order' && sol.split('\n').filter((l) => l.trim()).length >= 2;
+    if (stepwise) steps.push({ title: 'Lösningsförslag', text: 'Se en rad i taget och försök skriva resten själv. Eller lös det som ett pussel.', code: sol, solution: true, stepwise: true });
+    else if (sol) steps.push({ title: 'Lösningsförslag', text: 'Läs det, stäng det och prova att skriva lösningen själv. Det finns ofta flera sätt som fungerar.', code: sol, solution: true });
     return steps;
   }
 
@@ -273,15 +296,86 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     const next = steps[shown];
     const locked = next && next.solution && attempts < SOLUTION_AFTER;
     slot.innerHTML = `<section class="ladder" aria-label="Fler ledtrådar">
-      ${shown ? `<ol class="ladder-steps" start="2">${steps.slice(0, shown).map((s) => `<li class="${s.solution ? 'is-solution' : ''}"><strong>${esc(s.title)}:</strong> ${s.text ? prompt(s.text) : ''}${s.code ? `<pre class="code-block small"><code>${esc(s.code)}</code></pre>` : ''}</li>`).join('')}</ol>` : ''}
+      ${shown ? `<ol class="ladder-steps" start="2">${steps.slice(0, shown).map((s) => `<li class="${s.solution ? 'is-solution' : ''}"><strong>${esc(s.title)}:</strong> ${s.text ? prompt(s.text) : ''}${s.stepwise ? solutionHtml(s.code) : s.code ? `<pre class="code-block small"><code>${esc(s.code)}</code></pre>` : ''}</li>`).join('')}</ol>` : ''}
       ${next ? (locked
         ? '<p class="tiny muted">Försök en gång till, så kan du sedan se ett lösningsförslag.</p>'
         : `<button class="btn ghost small" type="button" data-ladder-more>${next.solution ? 'Visa ett lösningsförslag' : `Visa nästa ledtråd (${shown + 2} av ${steps.length + 1})`}</button>`) : ''}
+      <p class="tiny"><a href="#/fastnat">Fastnat? Så här kan du ta dig vidare</a></p>
     </section>`;
   }
 
+  // Lösningen bit för bit: raderna som visats hittills, eller ett pussel med raderna.
+  function solutionHtml(code) {
+    const all = code.replace(/\n$/, '').split('\n');
+    const real = all.map((l, k) => (l.trim() ? k : -1)).filter((k) => k >= 0);
+    if (!ladder.sol) ladder.sol = { shown: 1, puzzle: null };
+    const sol = ladder.sol;
+    if (sol.puzzle) {
+      const lines = real.map((k) => all[k]);
+      const pool = shuffled(lines, `lösning:${ex.prompt}`, lines);
+      const picked = sol.puzzle.picked;
+      const full = picked.length === lines.length;
+      const right = full && picked.every((j, k) => pool[j] === lines[k]);
+      const line = (l) => `<code>${esc(l) || '&nbsp;'}</code>`;
+      return `<div class="sol-puzzle order">
+        <p class="order-label">Lägg lösningens rader i rätt ordning. Tryck på raderna nedanför.</p>
+        <ol class="order-answer">${picked.length ? picked.map((j) => `<li><span class="order-line">${line(pool[j])}</span></li>`).join('') : '<li class="order-empty muted">Ingen rad vald än.</li>'}</ol>
+        ${full ? '' : `<div class="order-pool" role="group" aria-label="Rader att välja bland">${pool.map((l, j) => (picked.includes(j) ? '' : `<button class="order-pick" type="button" data-sol-pick="${j}">${line(l)}</button>`)).join('')}</div>`}
+        ${full ? `<p class="${right ? 'good-text' : ''}" role="status">${right ? 'Rätt ordning! Skriv nu in lösningen i kodfältet själv, rad för rad. Då minns du den bättre än om du kopierar.' : 'Inte rätt ordning än. Börja om och försök igen.'}</p>` : ''}
+        <div class="row gap wrap sol-actions">
+          ${picked.length && !right ? '<button class="btn ghost small" type="button" data-sol-undo>Ångra senaste</button><button class="btn ghost small" type="button" data-sol-clear>Börja om</button>' : ''}
+          <button class="btn ghost small" type="button" data-sol-lines>Visa raderna i stället</button>
+        </div>
+      </div>`;
+    }
+    const upto = sol.shown >= real.length ? all.length : real[sol.shown - 1] + 1;
+    const done = upto >= all.length;
+    return `<pre class="code-block small sol-code"><code>${esc(all.slice(0, upto).join('\n'))}</code></pre>
+      ${done ? '' : `<p class="tiny muted">Visar ${sol.shown} av ${real.length} rader. Kan du skriva nästa rad själv?</p>`}
+      <div class="row gap wrap sol-actions">
+        ${done ? '' : '<button class="btn ghost small" type="button" data-sol-next>Visa nästa rad</button><button class="btn ghost small" type="button" data-sol-all>Visa hela</button>'}
+        <button class="btn ghost small" type="button" data-sol-puzzle>Lös som pussel</button>
+      </div>`;
+  }
+
+  const solAct = (fn, focusSel) => () => {
+    if (!ladder || !ladder.sol) return;
+    fn(ladder.sol);
+    renderLadder();
+    const f = el.querySelector(focusSel) || el.querySelector('.is-solution button');
+    if (f) f.focus({ preventScroll: true });
+  };
   const cleanups = [
     on(el, 'click', '[data-check]', () => check()),
+    on(el, 'click', '[data-sol-next]', solAct((s) => { s.shown++; }, '[data-sol-next]')),
+    on(el, 'click', '[data-sol-all]', solAct((s) => { s.shown = Infinity; }, '[data-sol-puzzle]')),
+    on(el, 'click', '[data-sol-puzzle]', solAct((s) => { s.puzzle = { picked: [] }; }, '.sol-puzzle .order-pick')),
+    on(el, 'click', '[data-sol-lines]', solAct((s) => { s.puzzle = null; }, '[data-sol-puzzle]')),
+    on(el, 'click', '[data-sol-undo]', solAct((s) => { s.puzzle.picked.pop(); }, '.sol-puzzle .order-pick')),
+    on(el, 'click', '[data-sol-clear]', solAct((s) => { s.puzzle.picked = []; }, '.sol-puzzle .order-pick')),
+    on(el, 'click', '[data-sol-pick]', (e, b) => solAct((s) => { s.puzzle.picked.push(Number(b.dataset.solPick)); }, '.sol-puzzle .order-pick, .sol-puzzle [data-sol-clear], .sol-puzzle [data-sol-lines]')()),
+    on(el, 'click', '[data-see-run]', async (e, b) => {
+      b.disabled = true;
+      let run;
+      try { run = await runCode(lang, ex.code, [], { input: ex.input }); } finally { b.disabled = false; }
+      const slot = el.querySelector('.see-run');
+      slot.innerHTML = `<div class="output"><span class="output-label">Så här blev det när koden kördes</span><pre></pre></div>`;
+      const pre = slot.querySelector('pre');
+      pre.textContent = run.output ? run.output.replace(/\n$/, '') : (run.error ? '' : '(ingen utskrift)');
+      if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
+      reveal(slot);
+    }),
+    on(el, 'click', '[data-ex-trace]', async (e, b) => {
+      closeTrace();
+      b.disabled = true;
+      const code = editor.value;
+      const input = ex.runs ? ex.runs[0].input : ex.input;
+      let result;
+      try { result = await traceCode(lang, code, input); } finally { b.disabled = false; }
+      if (!el.isConnected || !result.trace || !result.trace.length) { if (result) showOutput(result); return; }
+      exTrace = mountTracer(el.querySelector('.ex-trace'), { code, result, title: 'Din kod steg för steg', onClose: () => { closeTrace(); b.focus(); } });
+      exTrace.focusFirst();
+    }),
     on(el, 'click', '[data-ladder-more]', () => {
       if (!ladder) return;
       ladder.shown = Math.min(ladder.shown + 1, ladder.steps.length);
@@ -321,7 +415,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     code: () => (editor ? editor.value : null),
     // Det Milo får veta om övningen när eleven själv väljer att ta med den.
     context: () => ({ prompt: ex.prompt, solution: solutionText(ex), result: summarize(lastRes, getAnswer(), ex) }),
-    destroy() { clearTimeout(pt); if (stage) stage.destroy(); if (game) game.destroy(); cleanups.forEach((f) => f()); },
+    destroy() { clearTimeout(pt); closeTrace(); if (stage) stage.destroy(); if (game) game.destroy(); cleanups.forEach((f) => f()); },
   };
 }
 
@@ -355,6 +449,11 @@ function inputNote(ex) {
 function setFrame(iframe, { srcdoc, sandbox }) {
   if (iframe.getAttribute('sandbox') !== sandbox) iframe.setAttribute('sandbox', sandbox);
   iframe.srcdoc = srcdoc;
+}
+
+// Jämför kod utan hänsyn till mellanslag i radslut och tomma rader.
+function norm(code) {
+  return String(code || '').split('\n').map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim()).join('\n');
 }
 
 function prompt(text) {

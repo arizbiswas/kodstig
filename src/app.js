@@ -23,6 +23,7 @@ import * as glossary from './ui/views/glossary.js';
 import * as progress from './ui/views/progress.js';
 import * as settings from './ui/views/settings.js';
 import * as review from './ui/views/review.js';
+import * as help from './ui/views/help.js';
 import * as quiz from './ui/views/quiz.js';
 import * as shared from './ui/views/shared.js';
 import * as pixel from './ui/views/pixel.js';
@@ -262,6 +263,7 @@ export class App {
     if (m) view = lesson.render(this.ctx(), m[1]);
     else if (path === '/installningar') view = settings.render(this.ctx());
     else if (path === '/repetition') view = review.render(this.ctx());
+    else if (path === '/fastnat') view = help.render(this.ctx());
     else if (path === '/pixelvarld') view = pixel.render(this.ctx(), params);
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);

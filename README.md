@@ -122,6 +122,16 @@ I Kodlabbet finns Pixelvärlden som en egen flik (`#/pixelvarld`, `src/ui/views/
 
 Felmeddelandena är på svenska och pekar på raden. **Fastnat? Få en ledtråd** ger tre steg (en fråga, en förklaring och ett exempel). Ledtrådarna börjar om när koden ändras.
 
+## Så lär man sig i en lektion
+
+Idéerna kommer från en genomgång av futurecoder (december 2026): läs lite, prova direkt, se vad som hände, och ha teorin kvar medan man övar. Se fas 8 i PLANERING.md.
+
+- **Läs och prova** (`src/ui/views/lesson.js`): exemplet ligger i ett kodfält som går att ändra, köra, köra steg för steg och återställa. "Prova själv" ger små experiment, skrivna per lektion i `src/content/try-it.js` (nybörjarkapitlen) och annars en allmän uppmaning.
+- **Teorin och exemplet** finns kvar under övningarna, bredvid på breda skärmar och ihopfälld på mobil.
+- **Begrepp i texten** (`src/ui/terms.js`): ord ur ordlistan (`FORMS` i `src/content/glossary.js` listar böjningsformerna) blir knappar som visar förklaringen på plats, högst fyra per text.
+- **Övningarna** (`src/ui/exercise.js`): kör koden efter en förutsägelse, kör sin egen kod steg för steg (`src/ui/tracer.js`, samma som i Kodlabbet), lösningsförslaget en rad i taget eller som pussel, och "Jämför med vårt förslag" när ens egen lösning är rätt.
+- **Fastnat?** (`#/fastnat`, `src/ui/views/help.js`): så tar man sig vidare själv.
+
 ## Teman
 
 Det finns två teman, **Klassisk** (standard) och **Minecraft**. Den som redan valt ett tema behåller det. Byt i sidomenyn eller under Inställningar. Minecraft-temat har blocktexturer, pixeltypsnittet Pixelify Sans på rubriker och knappar (brödtexten är kvar i ett lättläst typsnitt) och en liten värld på startsidan. Världen har dag och natt efter klockan, en kista med tips och en höna man kan klicka på. Pixeltypsnittet hämtas från Google Fonts, och saknas det används ett vanligt typsnitt.
