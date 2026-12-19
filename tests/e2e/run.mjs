@@ -52,6 +52,10 @@ async function solveExercise(page, ex) {
 
 // Knappen kan röra sig medan läskortet glider in, så klicket görs om tills övningen visas.
 async function startPractice(page) {
+  // En ny lektion börjar med "Gissa först". Testerna hoppar över den.
+  const skip = page.locator('[data-warm-skip]');
+  await page.locator('[data-warm-skip], [data-start]').first().waitFor();
+  if (await skip.isVisible()) await skip.click();
   for (let i = 0; i < 3; i++) {
     await page.locator('[data-start]').click();
     try { await page.locator('.exercise-card').waitFor({ timeout: 1500 }); return; } catch { /* försök igen */ }
@@ -252,6 +256,68 @@ async function main() {
       await context.close();
     });
 
+    await check('Lektionskänsla: gissa först, svarspanel, Enter, ljudknapp, småfel och slutskärm i tre delar', async () => {
+      const { context, page } = await newGuest(browser);
+      const lesson = LESSON_BY_ID.get('py-print');
+      await page.goto(`${BASE}#/lektion/py-print`);
+      // Gissa först: frågan kommer före Läs och prova, och fel gissning räknas inte.
+      await page.locator('.warmup').waitFor();
+      eq(await page.locator('.read').isVisible(), false, 'läsdelen väntar');
+      eq(await page.locator('.lesson-progress .seg').count(), lesson.exercises.length + 1, 'ett segment per steg');
+      const first = lesson.exercises[lesson.sequence[0]];
+      await page.locator(`.warmup input[value="${(first.answer + 1) % first.options.length}"]`).check();
+      await page.locator('[data-warm-check]').click();
+      assert((await page.locator('.warmup .feedback').textContent()).includes('Bra gissning'), 'snäll text vid fel gissning');
+      await page.locator('[data-warm-skip]').click();
+      await page.locator('.read').waitFor();
+      await page.locator('[data-start]:has-text("Börja öva")').waitFor();
+      // Ljudknappen
+      const snd = page.locator('[data-sound-toggle]');
+      eq(await snd.getAttribute('aria-pressed'), 'true', 'ljud på från början');
+      await snd.click();
+      eq(await snd.getAttribute('aria-pressed'), 'false');
+      await snd.click();
+      await startPractice(page);
+      // Fel svar: mjuk svarspanel. Rätt svar med Enter, och Enter igen går vidare.
+      const card = page.locator('.exercise-card');
+      await card.locator(`.choice input[value="${(first.answer + 1) % first.options.length}"]`).check();
+      await page.keyboard.press('Enter');
+      await page.locator('.answer-bar.is-bad').waitFor();
+      eq(await page.locator('.lesson-progress .seg.done').count(), 1, 'fel svar fyller inget segment');
+      await card.locator(`.choice input[value="${first.answer}"]`).check();
+      await page.keyboard.press('Enter');
+      await page.locator('.answer-bar.is-good').waitFor();
+      eq(await page.locator('.lesson-progress .seg.done').count(), 2);
+      await page.keyboard.press('Enter');
+      await page.locator('.step-label:has-text("Övning 2")').waitFor();
+      for (const ex of lesson.sequence.slice(1).map((i) => lesson.exercises[i])) {
+        if (ex.type === 'code') {
+          const c = page.locator('.exercise-card');
+          await c.locator('textarea').fill('Print("Jag heter Milo")\nprint("Jag gillar bambu")');
+          await c.locator('[data-check]').click();
+          await c.locator('.fb-small').waitFor();
+          assert((await c.locator('.fb-small').textContent()).includes('Menade du print'), 'småfel för Print');
+          assert(await c.locator('.editor.has-error .editor-hl').count() === 1, 'felraden är markerad i koden');
+          assert(await c.locator('[data-ask-why]').isVisible(), 'Varför blev det fel?');
+          await c.locator('textarea').fill('print("Jag heter Milo")\nprint("jag gillar bambu")');
+          await c.locator('[data-check]').click();
+          await c.locator('.fb-small:has-text("stora och små")').waitFor();
+        }
+        await solveExercise(page, ex);
+        await page.locator('[data-next]').click();
+      }
+      const dlg = page.locator('dialog.celebrate');
+      await dlg.waitFor();
+      const text = await dlg.textContent();
+      assert(/Snyggt!|Du gav inte upp!/.test(text), 'rubrik');
+      assert(text.includes('Det här kan du nu') && text.includes('Ett program är instruktioner'), 'det här kan du nu');
+      assert(text.includes('i rad'), 'sviten');
+      eq(await dlg.locator('.week-strip li').count(), 7, 'veckoremsan');
+      eq(await dlg.locator('img').count(), 0, 'ingen GIF');
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
     await check('Läs och prova: exempel att ändra, steg för steg, begrepp, teorin bredvid och lösningen bit för bit', async () => {
       const { context, page } = await newGuest(browser, { viewport: { width: 1440, height: 900 } });
       // Lås upp lektionen genom att markera de tidigare Python-lektionerna som klara.
@@ -265,6 +331,8 @@ async function main() {
       await page.reload();
       await page.locator('#main h1').waitFor();
       await page.goto(`${BASE}#/lektion/py-listloop`);
+      await page.locator('[data-warm-skip], .lesson .read [data-start]').first().waitFor();
+      if (await page.locator('[data-warm-skip]').isVisible()) await page.locator('[data-warm-skip]').click();
       const read = page.locator('.lesson .read');
       await read.waitFor();
       assert(await read.locator('.try-it li').count() >= 2, 'Prova själv har förslag');
@@ -713,7 +781,7 @@ async function main() {
     // 7. Mobil
     await check('Mobil: ingen horisontell scroll, bottenmeny och Milo-knapp', async () => {
       const { context, page } = await newGuest(browser, { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
-      for (const r of ['lar', 'labb', 'pixelvarld', 'ordlista', 'utveckling', 'installningar', 'lektion/py-print']) {
+      for (const r of ['lektion/py-print', 'lar', 'labb', 'pixelvarld', 'ordlista', 'utveckling', 'installningar']) {
         await page.goto(`${BASE}#/${r}`);
         await page.waitForTimeout(300);
         assert(await noHorizontalScroll(page), `horisontell scroll på ${r}`);
@@ -732,7 +800,9 @@ async function main() {
       const { context, page } = await newGuest(browser, { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
       const visible = (sel) => page.evaluate((s) => {
         const nodes = [...document.querySelectorAll(s)];
-        const navTop = document.querySelector('.bottom-nav').getBoundingClientRect().top;
+        const nav = document.querySelector('.bottom-nav');
+        const bar = document.querySelector('.answer-bar');
+        const navTop = Math.min(nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight, bar ? bar.getBoundingClientRect().top + 1 : innerHeight);
         const r = nodes[nodes.length - 1].getBoundingClientRect();
         return r.top >= 0 && r.top < navTop - 40;
       }, sel);
@@ -742,13 +812,16 @@ async function main() {
       await page.waitForTimeout(700);
       assert(await visible('.lab-result'), 'utskriften i Kodlabbet syns efter Kör');
       await page.goto(`${BASE}#/lektion/py-print`);
-      await page.locator('[data-start]').click();
+      await startPractice(page);
+      eq(await page.locator('.bottom-nav').isVisible(), false, 'fokusläge: bottenmenyn göms i lektionen');
       await page.locator('.exercise input[type=radio]').nth(1).check({ force: true });
       await page.locator('[data-check]').click();
       await page.locator('.feedback.bad').waitFor();
       await page.waitForTimeout(700);
       const ok = await page.evaluate(() => {
-        const navTop = document.querySelector('.bottom-nav').getBoundingClientRect().top;
+        const nav = document.querySelector('.bottom-nav');
+        const bar = document.querySelector('.answer-bar');
+        const navTop = Math.min(nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight, bar ? bar.getBoundingClientRect().top + 1 : innerHeight);
         return document.querySelector('.ex-actions').getBoundingClientRect().bottom <= navTop + 1;
       });
       assert(ok, 'feedback och knapparna under den syns ovanför bottenmenyn');

@@ -11,6 +11,8 @@ export const MEDIA = {
   milo: `${BASE}companions/milo.svg`,
 };
 export const LOOP_SECONDS = 4;
+// Ljudet är på från början men lågt, och stängs av med en knapp i lektionen eller under Inställningar.
+export const VOLUME = 0.35;
 
 let ctx = null;
 function audioCtx() {
@@ -32,7 +34,7 @@ function chime() {
   o.frequency.setValueAtTime(660, t);
   o.frequency.exponentialRampToValueAtTime(990, t + 0.12);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
   o.connect(g).connect(c.destination);
   o.start(t); o.stop(t + 0.4);
@@ -53,7 +55,7 @@ export async function playCorrect() {
     if (!(await exists(MEDIA.correct))) { chime(); return 'fallback'; }
     if (!correctAudio) correctAudio = new Audio(MEDIA.correct);
     correctAudio.currentTime = 0;
-    correctAudio.volume = 0.7;
+    correctAudio.volume = VOLUME;
     await correctAudio.play();
     return 'file';
   } catch (e) {
@@ -87,7 +89,7 @@ export async function startLoop() {
     if (active !== token) return 'cancelled';
     const src = c.createBufferSource();
     const gain = c.createGain();
-    gain.gain.value = 0.55;
+    gain.gain.value = VOLUME * 0.8;
     src.buffer = loopBuffer;
     src.loop = true;
     src.loopStart = 0;
@@ -109,6 +111,30 @@ export function stopLoop() {
 }
 
 export function playSample() { return playCorrect(); }
+
+// Fel svar: en mjuk, låg ton. Aldrig ett larm.
+export function playWrong() {
+  try {
+    const c = audioCtx();
+    if (!c) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(392, t);
+    o.frequency.exponentialRampToValueAtTime(330, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + 0.32);
+  } catch { /* dekor */ }
+}
+
+// Kort vibration på mobilen. Följer ljudvalet och minskad rörelse.
+export function buzz(ok) {
+  try { if (!reducedMotion() && navigator.vibrate) navigator.vibrate(ok ? 18 : [10, 40, 10]); } catch { /* ignore */ }
+}
 
 // Konfetti vid ny nivå: kort, liten och klickbar igenom.
 let confettiCanvas = null;
