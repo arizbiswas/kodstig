@@ -1,3 +1,5 @@
+import { miloSvg } from './milo-moods.js';
+
 // Ikoner som inline-SVG. Klasserna används för de små hovringsrörelserna.
 export const ICONS = {
   book: `<svg class="ico ico-book" viewBox="0 0 24 24" aria-hidden="true"><path class="book-cover" d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path class="book-cover" d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/><path class="book-page p1" d="M11 6.5c-1.6-.7-3.4-.9-5 0"/><path class="book-page p2" d="M13 6.5c1.6-.7 3.4-.9 5 0"/><path class="book-page p3" d="M11 9.5c-1.6-.7-3.4-.9-5 0M13 9.5c1.6-.7 3.4-.9 5 0"/></svg>`,
@@ -14,32 +16,6 @@ export const ICONS = {
   close: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
 };
 
-// Milo: en liten panda med grön halsduk. Samma figur som public/companions/milo.svg.
-export const MILO_SVG = `<svg class="milo" viewBox="0 0 120 120" role="img" aria-label="Milo, en liten panda">
-  <g class="milo-body">
-    <ellipse cx="60" cy="92" rx="30" ry="24" fill="#fbfaf7" stroke="#2b2733" stroke-width="2.5"/>
-    <ellipse cx="44" cy="108" rx="10" ry="7" fill="#2b2733"/>
-    <ellipse cx="76" cy="108" rx="10" ry="7" fill="#2b2733"/>
-    <path d="M36 72c8 7 40 7 48 0l3 8c-10 8-44 8-54 0z" fill="#5fae7b" stroke="#2b2733" stroke-width="2"/>
-    <path d="M70 78l6 16 7-3-5-14z" fill="#4c9a68" stroke="#2b2733" stroke-width="2" stroke-linejoin="round"/>
-    <ellipse class="milo-arm-left" cx="34" cy="92" rx="8" ry="12" fill="#2b2733"/>
-  </g>
-  <g class="milo-wave">
-    <ellipse cx="90" cy="70" rx="8" ry="12" fill="#2b2733" transform="rotate(-35 90 70)"/>
-  </g>
-  <g class="milo-head">
-    <circle cx="32" cy="24" r="12" fill="#2b2733"/>
-    <circle cx="88" cy="24" r="12" fill="#2b2733"/>
-    <ellipse cx="60" cy="46" rx="34" ry="30" fill="#fbfaf7" stroke="#2b2733" stroke-width="2.5"/>
-    <ellipse cx="46" cy="45" rx="9" ry="11" fill="#2b2733" transform="rotate(-20 46 45)"/>
-    <ellipse cx="74" cy="45" rx="9" ry="11" fill="#2b2733" transform="rotate(20 74 45)"/>
-    <g class="milo-eyes">
-      <circle cx="47" cy="45" r="3.6" fill="#fff"/><circle cx="73" cy="45" r="3.6" fill="#fff"/>
-      <circle cx="47.8" cy="44" r="1.3" fill="#2b2733"/><circle cx="73.8" cy="44" r="1.3" fill="#2b2733"/>
-    </g>
-    <ellipse cx="38" cy="58" rx="6" ry="3.5" fill="#f7b6c2" opacity=".85"/>
-    <ellipse cx="82" cy="58" rx="6" ry="3.5" fill="#f7b6c2" opacity=".85"/>
-    <ellipse cx="60" cy="56" rx="5" ry="3.6" fill="#2b2733"/>
-    <path d="M55 62c2 3 8 3 10 0" fill="none" stroke="#2b2733" stroke-width="2" stroke-linecap="round"/>
-  </g>
-</svg>`;
+// Milo: en liten panda med grön halsduk och ett bambuskott. Ritas i milo-moods.js;
+// varje anrop ger egna gradient-id:n, så anropa funktionen för varje ställe.
+export const miloAvatar = () => miloSvg('wave', { label: 'Milo, en liten panda' });

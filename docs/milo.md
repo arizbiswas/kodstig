@@ -18,6 +18,14 @@ Milo är en liten panda med grön halsduk som lär sig koda tillsammans med elev
 | Fastnat | "Vad tror du att raden gör? Säg det med egna ord." | Hela lösningen. |
 | Efter en paus | "Välkommen tillbaka! Två minuter räcker i dag." | Skuld, förlorad svit, press. |
 
+## Utseende (version 2, december 2026)
+- Stort runt huvud och liten kropp, som en mjukisdjursfigur.
+- Stora blanka ögon (lila iris, två ljusprickar) i droppformade ögonfläckar.
+- Ett litet grönt bambuskott på huvudet: Milos kännetecken, även i små storlekar.
+- Stickad grön halsduk med ränder och fransar, rosa kinder och rosa trampdynor.
+- Mjuk skuggning med gradienter och en skugga under fötterna.
+- All ritning finns i `src/ui/milo-moods.js`. `public/companions/milo.svg` (ikonen) är samma figur i läget `wave`.
+
 ## Sex lägen (src/ui/milo-moods.js)
 | Läge | När | Hur han ser ut |
 |---|---|---|

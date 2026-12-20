@@ -1,7 +1,7 @@
 // Milos chattpanel. På dator ligger den bredvid vänsterspalten, på mobil som
 // ett blad ovanför bottenmenyn. Den stör aldrig huvudnavigationen.
 import { esc, h, on } from './dom.js';
-import { MILO_SVG } from './icons.js';
+import { miloAvatar } from './icons.js';
 import { MAX_INPUT_CHARS } from '../ai/milo.js';
 
 function formatReply(text) {
@@ -17,7 +17,7 @@ export class MiloPanel {
     this.isOpen = false;
     this.el = h(`<section id="milo-panel" class="milo-panel" role="dialog" aria-modal="false" aria-labelledby="milo-title" hidden>
       <header class="mp-head">
-        <span class="milo-avatar">${MILO_SVG}</span>
+        <span class="milo-avatar">${miloAvatar()}</span>
         <div class="milo-titles"><h2 id="milo-title">Milo</h2><p>AI-studiekompis</p></div>
         <div class="milo-actions">
           <button class="btn tiny ghost" data-clear type="button">Rensa</button>
