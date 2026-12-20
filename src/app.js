@@ -12,7 +12,7 @@ import { Milo } from './ai/milo.js';
 import { h, esc, on, openDialog, toast, announce } from './ui/dom.js';
 import { ICONS, MILO_SVG } from './ui/icons.js';
 import { confetti, stopConfetti, stopLoop } from './ui/media.js';
-import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme } from './ui/theme.js';
+import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme, themeName } from './ui/theme.js';
 import { MiloPanel } from './ui/milo-panel.js';
 import { hudHtml } from './ui/hud.js';
 import { loginDialog } from './ui/login.js';
@@ -426,8 +426,8 @@ export class App {
     if (!this.shell) return;
     const t = currentTheme();
     const btn = this.shell.querySelector('[data-theme-toggle]');
-    btn.innerHTML = `<span class="theme-dot" aria-hidden="true"></span><span>Tema: ${t === 'minecraft' ? 'Minecraft' : 'Klassisk'}</span>`;
-    btn.setAttribute('aria-label', `Byt tema. Nu: ${t === 'minecraft' ? 'Minecraft' : 'Klassisk'}`);
+    btn.innerHTML = `<span class="theme-dot" aria-hidden="true"></span><span>Tema: ${themeName(t)}</span>`;
+    btn.setAttribute('aria-label', `Byt tema. Nu: ${themeName(t)}`);
   }
 
   toggleMilo(opts) { if (this.panel) this.panel.toggle(opts); }

@@ -1,4 +1,7 @@
-// Temaval: Klassisk (standard) eller Minecraft. Samma app, konto och framsteg.
+// Temaval: Klassisk (standard) eller Blockvärld. Samma app, konto och framsteg.
+// Blockvärld sparas som 'minecraft' så att äldre temaval fortsätter att gälla.
+import { installBlockTextures } from './blocks.js';
+
 const KEY = 'kodstig.theme';
 export const THEMES = ['classic', 'minecraft'];
 
@@ -6,10 +9,14 @@ export function currentTheme() {
   try { const t = localStorage.getItem(KEY); if (THEMES.includes(t)) return t; } catch { /* ignore */ }
   return 'classic';
 }
+export const THEME_NAMES = { classic: 'Klassisk', minecraft: 'Blockvärld' };
+export const themeName = (t) => THEME_NAMES[t] || THEME_NAMES.classic;
+
 export function applyTheme(t) {
+  installBlockTextures();
   document.documentElement.dataset.theme = THEMES.includes(t) ? t : 'classic';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'minecraft' ? '#1f2a1a' : '#f7f4fd');
+  if (meta) meta.setAttribute('content', t === 'minecraft' ? '#2a1d12' : '#f7f4fd');
   if (t !== 'minecraft' && document.documentElement.dataset.dark && meta) meta.setAttribute('content', '#17151f');
 }
 export function setTheme(t) {
@@ -18,7 +25,7 @@ export function setTheme(t) {
 }
 
 // Ljust eller mörkt läge för Klassisk: följer enheten om inget annat är valt.
-// Minecraft är alltid mörkt.
+// Blockvärld är alltid mörkt.
 const SCHEME_KEY = 'kodstig.scheme';
 export const SCHEMES = ['auto', 'light', 'dark'];
 export function currentScheme() {

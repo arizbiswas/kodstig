@@ -226,3 +226,7 @@ Läget efter läroplansutbyggnaden samma dag (commit 1af57c5): 130 lektioner, 72
 | 14 | Anonym statistik | **Beslutat:** nej, inte nu |
 | 15 | Stegvis körning | **Gjort** (fas 3) |
 | 16 | Stegetiketter i exemplen | **Gjort** (fas 1) |
+
+## Blockvärld (20 december 2026)
+
+- [x] Minecraft-temat är omgjort till ett eget, originellt pixeltema, **Blockvärld**: egenritade texturer i kod, värld med fyra dygnslägen, Milo i pixelform, block som noder och knappar, blockregn vid firande. Inga texturer, figurer, typsnitt, ljud eller namn från Minecraft. Temaval och framsteg är oförändrade, Klassisk är fortfarande standard.

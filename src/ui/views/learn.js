@@ -111,7 +111,7 @@ export function render(ctx, params = {}) {
   const mountWorld = () => {
     if (world) { world.destroy(); world = null; }
     worldSlot.replaceChildren();
-    if (currentTheme() === 'minecraft') { world = renderWorld(); worldSlot.append(world.el); }
+    if (currentTheme() === 'minecraft') { world = renderWorld(levelInfo(store.state)); worldSlot.append(world.el); }
   };
 
   const renderGreeting = () => {
