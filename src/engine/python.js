@@ -519,6 +519,7 @@ class Parser {
     for (;;) {
       if (this.isOp('(')) {
         const line = this.next().line;
+        const open = this.p;
         const args = [], kwargs = [];
         while (!this.isOp(')')) {
           if (this.is('NAME') && this.peek().t === 'OP' && this.peek().v === '=') {
@@ -541,6 +542,14 @@ class Parser {
           }
           if (!this.isOp(',')) break;
           this.next();
+        }
+        // Vanligaste nybörjarfelet: text utan citattecken, som print(Jag heter Milo).
+        // Två ord i rad i ett anrop är nästan alltid det, inte en saknad parentes.
+        if ((this.is('NAME') || this.is('NUM')) && args.length && args[args.length - 1].k === 'Name') {
+          const fn = e.k === 'Name' ? e.name : 'print';
+          const words = [];
+          for (let i = open; i < this.toks.length && ['NAME', 'NUM', 'KW'].includes(this.toks[i].t) && this.toks[i].line === line; i++) words.push(this.toks[i].v);
+          throw syntax(`Det ser ut som text utan citattecken. Text ska stå inom citattecken: ${fn}("${words.join(' ')}").`, this.cur.line, 'missing-quotes');
         }
         this.expectOp(')', 'Det saknas en avslutande parentes ) i funktionsanropet.', 'parens');
         e = { k: 'Call', fn: e, args, kwargs, line };

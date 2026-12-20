@@ -456,7 +456,7 @@ export function render(ctx, lessonId, params = {}) {
       fb.className = `feedback ${right ? 'good' : 'info'}`;
       fb.innerHTML = right
         ? `<p class="fb-title"><span class="fb-icon" aria-hidden="true">✓</span><strong>Rätt gissat!</strong></p><p>${inline(first.explain || '')}</p><p class="tiny muted">Den här frågan är redan klar. Läs nu varför.</p>`
-        : `<p class="fb-title"><span class="fb-icon" aria-hidden="true">💡</span><strong>Bra gissning, nu ska vi se varför.</strong></p>${first.why && first.why[k] ? `<p>${inline(first.why[k])}</p>` : ''}<p class="tiny muted">Det räknas inte. Läs och prova, sedan får du frågan igen.</p>`;
+        : `<p class="fb-title"><span class="fb-icon" aria-hidden="true">💡</span><strong>Inte riktigt, men bra tänkt. Nu ska vi se varför.</strong></p>${first.why && first.why[k] ? `<p>${inline(first.why[k])}</p>` : ''}<p class="tiny muted">Det räknas inte. Läs och prova, sedan får du frågan igen.</p>`;
       if (right) {
         state.solved[seq[0]] = true;
         state.answers[seq[0]] = k;

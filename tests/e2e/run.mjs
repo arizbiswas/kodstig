@@ -54,6 +54,24 @@ async function solveExercise(page, ex) {
 }
 
 // Knappen kan röra sig medan läskortet glider in, så klicket görs om tills övningen visas.
+// Kontrast mellan text och den bakgrund som faktiskt syns bakom (WCAG-formeln).
+async function contrastOf(page, sel) {
+  return page.locator(sel).first().evaluate((node) => {
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const fg = rgb(getComputedStyle(node).color);
+    let n = node, bg = null;
+    while (n && n.nodeType === 1) {
+      const c = rgb(getComputedStyle(n).backgroundColor);
+      if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) { bg = c; break; }
+      n = n.parentElement;
+    }
+    bg ||= [255, 255, 255];
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    return Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100;
+  });
+}
+
 async function startPractice(page) {
   // En ny lektion börjar med "Gissa först". Testerna hoppar över den.
   const skip = page.locator('[data-warm-skip]');
@@ -140,6 +158,8 @@ async function main() {
       await page.locator('[data-check2]').click();
       await page.locator('.feedback.good').waitFor();
       await page.locator('[data-next]').click();
+      // Koden runt luckan går att läsa (granskningen mätte 1,09:1).
+      assert((await contrastOf(page, '.demo .fill-code code')) >= 4.5, `kontrast runt luckan: ${await contrastOf(page, '.demo .fill-code code')}`);
       await page.locator('.blank').fill('Print');
       await page.locator('[data-check3]').click();
       await page.locator('.feedback:has-text("små bokstäver")').waitFor();
@@ -154,9 +174,11 @@ async function main() {
       await page.locator('[data-guest]').click();
       // Efter demon: Kom igång (går att hoppa över).
       await page.locator('h1:has-text("Kom igång")').waitFor();
-      await page.locator('.toast:has-text("följer med")').waitFor();
+      await page.waitForFunction(() => !localStorage.getItem('kodstig.demo'));
       await page.locator('[data-skip-all]').click();
       await page.locator('#learn-h').waitFor();
+      // Beskedet om demon täcker inte Kom igång, utan kommer när man går vidare.
+      await page.locator('.toast:has-text("följer med")').waitFor();
       eq(await page.evaluate(() => localStorage.getItem('kodstig.demo')), null, 'tas emot en gång');
       eq((await xpText(page)).trim(), '0 XP', 'demon ger inga XP');
       await page.goto(`${BASE}#/lektion/py-print`);
@@ -183,11 +205,13 @@ async function main() {
       await page.locator('[data-next]').click();
       await page.locator('[data-guest]').click();
       await page.locator('h1:has-text("Kom igång")').waitFor();
-      await page.locator('.toast:has-text("webb-lektionerna")').waitFor();
       await page.locator('[data-aim="web"]').click();
       await page.locator('[data-exp="some"]').click();
       await page.locator('[data-goal="5"]').click();
       await page.locator('h2:has-text("Din plan")').waitFor();
+      // Beskedet om demon står i planen, inte i en ruta som täcker knapparna.
+      await page.locator('.notice:has-text("webb-lektionerna")').waitFor();
+      eq(await page.locator('.toast').count(), 0, 'ingen ruta över knapparna');
       assert(await page.locator('input[name="ob-track"][value="web"]').isChecked(), 'demons spår är valt');
       assert(await page.locator('a[href="#/nivatest/web"]').isVisible(), 'nivåtest erbjuds den som kodat lite');
       eq(await page.locator('.ob-week li').count(), 4);
@@ -488,7 +512,7 @@ async function main() {
       const first = lesson.exercises[lesson.sequence[0]];
       await page.locator(`.warmup input[value="${(first.answer + 1) % first.options.length}"]`).check();
       await page.locator('[data-warm-check]').click();
-      assert((await page.locator('.warmup .feedback').textContent()).includes('Bra gissning'), 'snäll text vid fel gissning');
+      assert((await page.locator('.warmup .feedback').textContent()).includes('bra tänkt'), 'snäll text vid fel gissning');
       await page.locator('[data-warm-skip]').click();
       await page.locator('.read').waitFor();
       await page.locator('[data-start]:has-text("Börja öva")').waitFor();
@@ -1411,6 +1435,33 @@ async function main() {
       await page.locator('#learn-h').waitFor();
       eq((await xpText(page)).trim(), '0 XP', 'gamla fliken återställde inget');
       eq((await xpText(other)).trim(), '0 XP');
+      await context.close();
+    });
+
+    // Expertgranskningen, etapp A: det som testerna inte såg förut.
+    await check('Etapp A: symbolraden syns på mobil, uppdragsknappar byter tecken', async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      page.errors = [];
+      page.on('pageerror', (e) => page.errors.push(e.message));
+      await page.goto(BASE);
+      await page.locator('[data-guest]').first().tap();
+      await page.locator('#learn-h, h1:has-text("Kom igång")').first().waitFor();
+      await page.goto(`${BASE}#/labb`);
+      await page.locator('.editor textarea').first().waitFor();
+      await page.locator('.editor textarea').first().tap();
+      await page.locator('.editor.is-typing .key-row .key').first().waitFor();
+      const c = await contrastOf(page, '.editor.is-typing .key-row .key');
+      assert(c >= 4.5, `symbolradens kontrast i ljust läge: ${c}`);
+      await page.goto(`${BASE}#/uppdrag/porten`);
+      await page.locator('#ms-rule').waitFor();
+      eq(await page.locator('[data-op=">"]').getAttribute('aria-pressed'), 'true', 'tecknet som står i villkoret är markerat');
+      await page.locator('[data-op=">="]').tap();
+      eq(await page.locator('#ms-rule').inputValue(), 'antal >= 3', '>= byter ut >');
+      eq(await page.locator('[data-op=">="]').getAttribute('aria-pressed'), 'true');
+      await page.locator('[data-op="and"]').tap();
+      eq(await page.locator('#ms-rule').inputValue(), 'antal >= 3 and ', 'and läggs till');
+      eq(page.errors.length, 0, page.errors.join('\n'));
       await context.close();
     });
 

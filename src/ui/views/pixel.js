@@ -40,7 +40,7 @@ export function render(ctx, params = {}) {
   let bana = sandboxById(params.bana || ss.get('kodstig.pixel.bana')).id;
 
   const el = h(`<section class="page lab pixel-lab" aria-labelledby="px-h">
-    <header class="page-head"><h1 id="px-h">Kodlabbet</h1><p class="muted">Experimentera fritt. Inget här påverkar dina XP.</p></header>
+    <header class="page-head"><h1 id="px-h">Pixelvärlden</h1><p class="muted">En del av Kodlabbet. Experimentera fritt, inget här påverkar dina framsteg.</p></header>
     <div class="lang-tabs" role="group" aria-label="Välj språk">
       <a class="track-btn" href="#/labb?sprak=python">Python</a>
       <a class="track-btn" href="#/labb?sprak=csharp">C#</a>

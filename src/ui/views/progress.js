@@ -12,7 +12,7 @@ import { BASE_CHAPTERS, LEVELS, levelInfo, nextStepAdvice, today, trackProgress,
 
 const GOALS = [5, 10, 15];
 
-const mins = (s) => Math.floor(s / 60);
+const mins = (s) => Math.round(s / 60); // samma avrundning som Aktiva minuter och toppfältet
 
 const LANG_FILE = { python: 'py', csharp: 'cs', web: 'html' };
 

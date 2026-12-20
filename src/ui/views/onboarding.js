@@ -1,6 +1,6 @@
 // Kom igång: tre korta frågor (går att hoppa över) och sedan "Din plan" med
 // spår, dagsmål och vad som händer första veckan. Inget sparas utanför profilen.
-import { h, esc, on, announce } from '../dom.js';
+import { h, esc, on, announce, toast } from '../dom.js';
 import { miloSvg } from '../milo-moods.js';
 import { TRACKS, trackById } from '../../content/index.js';
 import { pref, setPref } from '../../state/model.js';
@@ -61,6 +61,7 @@ export function render(ctx) {
       const placement = answers.exp === 'some' || answers.exp === 'yes';
       return `<div class="ob-milo">${miloSvg('cheer')}<p>Här är din plan. Den är din, och du kan ändra den när du vill.</p></div>
         <h2>Din plan</h2>
+        ${demoNote ? `<p class="notice success">${esc(demoNote)}</p>` : ''}
         <fieldset class="goal-pick ob-track"><legend>Ditt spår</legend>
           ${TRACKS.map((x) => `<label class="chip-radio"><input type="radio" name="ob-track" value="${x.id}" ${x.id === track ? 'checked' : ''}><span><span class="track-badge" data-tc="${x.id}" aria-hidden="true">${esc(TRACK_BADGE[x.id] || x.name[0])}</span>&nbsp;${esc(x.name)}</span></label>`).join('')}
         </fieldset>
@@ -75,7 +76,11 @@ export function render(ctx) {
     },
   ];
 
+  // Beskedet om demon visas här i stället för som en ruta som täcker knapparna.
+  let demoNote = '';
+  const readNote = () => { try { demoNote = sessionStorage.getItem('kodstig.demoNote') || demoNote; sessionStorage.removeItem('kodstig.demoNote'); } catch { /* inget */ } };
   const show = (n) => {
+    readNote();
     step = n;
     bars.forEach((b, i) => b.classList.toggle('on', i <= n));
     label.textContent = n < 3 ? `Fråga ${n + 1} av 3` : 'Din plan';
@@ -111,6 +116,8 @@ export function render(ctx) {
     }),
     on(el, 'click', '[data-finish]', () => save()),
     on(el, 'click', '[data-skip-all]', () => {
+      readNote();
+      if (demoNote) toast(demoNote, 'success');
       store.update((p) => setPref(p, 'onboarded', true));
       ctx.navigate('/lar');
     }),

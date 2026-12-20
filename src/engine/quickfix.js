@@ -46,6 +46,10 @@ function fromError(lang, src, error) {
   if (hint === 'name' || hint === 'member-case' || hint === 'missing-function') {
     const m = /'([^']+)'/.exec(error.message) || /Funktionen (\w+)\(\)/.exec(error.message);
     const guess = m && didYouMean(m[1], lang, src);
+    // print(Hej): ett okänt ord direkt i print är oftast text som saknar citattecken.
+    if (!guess && m && hint === 'name' && new RegExp(`(print|WriteLine|Write)\\(\\s*${m[1]}\\s*\\)`).test(src)) {
+      return `Om ${code(m[1])} ska vara text behöver det citattecken${at}: ${code(lang === 'csharp' ? `Console.WriteLine("${m[1]}")` : `print("${m[1]}")`)}.`;
+    }
     if (guess) {
       const caseOnly = guess.toLowerCase() === m[1].toLowerCase();
       return `Menade du ${code(guess)}${at}? ${caseOnly ? `${lang === 'csharp' ? 'C#' : 'Python'} skiljer på stora och små bokstäver.` : 'Det ser ut som en liten felstavning.'}`;
@@ -57,6 +61,7 @@ function fromError(lang, src, error) {
   if (hint === 'assign-in-condition') return `I ett villkor jämför man med ${code('==')}. Ett ensamt ${code('=')} ger en variabel ett värde.`;
   if (hint === 'smart-quotes') return `Byt de krokiga citattecknen${at} mot raka ${code('"')} från tangentbordet.`;
   if (hint === 'unclosed-string') return `En text${at} saknar sitt slutcitattecken.`;
+  if (hint === 'missing-quotes') return `Text ska stå inom citattecken${at}.`;
   if (hint === 'parens') return `En parentes${at} saknar sin partner. Räkna ( och ).`;
   if (hint === 'str-plus-num') return `Text och tal går inte att lägga ihop direkt. Gör om talet med ${code('str()')} eller använd en f-sträng.`;
   return null;
