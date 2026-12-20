@@ -66,7 +66,7 @@ export const PIXEL_API = {
 export const usesPixel = (code) => /\b(hjalte|Hjalte|world\.|World\.|Canvas\(|PixelGrid|turtle|Turtle|screen\.|Screen\.|keyboard\.|Keyboard\.)/.test(code || '');
 
 export function userContent(text, code, lang, context = null) {
-  const fence = lang === 'web' ? 'html' : lang === 'csharp' ? 'csharp' : lang === 'text' ? 'text' : 'python';
+  const fence = lang === 'web' ? 'html' : lang === 'csharp' ? 'csharp' : lang === 'text' ? 'text' : lang === 'sql' ? 'sql' : 'python';
   let out = text;
   if (context) out += `\n\nUppgiften jag arbetar med:\n${context.prompt}\n\nSenaste kontrollen:\n${context.result}`;
   if (code) out += `\n\n${context ? 'Min kod' : 'Kod jag valde att bifoga från Kodlabbet'}:\n\`\`\`${fence}\n${code}\n\`\`\``;

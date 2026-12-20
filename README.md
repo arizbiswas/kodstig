@@ -2,14 +2,18 @@
 
 Kodstig är en svensk app för nybörjare som vill lära sig C#, Python och HTML/CSS. Den innehåller korta lektioner, en lärstig, ett kodlabb och Milo, en liten AI-studiekompis som körs i webbläsaren.
 
-Allt lektionsinnehåll är **nyskrivet för den här versionen**. Det är inte kopierat från någon tidigare app. Totalt finns 191 lektioner, 1281 övningar och 26 miniprojekt:
+Allt lektionsinnehåll är **nyskrivet för den här versionen**. Det är inte kopierat från någon tidigare app. Totalt finns 217 lektioner, 1421 övningar och 30 miniprojekt:
 
 | Spår | Lektioner | Övningar |
 | --- | --- | --- |
-| C# | 69 | 433 |
-| Python | 63 | 382 |
+| C# | 69 | 468 |
+| Python | 63 | 419 |
 | HTML/CSS | 44 | 282 |
 | Git och terminalen | 15 | 112 |
+| SQL och databaser | 20 | 110 |
+| Så fungerar AI | 6 | 30 |
+
+SQL-övningarna körs i riktig SQLite (sql.js, WebAssembly) i webbläsaren. Den laddas bara när SQL-spåret används.
 
 ## Kom igång
 

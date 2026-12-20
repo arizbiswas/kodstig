@@ -23,7 +23,7 @@ export function fitsReview(ex, lesson) {
 }
 
 // Det som bara behövs när man öppnar en lektion. Resten står i innehållsförteckningen.
-export const BODY_KEYS = ['text', 'example', 'exampleInput', 'exercises', 'tryIt'];
+export const BODY_KEYS = ['text', 'example', 'exampleInput', 'exercises', 'tryIt', 'setup'];
 
 // Lektionens övningar: grundövningarna, sedan extraövningar och sist förutsägelser
 // och ordningspussel. Index för gamla övningar ändras alltså aldrig.

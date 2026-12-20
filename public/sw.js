@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || SKIP.test(url.pathname)) return;
+  // SQLite (sql-wasm) sparas, så att SQL-spåret fungerar offline. Milos filer gör det inte.
+  if (url.origin !== self.location.origin || (SKIP.test(url.pathname) && !/\/assets\/sql-wasm-[^/]+\.wasm$/.test(url.pathname))) return;
 
   const networkFirst = req.mode === 'navigate' || url.pathname.endsWith('/config.js');
   if (networkFirst) {

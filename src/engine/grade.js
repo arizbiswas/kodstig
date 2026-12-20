@@ -1,4 +1,5 @@
 import { compareTurtle, compareCanvas } from './pixel/compare.js';
+import { gradeSql } from './sql.js';
 
 // Bedömning av övningar. Själva kodkörningen görs av `runner`, som i
 // webbläsaren är en isolerad Web Worker och i testerna tolkarna direkt.
@@ -55,7 +56,7 @@ export function show(v, lang) {
  * Bedömer ett svar.
  * @returns {Promise<{ok:boolean, title:string, detail?:string, tests?:Array, run?:object}>}
  */
-export async function grade(ex, answer, { lang, runner, webChecker, pixelRunner, gameRunner }) {
+export async function grade(ex, answer, { lang, runner, webChecker, pixelRunner, gameRunner, sqlRunner }) {
   switch (ex.type) {
     case 'choice': {
       const ok = answer === ex.answer;
@@ -91,6 +92,8 @@ export async function grade(ex, answer, { lang, runner, webChecker, pixelRunner,
       return gradeCode(ex, String(answer ?? ''), lang, runner);
     case 'web':
       return webChecker(ex, String(answer ?? ''));
+    case 'sql':
+      return gradeSql(ex, String(answer ?? ''), sqlRunner);
     case 'world':
       return gradeWorld(ex, String(answer ?? ''), lang, pixelRunner);
     case 'game':

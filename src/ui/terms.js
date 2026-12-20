@@ -27,7 +27,7 @@ function compile() {
 /** Gör om begrepp i redan formaterad lektionstext (från rich()) till knappar. */
 export function linkTerms(html, lang) {
   const { re, byForm } = compile();
-  const scope = lang === 'web' ? 'web' : lang === 'text' ? 'none' : 'code';
+  const scope = lang === 'web' ? 'web' : lang === 'text' || lang === 'sql' ? 'none' : 'code';
   if (scope === 'none') return html;
   const used = new Set();
   let count = 0;

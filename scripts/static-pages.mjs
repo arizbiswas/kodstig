@@ -168,7 +168,7 @@ ${t.chapters.map((ch) => `<details><summary>${esc(ch.title)} <span class="muted"
 <section class="card"><h2>Det här lär Kodstig inte ut än</h2>
 <p>Kodstig är en start, inte en hel utbildning. Här finns till exempel inte databaser, ramverk som React eller ASP.NET, mobilappar, eller att jobba i en riktig kodredigerare med egna filer. Efter Kodstig är ett bra nästa steg att bygga ett eget litet projekt på din dator.</p></section>
 ${tryCta('')}`;
-  return { path: 'innehall.html', html: page({ path: 'innehall.html', title: 'Vad du lär dig i Kodstig: alla spår och kapitel', description: `Alla ${c.lessons} lektioner i Kodstig: Python, C#, HTML/CSS och Git, kapitel för kapitel.`, body, rel: '' }) };
+  return { path: 'innehall.html', html: page({ path: 'innehall.html', title: 'Vad du lär dig i Kodstig: alla spår och kapitel', description: `Alla ${c.lessons} lektioner i Kodstig: Python, C#, HTML/CSS, Git och SQL, kapitel för kapitel.`, body, rel: '' }) };
 }
 
 function aboutPage() {
@@ -178,16 +178,17 @@ function aboutPage() {
 <ul class="badges">${PROMISES.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
 <h2>Vad finns i appen?</h2>
 <ul>
-<li>${c.lessons} lektioner och ${c.exercises} övningar i Python, C#, HTML/CSS och Git. <a href="innehall.html">Se allt innehåll</a>.</li>
+<li>${c.lessons} lektioner och ${c.exercises} övningar i Python, C#, HTML/CSS, Git och SQL. <a href="innehall.html">Se allt innehåll</a>.</li>
 <li>${c.projects} miniprojekt där du bygger något eget.</li>
 <li>Repetition som kommer tillbaka precis när du håller på att glömma.</li>
 <li>Kodlabbet, där du kodar fritt och kan dela koden med en länk.</li>
+<li>Ett kort spår om hur AI fungerar, utan kod, med Milo som exempel.</li>
 <li>Milo, en AI-kompis som ger ledtrådar men aldrig svaret. Han körs i din egen webbläsare.</li>
 </ul>
 <h2>Vem är Kodstig för?</h2>
 <p>Alla åldrar. Språket är enkelt, och du behöver inte kunna något om programmering innan. Du kan börja utan konto, och allt sparas då bara på din enhet.</p>
 <h2>Hur fungerar det tekniskt?</h2>
-<p>Allt körs i webbläsaren. Python- och C#-koden körs av egna tolkar i appen, så ingen kod skickas till en server. Appen fungerar offline och kan installeras på mobilen. Källkoden finns på <a href="https://github.com/arizbiswas/kodstig">GitHub</a>.</p>
+<p>Allt körs i webbläsaren. Python- och C#-koden körs av egna tolkar i appen och SQL i SQLite i webbläsaren, så ingen kod skickas till en server. Appen fungerar offline och kan installeras på mobilen. Källkoden finns på <a href="https://github.com/arizbiswas/kodstig">GitHub</a>.</p>
 ${tryCta('')}`;
   return { path: 'om.html', html: page({ path: 'om.html', title: 'Om Kodstig: lär dig koda på svenska, gratis', description: 'Kodstig är en gratis app för att lära sig programmera på svenska i korta lektioner. Ingen reklam, ingen spårning, fungerar offline.', body, rel: '' }) };
 }
@@ -196,7 +197,7 @@ function llmsTxt(conceptPages) {
   const c = counts();
   return `# Kodstig
 
-> Kodstig är en gratis svensk lärapp för nybörjare i programmering: ${c.lessons} korta lektioner och ${c.exercises} övningar i Python, C#, HTML/CSS och Git. Ingen reklam, ingen spårning, all kod körs i webbläsaren.
+> Kodstig är en gratis svensk lärapp för nybörjare i programmering: ${c.lessons} korta lektioner och ${c.exercises} övningar i Python, C#, HTML/CSS, Git och SQL. Ingen reklam, ingen spårning, all kod körs i webbläsaren.
 
 Appen är en ensidig webbapp (${SITE}). Sidorna nedan är vanlig HTML och går att läsa utan JavaScript.
 

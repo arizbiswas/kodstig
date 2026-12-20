@@ -73,8 +73,9 @@ const KEY_ROWS = {
   python: ['⇥', '(|)', '[|]', ':', '"|"', '=', '==', '<', '>', '+', '#', 'print(|)', 'if ', 'for ', ' in ', 'range(|)', 'def ', 'return '],
   csharp: ['⇥', '{', '}', '(|)', ';', '"|"', '=', '==', '<', '>', '[|]', '+', 'Console.WriteLine(|);', 'if (|)', 'for (|)', 'int ', 'string ', 'return '],
   web: ['⇥', '<', '>', '</', '=', '"|"', '{', '}', ':', ';', '#', '.', 'class="|"', 'px', '%'],
+  sql: ["'|'", '*', ',', ';', '(|)', '=', '<', '>', 'SELECT ', 'FROM ', 'WHERE ', 'ORDER BY ', 'GROUP BY ', 'COUNT(|)', 'AND ', 'JOIN ', ' ON '],
 };
-const KEY_NAMES = { '⇥': 'Indrag', '(|)': 'Parenteser', '[|]': 'Hakparenteser', '"|"': 'Citattecken', '{': 'Vänster klammer', '}': 'Höger klammer', ';': 'Semikolon', ':': 'Kolon', '=': 'Likhetstecken', '==': 'Är lika med', '<': 'Mindre än', '>': 'Större än', '#': 'Fyrkant', '.': 'Punkt', '+': 'Plus', '%': 'Procent', '</': 'Sluttagg' };
+const KEY_NAMES = { '⇥': 'Indrag', '(|)': 'Parenteser', '[|]': 'Hakparenteser', '"|"': 'Citattecken', "'|'": 'Enkla citattecken', '*': 'Stjärna, alla kolumner', ',': 'Kommatecken', '{': 'Vänster klammer', '}': 'Höger klammer', ';': 'Semikolon', ':': 'Kolon', '=': 'Likhetstecken', '==': 'Är lika med', '<': 'Mindre än', '>': 'Större än', '#': 'Fyrkant', '.': 'Punkt', '+': 'Plus', '%': 'Procent', '</': 'Sluttagg' };
 
 export function codeEditor({ value = '', lang = 'python', label = 'Kod', onInput, rows = 10, id }) {
   const keys = KEY_ROWS[lang] || KEY_ROWS.python;
@@ -86,7 +87,7 @@ export function codeEditor({ value = '', lang = 'python', label = 'Kod', onInput
   const ta = wrap.querySelector('textarea');
   const lines = wrap.querySelector('.editor-lines');
   ta.value = value;
-  const indent = lang === 'web' ? '  ' : '    ';
+  const indent = lang === 'web' || lang === 'sql' ? '  ' : '    ';
   const syncLines = () => {
     const n = ta.value.split('\n').length;
     lines.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');

@@ -18,11 +18,11 @@ const gameRunner = async (lang, code, s) => simulate(lang, code, { frames: s.fra
 
 const runner = async (lang, code, calls, opts = {}) => (lang === 'csharp' ? runCSharp : runPython)(code, { calls, ...opts });
 
-test('omfattning: 191 lektioner, 1281 övningar, 26 miniprojekt', () => {
-  assert.deepEqual(STATS, { lessons: 191, exercises: 1281, projects: 26 });
+test('omfattning: 217 lektioner, 1421 övningar, 30 miniprojekt', () => {
+  assert.deepEqual(STATS, { lessons: 217, exercises: 1421, projects: 30 });
   const per = Object.fromEntries(TRACKS.map((t) => [t.id, [LESSONS.filter((l) => l.trackId === t.id).length, LESSONS.filter((l) => l.trackId === t.id).reduce((n, l) => n + l.exercises.length, 0)]]));
-  assert.deepEqual(per, { csharp: [69, 468], python: [63, 419], web: [44, 282], git: [15, 112] });
-  assert.deepEqual(Object.fromEntries(TRACKS.map((t) => [t.id, t.chapters.length])), { csharp: 14, python: 13, web: 11, git: 3 });
+  assert.deepEqual(per, { csharp: [69, 468], python: [63, 419], web: [44, 282], git: [15, 112], sql: [20, 110], ai: [6, 30] });
+  assert.deepEqual(Object.fromEntries(TRACKS.map((t) => [t.id, t.chapters.length])), { csharp: 14, python: 13, web: 11, git: 3, sql: 4, ai: 1 });
 });
 
 test('unika id:n och förkunskapskrav som pekar på riktiga lektioner', () => {
@@ -223,7 +223,7 @@ test('innehållsförteckningen är aktuell och de lata spåren ger samma läropl
 });
 
 test('begrepp: varje lektion har begrepp, och förkunskaperna kommer före', () => {
-  for (const track of TRACKS.filter((t) => t.id !== 'git')) {
+  for (const track of TRACKS.filter((t) => t.lang !== 'text')) {
     const seen = new Set();
     for (const l of LESSONS.filter((x) => x.trackId === track.id && !x.pixel && !x.game)) {
       const cs = lessonConcepts(l);

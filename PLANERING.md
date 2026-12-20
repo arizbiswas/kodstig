@@ -140,6 +140,16 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Service workern sparar de statiska sidorna under egen adress, så att de aldrig ersätter appen offline.
 - [ ] Senare (zira har sagt senare): föräldra- och lärarsidor, och samarbeten med skolor och kreatörer.
 
+### Fas 16: SQL och Så fungerar AI (steg 8, sist)
+- [x] **SQL-spåret** (`src/content/sql-chapters.js`): 4 kapitel och 20 lektioner. Hämta och filtrera, räkna och gruppera, flera tabeller (JOIN), ändra data. Fyra miniprojekt.
+- [x] **Riktig SQLite i webbläsaren** (sql.js, WebAssembly, i en egen worker). Laddas bara när SQL-spåret används, sparas för offline, och varje körning får en ny databas, så inget kan gå sönder.
+- [x] **Ny övningstyp `sql`:** skriv en fråga, kör den och se resultatet som tabell. Rättas mot facit: kolumnnamn spelar ingen roll, ordningen bara om facit sorterar. SQLite-felen förklaras på svenska.
+- [x] **Så fungerar AI** (`src/content/ai.js`): 6 lektioner utan kod. Mönster i exempel, gissa nästa ord, träning och parametrar, när AI har fel, Milo på din egen dator och att använda AI klokt.
+- [x] Testerna kör varje SQL-lösning, lucka, pussel och exempel i riktig SQLite.
+- [ ] Senare: SQL i Kodlabbet och delningslänkar för SQL.
+
+**Masterplanen (fas 9–16) är klar** 20 december 2026.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.

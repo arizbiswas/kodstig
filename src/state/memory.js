@@ -60,7 +60,7 @@ export function recordAnswer(p, lesson, ex, ok, day = today(), ts = Date.now()) 
   if (!lesson || !ex) return p;
   const cs = conceptsOf(ex, lesson.lang);
   if (cs.length) recordConcepts(p, cs, ok, day, ts);
-  if (lesson.trackId !== 'git' && !lesson.pixel) recordSkill(p, lesson.trackId, difficulty(lesson, ex), ok, ts);
+  if (lesson.lang !== 'text' && !lesson.pixel) recordSkill(p, lesson.trackId, difficulty(lesson, ex), ok, ts);
   return p;
 }
 

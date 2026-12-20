@@ -89,3 +89,49 @@ export function previewFor(html, allowScripts) {
 export function previewSrcdoc(html) {
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; font-src https: data:"><style>html{background:#fff;color:#1f1d2b}body{font-family:system-ui,sans-serif;margin:12px}</style>${html}`;
 }
+
+// ---------- SQL (fas 16) ----------
+// En egen worker för SQLite, så att Python- och C#-workern inte behöver ladda den.
+let sqlWorker = null;
+let sqlSeq = 0;
+const sqlPending = new Map();
+const SQL_TIMEOUT_MS = 8000; // första körningen laddar SQLite, därför lite längre
+
+function ensureSqlWorker() {
+  if (sqlWorker) return sqlWorker;
+  sqlWorker = new Worker(new URL('./sql-worker.js', import.meta.url), { type: 'module' });
+  sqlWorker.onmessage = (e) => {
+    const p = sqlPending.get(e.data.id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    sqlPending.delete(e.data.id);
+    p.resolve(e.data.res);
+  };
+  sqlWorker.onerror = () => {
+    sqlWorker && sqlWorker.terminate();
+    sqlWorker = null;
+    for (const [, p] of sqlPending) { clearTimeout(p.timer); p.resolve({ columns: [], rows: [], error: { kind: 'Internt fel', message: 'SQL-motorn kunde inte starta. Ladda om sidan och försök igen.', line: null } }); }
+    sqlPending.clear();
+  };
+  return sqlWorker;
+}
+
+function sqlCall(msg) {
+  return new Promise((resolve) => {
+    const w = ensureSqlWorker();
+    const id = ++sqlSeq;
+    const timer = setTimeout(() => {
+      sqlPending.delete(id);
+      if (sqlWorker) { sqlWorker.terminate(); sqlWorker = null; }
+      resolve({ columns: [], rows: [], error: { kind: 'Tidsgräns', message: 'Frågan tog för lång tid och stoppades.', line: null } });
+    }, SQL_TIMEOUT_MS);
+    sqlPending.set(id, { resolve, timer });
+    w.postMessage({ id, ...msg });
+  });
+}
+
+/** Kör SQL mot en ny databas med övningens tabeller. Ger { columns, rows, total, error }. */
+export const runSql = (setup, code, check) => sqlCall({ op: 'run', setup, code, check });
+
+/** Övningens tabeller med kolumner och rader, att visa bredvid frågan. */
+export const sqlTables = (setup) => sqlCall({ op: 'tables', setup }).then((r) => r.tables || []);

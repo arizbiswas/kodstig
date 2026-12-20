@@ -763,11 +763,13 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 
 /* ---------- Steg 2: lektionskänsla (fas 10) ---------- */
 /* Färg per spår (GitHubs språkfärger). Lila är märkesfärgen, inte färgen på allt. */
-:root { --track-python: #3572a5; --track-csharp: #178600; --track-web: #e34c26; --track-git: #c2410c; }
+:root { --track-python: #3572a5; --track-csharp: #178600; --track-web: #e34c26; --track-git: #c2410c; --track-sql: #0f766e; --track-ai: #a21caf; }
 [data-track="python"], [data-tc="python"] { --track: var(--track-python); }
 [data-track="csharp"], [data-tc="csharp"] { --track: var(--track-csharp); }
 [data-track="web"], [data-tc="web"] { --track: var(--track-web); }
 [data-track="git"], [data-tc="git"] { --track: var(--track-git); }
+[data-track="sql"], [data-tc="sql"] { --track: var(--track-sql); }
+[data-track="ai"], [data-tc="ai"] { --track: var(--track-ai); }
 
 /* Fokusläge i lektionen */
 .lesson-top { flex-wrap: nowrap; position: sticky; top: 0; z-index: 6; background: var(--bg); padding: .5rem 0; margin-bottom: .2rem; }
@@ -864,3 +866,14 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 .year-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; }
 .year-stats li { padding: .6rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .year-stats strong { display: block; font-size: 1.6rem; }
+
+/* Fas 16: SQL-tabeller */
+.sql-tables { margin: .5rem 0 .75rem; }
+.sql-tables summary { cursor: pointer; font-weight: 700; }
+.sql-tables-body { display: grid; gap: .6rem; margin-top: .5rem; }
+.sql-table { max-width: 100%; overflow-x: auto; }
+.sql-table table { border-collapse: collapse; font-family: var(--code-font, ui-monospace, monospace); font-size: .88rem; }
+.sql-table th, .sql-table td { border: 1px solid var(--line); padding: .25rem .55rem; text-align: left; white-space: nowrap; }
+.sql-table th { background: color-mix(in srgb, var(--track-sql) 14%, transparent); }
+.sql-name { margin: 0 0 .25rem; }
+.sql-result .sql-out { padding: .4rem 0; }
