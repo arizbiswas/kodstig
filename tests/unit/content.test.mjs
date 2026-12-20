@@ -4,7 +4,7 @@ import { TRACKS, LESSONS, STATS } from '../../src/content/full.js';
 import { GLOSSARY } from '../../src/content/glossary.js';
 import { runCSharp } from '../../src/engine/csharp.js';
 import { runPython } from '../../src/engine/python.js';
-import { grade, fillCode, normalizeOutput, orderLines, shuffled } from '../../src/engine/grade.js';
+import { grade, fillCode, normalizeOutput, orderLines, shuffled, traceProbe } from '../../src/engine/grade.js';
 import { runPixel } from '../../src/engine/pixel/run.js';
 
 const pixelRunner = async (lang, code, level) => runPixel(lang, code, { level, runners: { python: runPython, csharp: runCSharp } });
@@ -16,10 +16,10 @@ const gameRunner = async (lang, code, s) => simulate(lang, code, { frames: s.fra
 
 const runner = async (lang, code, calls, opts = {}) => (lang === 'csharp' ? runCSharp : runPython)(code, { calls, ...opts });
 
-test('omfattning: 191 lektioner, 1209 övningar, 26 miniprojekt', () => {
-  assert.deepEqual(STATS, { lessons: 191, exercises: 1209, projects: 26 });
+test('omfattning: 191 lektioner, 1276 övningar, 26 miniprojekt', () => {
+  assert.deepEqual(STATS, { lessons: 191, exercises: 1276, projects: 26 });
   const per = Object.fromEntries(TRACKS.map((t) => [t.id, [LESSONS.filter((l) => l.trackId === t.id).length, LESSONS.filter((l) => l.trackId === t.id).reduce((n, l) => n + l.exercises.length, 0)]]));
-  assert.deepEqual(per, { csharp: [69, 433], python: [63, 382], web: [44, 282], git: [15, 112] });
+  assert.deepEqual(per, { csharp: [69, 466], python: [63, 416], web: [44, 282], git: [15, 112] });
   assert.deepEqual(Object.fromEntries(TRACKS.map((t) => [t.id, t.chapters.length])), { csharp: 14, python: 13, web: 11, git: 3 });
 });
 
@@ -96,6 +96,35 @@ for (const track of TRACKS.filter((t) => t.lang === 'python' || t.lang === 'csha
             assert.equal(r.error, null, `${tag}: raderna i rätt ordning ger fel ${r.error && r.error.message}`);
             if (ex.output !== undefined) assert.equal(normalizeOutput(r.output), normalizeOutput(ex.output), `${tag}: utskriften stämmer inte`);
           }
+        }
+        if (ex.type === 'choice' && ex.checks) {
+          // Granska koden: bara det rätta testet ska avslöja felet.
+          assert.equal(ex.checks.length, ex.options.length, `${tag}: ett test per alternativ`);
+          for (const [k, c] of ex.checks.entries()) {
+            const src = track.lang === 'csharp' ? `Console.WriteLine(${c.call});\n${ex.code}` : `${ex.code}\nprint(${c.call})`;
+            const r = await runner(track.lang, src, [], {});
+            const fails = !!r.error || normalizeOutput(r.output) !== c.expect;
+            assert.equal(fails, k === ex.answer, `${tag}: testet "${c.call}" ${fails ? 'avslöjar' : 'avslöjar inte'} felet (${r.error ? r.error.message : normalizeOutput(r.output)})`);
+          }
+        }
+        if (ex.type === 'findline') {
+          const lines = ex.code.split('\n');
+          assert.ok(ex.line >= 1 && ex.line <= lines.length && lines[ex.line - 1].trim(), `${tag}: raden finns inte`);
+          // Som en felsökning: koden ska inte klara uppgiften, men med den lagade raden ska den det.
+          const asDebug = { ...ex, type: 'debug' };
+          assert.ok(!(await grade(asDebug, ex.code, { lang: track.lang, runner })).ok, `${tag}: koden fungerar redan, så det finns inget fel att hitta`);
+          const fixed = lines.slice(); fixed[ex.line - 1] = ex.fix;
+          const g = await grade(asDebug, fixed.join('\n'), { lang: track.lang, runner });
+          assert.ok(g.ok, `${tag}: den lagade raden klarar inte uppgiften: ${g.title} ${g.error?.message || ''}`);
+          assert.ok((await grade(ex, ex.line, { lang: track.lang })).ok, `${tag}: rätt rad godkänns inte`);
+        }
+        if (ex.type === 'trace') {
+          const r = await runner(track.lang, traceProbe(ex, track.lang), [], {});
+          assert.equal(r.error, null, `${tag}: spårningen ger fel ${r.error && r.error.message}`);
+          const got = normalizeOutput(r.output).split('\n').slice(0, ex.rows.length);
+          assert.deepEqual(got, ex.rows.map((row) => row.join('|')), `${tag}: facit stämmer inte med körningen`);
+          assert.equal(normalizeOutput(r.output).split('\n').length >= ex.rows.length, true);
+          assert.ok((await grade(ex, ex.rows, { lang: track.lang })).ok, `${tag}: facit godkänns inte`);
         }
         if (ex.type === 'code' || ex.type === 'debug') {
           const g = await grade(ex, ex.solution, { lang: track.lang, runner });

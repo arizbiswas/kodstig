@@ -19,7 +19,26 @@ import { learnedFrom } from '../../content/learned.js';
 import { playCorrect } from '../media.js';
 import { miloSvg } from '../milo-moods.js';
 
-export function render(ctx, lessonId) {
+// Kortare Läs: de två första styckena syns, resten finns bakom "Läs mer".
+// Hela texten finns ändå bredvid övningarna (teorin), så inget försvinner.
+export function splitText(text, keep = 2) {
+  const parts = [];
+  for (const p of String(text || '').split(/\n{2,}/)) {
+    const last = parts[parts.length - 1];
+    // Ett kodblock med tomma rader hålls ihop.
+    if (last !== undefined && ((last.match(/```/g) || []).length % 2 === 1)) parts[parts.length - 1] = `${last}\n\n${p}`;
+    else parts.push(p);
+  }
+  if (parts.length <= keep + 1) return { head: parts.join('\n\n'), rest: '' };
+  return { head: parts.slice(0, keep).join('\n\n'), rest: parts.slice(keep).join('\n\n') };
+}
+function readText(lesson) {
+  const { head, rest } = splitText(lesson.text);
+  return `<div class="prose">${linkTerms(rich(head), lesson.lang)}</div>
+    ${rest ? `<details class="read-more"><summary>Läs mer</summary><div class="prose">${linkTerms(rich(rest), lesson.lang)}</div></details>` : ''}`;
+}
+
+export function render(ctx, lessonId, params = {}) {
   const lesson = LESSON_BY_ID.get(lessonId);
   const store = ctx.store;
   if (!lesson) {
@@ -27,11 +46,13 @@ export function render(ctx, lessonId) {
   }
   const track = trackById(lesson.trackId);
   const chapter = track.chapters.find((c) => c.id === lesson.chapterId);
-  if (!isUnlocked(store.state, lesson) && !store.state.completed[lesson.id]) {
+  // Hoppa hit: lärstigen rekommenderar en ordning, men man får starta vilken lektion som helst.
+  if (!isUnlocked(store.state, lesson) && !store.state.completed[lesson.id] && !params.hoppa) {
     const need = LESSON_BY_ID.get(lesson.requires[0]);
     return { el: h(`<section class="page narrow"><h1>${esc(lesson.title)}</h1>
-      <p class="notice">Den här lektionen låses upp när du har klarat <a href="#/lektion/${need.id}">${esc(need.title)}</a>.</p>
-      <p><a class="btn secondary" href="#/lar?kapitel=${chapter.id}">Tillbaka till kapitlet</a></p></section>`) };
+      <p class="notice">Vi rekommenderar att du gör <a href="#/lektion/${need.id}">${esc(need.title)}</a> först. Den här lektionen bygger på den.</p>
+      <p>Kan du redan grunderna? Då får du hoppa hit ändå. Det som är svårt kan du alltid gå tillbaka till.</p>
+      <div class="row gap wrap"><a class="btn primary" href="#/lektion/${need.id}">Gör ${esc(need.title)} först</a><a class="btn secondary" href="#/lektion/${lesson.id}?hoppa=1" data-jump>Hoppa hit ändå</a><a class="btn ghost" href="#/lar?kapitel=${chapter.id}">Tillbaka till kapitlet</a></div></section>`) };
   }
 
   const total = lesson.exercises.length;
@@ -59,7 +80,7 @@ export function render(ctx, lessonId) {
         <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
       </span>
     </div>
-    <p class="lesson-crumb"><a href="#/lar?kapitel=${chapter.id}">${esc(chapter.title)}</a></p>
+    <p class="lesson-crumb"><a href="#/lar?kapitel=${chapter.id}">${esc(chapter.title)}</a>${lesson.pixel || lesson.game ? '' : ` · <a href="#/fusklapp/${chapter.id}">Fusklapp</a>`}</p>
     <h1 id="lesson-h">${esc(lesson.title)}</h1>
     <p class="lesson-meta">${esc(track.name)} · ${esc(TIER_NAMES[lesson.tier])} · ${TIER_XP[lesson.tier]} XP${wasCompleted ? ' · Avklarad tidigare' : ''}</p>
     <div class="lesson-body">
@@ -153,7 +174,7 @@ export function render(ctx, lessonId) {
     </article>` : '';
     stage.innerHTML = `${warmHtml}<article class="card read"${warm ? ' hidden' : ''}>
       <h2 class="step-label">${editable ? 'Läs och prova' : 'Läs'}</h2>
-      <div class="prose">${linkTerms(rich(lesson.text), lesson.lang)}</div>
+      ${readText(lesson)}
       <h3 class="ex-h">${lesson.lang === 'text' ? 'Så här kan det se ut' : 'Exempel'}</h3>
       ${runnable ? '<p class="predict-nudge">Innan du kör: läs exemplet rad för rad och gissa vad som skrivs ut. Kör sedan och jämför.</p>' : ''}
       ${editable ? '<div class="example-editor"></div>' : `<pre class="code-block"><code>${esc(lesson.example)}</code></pre>`}

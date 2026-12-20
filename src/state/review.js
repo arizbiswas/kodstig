@@ -65,9 +65,14 @@ export function nextDue(profile, day = today()) {
   return best;
 }
 
-/** Dagens pass: högst SESSION_MAX frågor, en per begrepp. */
+/**
+ * Dagens pass: högst SESSION_MAX frågor, en per begrepp. Begreppen blandas
+ * (samma ordning hela dagen), så att man inte får spår och kapitel i följd.
+ */
 export function sessionFor(profile, day = today()) {
-  return dueLessons(profile, day).slice(0, SESSION_MAX).map((id) => {
+  const ids = dueLessons(profile, day).slice(0, SESSION_MAX)
+    .sort((a, b) => hashStr(`${day}:${a}`) - hashStr(`${day}:${b}`));
+  return ids.map((id) => {
     const lesson = LESSON_BY_ID.get(id);
     const item = itemOf(profile, id);
     const missed = (item.miss || []).filter((i) => lesson.exercises[i] && fits(lesson.exercises[i], lesson));

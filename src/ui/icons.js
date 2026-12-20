@@ -4,6 +4,7 @@ export const ICONS = {
   code: `<svg class="ico ico-code" viewBox="0 0 24 24" aria-hidden="true"><path class="code-l" d="M8 7l-5 5 5 5"/><path class="code-r" d="M16 7l5 5-5 5"/><path class="code-s" d="M13.5 5l-3 14"/></svg>`,
   glossary: `<svg class="ico ico-glossary" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 7.5h6M9 10.5h4"/></svg>`,
   rocket: `<svg class="ico ico-rocket" viewBox="0 0 24 24" aria-hidden="true"><g class="rocket-body"><path d="M12 2.5c3.2 2 5 5.4 5 9.3V15l-2.2 2.2H9.2L7 15v-3.2c0-3.9 1.8-7.3 5-9.3z"/><circle cx="12" cy="9.5" r="1.9"/><path d="M7 13.5l-2.6 2.2.6 3.3 3.2-1.8M17 13.5l2.6 2.2-.6 3.3-3.2-1.8"/></g><path class="rocket-flame" d="M10.3 18.5c.3 1.6.9 2.6 1.7 3.2.8-.6 1.4-1.6 1.7-3.2"/></svg>`,
+  target: `<svg class="ico ico-target" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4"/></svg>`,
   gear: `<svg class="ico ico-gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>`,
   lock: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>`,
   check: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,

@@ -34,7 +34,7 @@ export default [
       "requires": [
        "cs-int"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -44,7 +44,7 @@ export default [
       "requires": [
        "cs-math"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -54,7 +54,7 @@ export default [
       "requires": [
        "cs-string"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      }
     ]
@@ -70,7 +70,7 @@ export default [
       "requires": [
        "cs-bool"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 10,
       "reviewable": true
      },
      {
@@ -90,7 +90,7 @@ export default [
       "requires": [
        "cs-else"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -100,7 +100,7 @@ export default [
       "requires": [
        "cs-while"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 9,
       "reviewable": true
      }
     ]
@@ -116,7 +116,7 @@ export default [
       "requires": [
        "cs-for"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -126,7 +126,7 @@ export default [
       "requires": [
        "cs-double"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -136,7 +136,7 @@ export default [
       "requires": [
        "cs-array"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -146,7 +146,7 @@ export default [
       "requires": [
        "cs-foreach"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      }
     ]
@@ -162,7 +162,7 @@ export default [
       "requires": [
        "cs-strmethods"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -182,7 +182,7 @@ export default [
       "requires": [
        "cs-bounds"
       ],
-      "exerciseCount": 9,
+      "exerciseCount": 11,
       "reviewable": true
      },
      {
@@ -192,7 +192,7 @@ export default [
       "requires": [
        "cs-accum"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      }
     ]
@@ -208,7 +208,7 @@ export default [
       "requires": [
        "cs-index"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -218,7 +218,7 @@ export default [
       "requires": [
        "cs-methods"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -228,7 +228,7 @@ export default [
       "requires": [
        "cs-params"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -356,7 +356,7 @@ export default [
       "requires": [
        "cs-class"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -366,7 +366,7 @@ export default [
       "requires": [
        "cs-ctor"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      },
      {
@@ -402,7 +402,7 @@ export default [
       "requires": [
        "cs-bank"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -448,7 +448,7 @@ export default [
       "requires": [
        "cs-interface"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -504,7 +504,7 @@ export default [
       "requires": [
        "cs-switch"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -964,7 +964,7 @@ export default [
       "requires": [
        "py-var"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -974,7 +974,7 @@ export default [
       "requires": [
        "py-math"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      }
     ]
@@ -990,7 +990,7 @@ export default [
       "requires": [
        "py-text"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      },
      {
@@ -1000,7 +1000,7 @@ export default [
       "requires": [
        "py-bool"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1010,7 +1010,7 @@ export default [
       "requires": [
        "py-if"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1020,7 +1020,7 @@ export default [
       "requires": [
        "py-while"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 10,
       "reviewable": true
      }
     ]
@@ -1036,7 +1036,7 @@ export default [
       "requires": [
        "py-for"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1046,7 +1046,7 @@ export default [
       "requires": [
        "py-list"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -1056,7 +1056,7 @@ export default [
       "requires": [
        "py-listloop"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      },
      {
@@ -1066,7 +1066,7 @@ export default [
       "requires": [
        "py-strmeth"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      }
     ]
@@ -1082,7 +1082,7 @@ export default [
       "requires": [
        "py-convert"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -1092,7 +1092,7 @@ export default [
       "requires": [
        "py-logic"
       ],
-      "exerciseCount": 9,
+      "exerciseCount": 11,
       "reviewable": true
      },
      {
@@ -1102,7 +1102,7 @@ export default [
       "requires": [
        "py-accum"
       ],
-      "exerciseCount": 8,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1112,7 +1112,7 @@ export default [
       "requires": [
        "py-index"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      }
     ]
@@ -1128,7 +1128,7 @@ export default [
       "requires": [
        "py-filter"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1138,7 +1138,7 @@ export default [
       "requires": [
        "py-def"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 10,
       "reviewable": true
      },
      {
@@ -1148,7 +1148,7 @@ export default [
       "requires": [
        "py-params"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -1158,7 +1158,7 @@ export default [
       "requires": [
        "py-return"
       ],
-      "exerciseCount": 6,
+      "exerciseCount": 7,
       "reviewable": true
      }
     ]
@@ -1358,7 +1358,7 @@ export default [
       "requires": [
        "py-nested"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -1368,7 +1368,7 @@ export default [
       "requires": [
        "py-count"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {
@@ -1378,7 +1378,7 @@ export default [
       "requires": [
        "py-bsearch"
       ],
-      "exerciseCount": 7,
+      "exerciseCount": 8,
       "reviewable": true
      },
      {

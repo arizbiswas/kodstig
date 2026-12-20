@@ -32,12 +32,16 @@ import * as pixel from './ui/views/pixel.js';
 import * as promise from './ui/views/promise.js';
 import * as styleGuide from './ui/views/style.js';
 import * as onboarding from './ui/views/onboarding.js';
+import * as practice from './ui/views/practice.js';
+import * as cheatsheet from './ui/views/cheatsheet.js';
+import { practiceTracks } from './state/practice.js';
 
 const local = safeStorage('localStorage');
 const session = safeStorage('sessionStorage');
 
 const NAV = [
   { path: '/lar', label: 'Lär dig', icon: 'book', view: learn },
+  { path: '/ova', label: 'Öva', icon: 'target', view: practice },
   { path: '/labb', label: 'Kodlabbet', icon: 'code', view: lab },
   { path: '/ordlista', label: 'Ordlista', icon: 'glossary', view: glossary },
   { path: '/utveckling', label: 'Min utveckling', icon: 'rocket', view: progress },
@@ -237,9 +241,13 @@ export class App {
   contentNeeds(path, params) {
     let m;
     if ((m = path.match(/^\/lektion\/([\w-]+)$/))) return [LESSON_BY_ID.get(m[1])?.trackId];
-    if ((m = path.match(/^\/testa\/([\w-]+)$/))) return [TRACKS.find((t) => t.chapters.some((c) => c.id === m[1]))?.id];
+    if ((m = path.match(/^\/(?:testa|fusklapp)\/([\w-]+)$/))) return [TRACKS.find((t) => t.chapters.some((c) => c.id === m[1]))?.id];
     if ((m = path.match(/^\/nivatest\/([\w-]+)$/))) return [m[1]];
     if (path === '/repetition') return sessionTracks(this.store.state);
+    if (path === '/ova') {
+      const ch = params.kapitel && TRACKS.find((x) => x.chapters.some((c) => c.id === params.kapitel));
+      return ch ? [ch.id] : params.lage ? practiceTracks(this.store.state) : [];
+    }
     if (path === '/lar' || path === '/' || path === '') {
       const t = params.kapitel && TRACKS.find((x) => x.chapters.some((c) => c.id === params.kapitel));
       return [(t || trackById(pref(this.store.state, 'track'))).id];
@@ -288,7 +296,7 @@ export class App {
     let view;
     const m = path.match(/^\/lektion\/([\w-]+)$/);
     let m2;
-    if (m) view = lesson.render(this.ctx(), m[1]);
+    if (m) view = lesson.render(this.ctx(), m[1], params);
     else if (path === '/installningar') view = settings.render(this.ctx());
     else if (path === '/repetition') view = review.render(this.ctx());
     else if (path === '/fastnat') view = help.render(this.ctx());
@@ -297,6 +305,7 @@ export class App {
     else if (path === '/pixelvarld') view = pixel.render(this.ctx(), params);
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);
+    else if ((m2 = path.match(/^\/fusklapp\/([\w-]+)$/))) view = cheatsheet.render(this.ctx(), m2[1]);
     else if ((m2 = path.match(/^\/nivatest\/([\w-]+)$/))) view = quiz.placement(this.ctx(), m2[1]);
     else {
       const item = NAV.find((n) => n.path === path) || NAV[0];

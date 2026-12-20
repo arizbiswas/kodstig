@@ -7,7 +7,7 @@ export const TEST_OUT = { questions: 5, need: 4 };
 export const PLACEMENT_PER_CHAPTER = 2;
 
 // Snabba frågor passar i ett test. Att skriva egen kod tar för lång tid här.
-const quick = (ex) => ex.type === 'choice' || ex.type === 'fill' || ex.type === 'order';
+const quick = (ex) => ex.type === 'choice' || ex.type === 'fill' || ex.type === 'order' || ex.type === 'findline' || ex.type === 'trace';
 
 /** Alla snabba frågor i ett kapitel, som { lesson, i, ex }. Miniprojekt räknas inte. */
 export function quizPool(chapter) {
