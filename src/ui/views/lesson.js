@@ -79,7 +79,7 @@ export function render(ctx, lessonId, params = {}) {
       <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}">${Array.from({ length: total + 1 }, () => '<span class="seg"></span>').join('')}</div>
       <span class="row gap lesson-tools">
         <button class="icon-toggle" type="button" data-sound-toggle></button>
-        <button class="btn ghost small" type="button" data-help aria-expanded="false">Jag vill ha hjälp</button>
+        <button class="btn ghost small" type="button" data-help aria-expanded="false"><span class="help-long">Jag vill ha hjälp</span><span class="help-short" aria-hidden="true">Hjälp</span></button>
         <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
       </span>
     </div>

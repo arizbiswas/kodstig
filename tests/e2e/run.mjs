@@ -1464,6 +1464,12 @@ async function main() {
         await page.locator('[data-run-all]').click();
         await page.locator('.mission-done:not([hidden])').waitFor();
         assert(/utan startkod/.test(await page.locator('.proofs').textContent()), 'självständigt belägg');
+        // Hjälpknappen i lektioner syns och fungerar på både mobil och dator.
+        await page.goto(`${BASE}#/lektion/py-print`);
+        await startPractice(page);
+        await page.locator('.lesson-top [data-help]').click();
+        await page.locator('[data-help-pick="start"]').waitFor();
+        assert(await noHorizontalScroll(page), 'ingen sidledes scroll i lektionen');
         eq(page.errors.length, 0, page.errors.join('\n'));
         await context.close();
       });

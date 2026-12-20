@@ -791,8 +791,12 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
   body.focus-lesson .milo-panel { bottom: calc(8px + env(safe-area-inset-bottom)); }
   body.focus-lesson .toasts { bottom: 96px; }
   .lesson-top { top: 57px; }
-  .lesson-tools .btn { display: none; }
+  .lesson-tools [data-milo-lesson] { display: none; }
+  .lesson-tools [data-help] { padding: .35rem .7rem; }
+  .lesson-tools .help-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lesson-tools .help-short { display: inline; }
 }
+.help-short { display: none; }
 
 /* Svarspanelen: ligger kvar längst ner i övningen medan man scrollar. */
 .answer-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .8rem; background: var(--surface); margin-left: -.4rem; margin-right: -.4rem; padding: .8rem .4rem calc(.8rem + env(safe-area-inset-bottom)); transition: background .25s ease; }

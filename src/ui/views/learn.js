@@ -84,6 +84,7 @@ export function render(ctx, params = {}) {
       <p class="muted greeting"></p>
     </header>
     <div class="world-slot"></div>
+    <div class="resume-slot"></div>
     <div class="track-switch" role="group" aria-label="Välj spår">
       ${TRACKS.map((t) => `<button class="track-btn" type="button" data-track="${t.id}">${trackBadge(t.id)}<span class="tb-text"><span class="tb-name">${esc(t.name)}</span><small></small></span></button>`).join('')}
     </div>
@@ -130,6 +131,8 @@ export function render(ctx, params = {}) {
 
   const renderNext = () => {
     const slot = el.querySelector('.next-slot');
+    const resumeSlot = el.querySelector('.resume-slot');
+    resumeSlot.innerHTML = '';
     const next = availableLessons(store.state, track.id)[0];
     const advice = nextStepAdvice(store.state, track.id);
     let adviceHtml = '';
@@ -171,11 +174,12 @@ export function render(ctx, params = {}) {
       // Samma lektion som nästa steg: meningen hamnar i kortet i stället för ett eget kort.
       slot.querySelector('.next-card h2')?.insertAdjacentHTML('afterend', `<p class="resume-text">${esc(resume.text)}</p>`);
     } else if (resume) {
-      slot.insertAdjacentHTML('afterbegin', `<article class="card resume-card" data-resume>
+      // Eget kort högst upp, före spårvalet: det första man ser när man kommer tillbaka.
+      resumeSlot.innerHTML = `<article class="card resume-card" data-resume>
         <p class="eyebrow">Fortsätt där du var · ${esc(resume.title)}</p>
         <p class="resume-text">${esc(resume.text)}</p>
         <div class="row gap wrap"><a class="btn primary" href="${esc(resume.href)}">Fortsätt</a><button class="btn ghost small" type="button" data-resume-drop>Byt uppgift</button></div>
-      </article>`);
+      </article>`;
     }
     // Välkommen tillbaka efter en lång paus: börja mjukt, utan skuld. Nästa steg
     // går först. Repetitionen är ett val, aldrig ett krav.

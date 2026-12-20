@@ -478,3 +478,4 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .help-choices .btn { min-height: 44px; }
 .help-answer:empty { display: none; }
 .help-answer { display: grid; gap: .4rem; }
+.resume-slot .resume-card { margin-bottom: 1rem; }
