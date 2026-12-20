@@ -146,4 +146,83 @@ export default {
     'Ändra `padding` till `40px`. Vad händer inne i rutan?',
     'Ändra `margin` till `0`. Vad händer mellan rutorna?',
   ],
+
+  // Fas 13: Prova själv i senare kapitel (Python 4–5, C# 4–5, webb 3)
+  'py-logic': [
+    'Ändra `ålder` till 12 och kör. Vilken rad skrivs inte ut längre, och varför?',
+    'Byt `and` mot `or` och sätt `har_biljett = False`. Vad händer nu?',
+    'Ta bort `not` och kör. Vad skrivs ut nu?',
+  ],
+  'py-accum': [
+    'Byt `högst = temp[0]` mot `högst = 0` och kör. Varför blir svaret fel med de här talen?',
+    'Gör om koden så att den hittar det lägsta talet i stället. Vilka två saker måste ändras?',
+  ],
+  'py-index': [
+    'Byt "Linus" mot ett namn som inte finns. Vad skrivs ut?',
+    'Lägg till "Linus" en gång till sist i listan. Hur många rader skrivs ut nu?',
+  ],
+  'py-filter': [
+    'Ändra villkoret till `t >= 12`. Vilka tal kommer med nu?',
+    'Lägg till `print(len(stora))` sist. Vad betyder talet?',
+  ],
+  'py-def': [
+    'Ta bort ett av anropen. Hur många gånger skrivs hälsningen ut nu?',
+    'Ta bort båda anropen och kör. Varför skrivs ingenting ut, fast funktionen finns kvar?',
+  ],
+  'py-params': [
+    'Anropa `hälsa()` utan namn. Läs felmeddelandet: vad saknas?',
+    'Anropa `rad(10)`. Varför blir raden längre än med bara `rad()`?',
+  ],
+  'py-return': [
+    'Byt `return x * 2` mot `print(x * 2)` och kör. Varför skrivs `None` ut?',
+    'Skriv `print(dubbla(dubbla(3)))`. Gissa först, kör sedan.',
+  ],
+  'py-dict': [
+    'Skriv `print(pris["läsk"])` och kör. Jämför med `pris.get("läsk", 0)`.',
+    'Ändra priset på kaffe till 35 innan loopen. Syns ändringen i utskriften?',
+  ],
+  'cs-andor': [
+    'Ändra `ålder` till 12 och kör. Vilken rad skrivs inte ut längre?',
+    'Byt `&&` mot `||` och sätt `harBiljett = false`. Vad händer nu?',
+  ],
+  'cs-bounds': [
+    'Ändra `poäng` till 49, sedan 51. Var går gränsen?',
+    'Byt `>=` mot `>` och kör med 50. Varför blir det annorlunda?',
+  ],
+  'cs-accum': [
+    'Byt `int högst = temp[0];` mot `int högst = 0;` och kör. Varför blir svaret fel?',
+    'Gör om koden så att den hittar det lägsta talet. Vilka två saker måste ändras?',
+  ],
+  'cs-index': [
+    'Ändra loopen till `i <= namn.Length` och kör. Läs felmeddelandet.',
+    'Lägg till ett namn i arrayen. Behöver loopen ändras?',
+  ],
+  'cs-methods': [
+    'Ta bort ett av anropen. Hur många gånger skrivs hälsningen ut nu?',
+    'Ändra texten i metoden. Ändras båda utskrifterna?',
+  ],
+  'cs-params': [
+    'Anropa `Hälsa();` utan namn. Läs felmeddelandet: vad saknas?',
+    'Ändra `RitaRad(5)` till `RitaRad(12)`. Gissa först hur raden ser ut.',
+  ],
+  'cs-return': [
+    'Skriv `Console.WriteLine(Dubbla(Dubbla(3)));`. Gissa först, kör sedan.',
+    'Ändra metoden så att den tredubblar i stället. Vad ändras i utskriften?',
+  ],
+  'cs-list': [
+    'Lägg till `tal.Add(3);` och kör. Ändras `Count`? Kommer 3 med bland de stora?',
+    'Anropa `Över(tal, 0)`. Vilka tal kommer med nu?',
+  ],
+  'web-fonts': [
+    'Byt `Georgia, serif` mot `Arial, sans-serif`. Hur ändras känslan?',
+    'Ändra `line-height` till 1 och sedan till 2. Vilket är lättast att läsa?',
+  ],
+  'web-borders': [
+    'Ändra `border-radius` på `.ram` till 0 och sedan till 30px.',
+    'Ta bort `border-radius: 50%` från `.rund`. Vad blir det för form?',
+  ],
+  'web-box': [
+    'Ta bort `box-sizing: border-box` från `.b`. Blir rutorna lika breda nu?',
+    'Öka `padding` till 40px på båda. Vilken ruta växer?',
+  ],
 };

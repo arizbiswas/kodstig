@@ -79,6 +79,13 @@ export async function grade(ex, answer, { lang, runner, webChecker, pixelRunner,
     }
     case 'order':
       return gradeOrder(ex, Array.isArray(answer) ? answer : []);
+    case 'findline': {
+      if (answer === ex.line) return { ok: true, title: `Rätt! Felet finns på rad ${ex.line}.`, detail: ex.explain };
+      const why = ex.why && ex.why[answer];
+      return { ok: false, title: `Rad ${answer} gör det den ska.`, detail: why || ex.hint || 'Läs uppgiften igen och följ koden rad för rad. Var gör programmet något annat än det borde?' };
+    }
+    case 'trace':
+      return gradeTrace(ex, Array.isArray(answer) ? answer : []);
     case 'code':
     case 'debug':
       return gradeCode(ex, String(answer ?? ''), lang, runner);
@@ -91,6 +98,43 @@ export async function grade(ex, answer, { lang, runner, webChecker, pixelRunner,
     default:
       return { ok: false, title: 'Okänd övningstyp.' };
   }
+}
+
+// Spåra: varje ruta jämförs utan hänsyn till mellanslag, och citattecken runt text är valfria.
+const cell = (v) => squash(String(v ?? '')).replace(/^(["'])(.*)\1$/, '$2');
+export function traceRows(ex) { return ex.rows.map((r) => r.map(String)); }
+function gradeTrace(ex, answer) {
+  const rows = traceRows(ex);
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < rows[r].length; c++) {
+      const given = answer[r] && answer[r][c];
+      if (!String(given ?? '').trim()) return { ok: false, title: 'En ruta är tom.', detail: `Fyll i ${ex.vars[c]} för varv ${r + 1}.` };
+      if (cell(given) !== cell(rows[r][c])) {
+        return { ok: false, title: `Varv ${r + 1} stämmer inte än.`, detail: ex.hint || `Titta på ${ex.vars[c]} i varv ${r + 1}. Vilket värde hade den innan varvet började, och vad händer med den på varje rad?`, row: r, col: c };
+      }
+    }
+  }
+  return { ok: true, title: 'Rätt! Du följde koden som en dator.', detail: ex.explain };
+}
+
+/** Koden att visa i en spåra-övning, utan markeringen för var värdena läses av. */
+export const traceDisplay = (code) => code.split('\n').map((l) => l.replace(/\s*(#|\/\/)>\s*$/, '')).join('\n');
+
+/**
+ * Koden med en utskrift av variablerna efter den markerade raden (för att kontrollera facit).
+ * Markeringen är #> i Python och //> i C# i slutet av raden.
+ */
+export function traceProbe(ex, lang) {
+  return ex.code.split('\n').map((l) => {
+    const m = l.match(/^(\s*)(.*?)\s*(#|\/\/)>\s*$/);
+    if (!m) return l;
+    const ind = m[1];
+    const print = lang === 'csharp'
+      ? `${ind}Console.WriteLine(${ex.vars.map((v) => `(${v}).ToString()`).join(' + "|" + ')});`
+      : `${ind}print(${ex.vars.map((v) => `str(${v})`).join(' + "|" + ')})`;
+    // Raden kan vara en blockstart; då hamnar utskriften sist i blocket (markeras på sista raden).
+    return `${ind}${m[2]}\n${print}`;
+  }).join('\n');
 }
 
 // Pixelvärlden. Rätt betyder att målen är klara i alla startvärldar, eller att

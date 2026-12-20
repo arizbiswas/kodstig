@@ -45,6 +45,9 @@ async function solveExercise(page, ex) {
     for (const line of ex.lines) {
       await card.evaluate((c, l) => [...c.querySelectorAll('.order-pick')].find((b) => b.textContent === (l || '\u00a0')).click(), line);
     }
+  } else if (ex.type === 'findline') await card.locator(`.line-opt input[value="${ex.line}"]`).check({ force: true });
+  else if (ex.type === 'trace') {
+    for (const [r, row] of ex.rows.entries()) for (const [c, v] of row.entries()) await card.locator(`.trace-cell[data-r="${r}"][data-c="${c}"]`).fill(String(v));
   } else await card.locator('textarea').fill(ex.solution);
   await card.locator('[data-check]').click();
   await card.locator('.feedback.good').waitFor({ timeout: 8000 });
@@ -206,6 +209,85 @@ async function main() {
       await page.locator('[data-remind-box]:has-text("Klart!")').waitFor();
       assert(await page.locator('.celebrate-hook:has-text("länkar")').isVisible(), 'nyfikenhetskrok för nästa lektion');
       await page.close();
+    });
+
+    await check('Öva: Hitta raden, Spåra, Mina fel, Kapitelkoll, Mästarutmaning, fusklapp och hoppa hit', async () => {
+      const { context, page } = await newGuest(browser);
+      // Hitta raden och Spåra i py-while.
+      const lw = LESSON_BY_ID.get('py-while');
+      await page.goto(`${BASE}#/lektion/py-while?hoppa=1`);
+      await startPractice(page);
+      let sawTrace = false, sawFind = false;
+      for (let n = 0; n < lw.sequence.length; n++) {
+        if (await page.locator('dialog.celebrate').isVisible()) break;
+        const i = Number(await page.locator('.exercise-card').getAttribute('data-i'));
+        const ex = lw.exercises[i];
+        if (ex.type === 'trace' && !sawTrace) {
+          sawTrace = true;
+          await page.locator('.trace-cell[data-r="0"][data-c="0"]').fill('2');
+          await page.locator('.exercise-card [data-check]').click();
+          await page.locator('.exercise-card .feedback.bad:has-text("tom")').waitFor();
+          for (const [r, row] of ex.rows.entries()) await page.locator(`.trace-cell[data-r="${r}"][data-c="0"]`).fill(r === 4 ? '30' : row[0]);
+          await page.locator('.exercise-card [data-check]').click();
+          await page.locator('.exercise-card .feedback.bad:has-text("Varv 5")').waitFor();
+          assert(await page.locator('.trace-cell.is-wrong[data-r="4"]').count(), 'fel ruta markeras');
+        }
+        if (ex.type === 'findline' && !sawFind) {
+          sawFind = true;
+          await page.locator('.line-opt input[value="1"]').check({ force: true });
+          await page.locator('.exercise-card [data-check]').click();
+          await page.locator('.exercise-card .feedback.bad:has-text("Rad 1")').waitFor();
+        }
+        if (!(await page.locator('.exercise-card .feedback.good').isVisible())) await solveExercise(page, ex);
+        if (ex.type === 'findline' || ex.type === 'trace') assert(await page.locator('.exercise-card details.why-ok').isVisible(), 'Varför? efter rätt svar');
+        await page.locator('[data-next]').click();
+      }
+      assert(sawTrace && sawFind, 'lektionen har Spåra och Hitta raden');
+      await page.locator('dialog.celebrate').waitFor();
+      await page.keyboard.press('Escape');
+      // Mina fel: de två missarna finns där, och rätt svar tar bort dem.
+      await page.goto(`${BASE}#/ova`);
+      await page.locator('h1:has-text("Öva")').waitFor();
+      await page.locator('.practice-card:has-text("2 övningar som gick fel")').waitFor();
+      await page.locator('a[href="#/ova?lage=fel"]').click();
+      for (let n = 0; n < 2; n++) {
+        const card = page.locator('.exercise-card');
+        await card.waitFor();
+        const id = await card.getAttribute('data-lesson');
+        const i = Number(await card.getAttribute('data-i'));
+        await solveExercise(page, LESSON_BY_ID.get(id).exercises[i]);
+        await page.locator('[data-next]').click();
+      }
+      await page.locator('.practice-done:has-text("Listan med fel är tom")').waitFor();
+      // Kapitelkoll i py2, och fusklappen.
+      await page.goto(`${BASE}#/ova?lage=koll&kapitel=py2`);
+      await page.locator('.exercise-card .eyebrow:has-text("av 8")').waitFor();
+      await page.goto(`${BASE}#/fusklapp/py1`);
+      await page.locator('h1:has-text("Fusklapp")').waitFor();
+      eq(await page.locator('.cs-item').count(), 4);
+      // Hoppa hit: en låst lektion går att öppna ändå.
+      await page.goto(`${BASE}#/lektion/py-list`);
+      await page.locator('[data-jump]').click();
+      await page.locator('.lesson-top').waitFor();
+      // Mästarutmaning: alla rätt ger krona.
+      const PY1 = ['py-print', 'py-var', 'py-math', 'py-text'];
+      await page.evaluate((ids) => { const k = 'kodstig.guest.v1'; const d = JSON.parse(localStorage.getItem(k)); for (const id of ids) d.doc.completed[id] = { at: new Date().toISOString() }; d.rev = (d.rev || 0) + 1; localStorage.setItem(k, JSON.stringify(d)); }, PY1);
+      await page.goto(`${BASE}#/ova`);
+      await page.reload();
+      await page.goto(`${BASE}#/ova?lage=mastare&kapitel=py1`);
+      for (let n = 0; n < 5; n++) {
+        const card = page.locator('.exercise-card');
+        await card.waitFor();
+        const id = await card.getAttribute('data-lesson');
+        const i = Number(await card.getAttribute('data-i'));
+        await solveExercise(page, LESSON_BY_ID.get(id).exercises[i]);
+        await page.locator('[data-next]').click();
+      }
+      await page.locator('.practice-done:has-text("mästat")').waitFor();
+      await page.goto(`${BASE}#/ova`);
+      await page.locator('.mastered').first().waitFor();
+      assert(!page.errors.length, page.errors.join('\n'));
+      await context.close();
     });
 
     await check('Snabb start: lektionerna laddas per spår, resten i bakgrunden', async () => {
@@ -418,7 +500,7 @@ async function main() {
         await page.locator('[data-check]').click();
         await page.locator('.answer-bar.is-bad').waitFor();
         await scan('lektion, fel svar');
-        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
         await page.goto(`${BASE}#/start`);
         await page.locator('[data-aim]').first().waitFor();
         await scan('kom igång');

@@ -323,3 +323,55 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 :root[data-dark]:not([data-theme="minecraft"]) .milestone-banner { background: #3a2c05; color: #ffe2a0; }
 :root[data-dark]:not([data-theme="minecraft"]) .back-card h2,
 :root[data-dark]:not([data-theme="minecraft"]) .back-card p { color: #ffe2a0; }
+
+/* ---------- Fas 13: Hitta raden och Spåra ---------- */
+.line-pick { border: 0; padding: 0; margin: 0; }
+.line-list { list-style: none; margin: 0; padding: .4rem; counter-reset: none; }
+.line-list li { margin: 0; }
+.line-opt { display: flex; align-items: center; gap: .6rem; padding: .25rem .5rem; border-radius: 8px; cursor: pointer; border: 2px solid transparent; position: relative; }
+.line-opt input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+.line-opt code { background: none; padding: 0; white-space: pre; font-size: .92rem; }
+.line-opt .ln, .line-blank .ln { display: inline-block; min-width: 1.6rem; text-align: right; color: var(--muted); font: .8rem/1 var(--mono); user-select: none; }
+.line-blank { padding: .25rem .5rem; min-height: 1.6rem; }
+.line-opt:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.line-opt:has(input:checked) { border-color: #b9a6ff; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.line-pick legend { font-size: .85rem; color: var(--muted); margin-bottom: .3rem; padding: 0; }
+.line-opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 1px; }
+.exercise.solved .line-opt:has(input:checked) { border-color: #7ee2a8; }
+.trace-table { border-collapse: collapse; margin: .6rem 0; }
+.trace-table th, .trace-table td { padding: .3rem .5rem; border-bottom: 1px solid var(--line); text-align: left; }
+.trace-table thead th { font-weight: 800; }
+.trace-table tbody th { color: var(--muted); font-weight: 700; }
+.trace-cell.is-wrong { border-color: var(--warn, #b45309); box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn, #b45309) 35%, transparent); }
+
+/* ---------- Fas 13: Öva ---------- */
+.practice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-4); margin-bottom: var(--s-4); }
+.practice-card { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
+.practice-card h2 { margin: 0; }
+.practice-card p { margin: 0 0 var(--s-2); flex: 1; }
+.pc-icon { font-size: 1.8rem; line-height: 1; }
+.pc-track { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-4) 0 var(--s-2); }
+.pc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+.pc-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.pc-name { font-weight: 700; }
+.mastered { color: var(--gold-ink); background: var(--gold-soft); border-radius: var(--radius-pill); padding: 0 .45rem; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+.practice-done .pd-top { display: flex; gap: var(--s-4); align-items: center; margin-bottom: var(--s-3); }
+.pd-milo svg { width: 80px; height: 80px; display: block; }
+.practice-done h2 { margin-top: 0; }
+.nav-row.between, .row.between { justify-content: space-between; }
+:root[data-dark]:not([data-theme="minecraft"]) .mastered { background: #3a2c05; color: #ffe2a0; }
+.read-more { margin: 0 0 var(--s-3); }
+.read-more > summary { cursor: pointer; font-weight: 800; color: var(--accent); font-family: var(--heading-font); }
+.chapter-links { margin-top: var(--s-3); }
+.li-jump { color: var(--muted); }
+@media print {
+  .sidebar, .topbar, .bottom-nav, .deskbar, .no-print, .milo-launch, .hud { display: none !important; }
+  .cheatsheet .cs-item { break-inside: avoid; box-shadow: none; }
+}
+.cs-list { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+.cs-item h2 { margin: 0 0 var(--s-2); font-size: var(--fs-3); }
+.cs-learned { margin: 0 0 var(--s-2); padding-left: 1.2rem; }
+.why-ok { margin-top: var(--s-2); }
+.why-ok > summary { cursor: pointer; }
+.why-ok[open] > summary { margin-bottom: var(--s-1); }
+.scenario { margin: .2rem 0 .4rem; color: var(--muted); font-style: italic; }

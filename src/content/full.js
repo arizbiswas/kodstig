@@ -12,6 +12,8 @@ import csharpOrder from './csharp-order.js';
 import pythonOrder from './python-order.js';
 import webOrder from './web-order.js';
 import TRY_IT from './try-it.js';
+import pythonPractice from './python-practice.js';
+import csharpPractice from './csharp-practice.js';
 import { TIER_NAMES, stairOrder, lessonBody, decorate } from './assemble.js';
 
 export { TIER_NAMES, stairOrder };
@@ -20,11 +22,13 @@ export { TIER_NAMES, stairOrder };
 const EXTRA = { ...csharpExtra, ...pythonExtra, ...webExtra };
 // Förutsägelsefrågor och ordningspussel (fas 3), också sist i lektionerna.
 const ORDER = { ...csharpOrder, ...pythonOrder, ...webOrder };
+// Hitta raden, Spåra och fler felsökningar (fas 13), allra sist.
+const PRACTICE = { ...csharpPractice, ...pythonPractice };
 
 // Kopior, så att källfilerna aldrig ändras (spårens innehållsfiler läser samma objekt).
 export const TRACKS = [csharp, python, web, git].map((t) => ({
   ...t,
-  chapters: t.chapters.map((ch) => ({ ...ch, lessons: ch.lessons.map((l) => ({ ...l, ...lessonBody(l, EXTRA, ORDER, TRY_IT) })) })),
+  chapters: t.chapters.map((ch) => ({ ...ch, lessons: ch.lessons.map((l) => ({ ...l, ...lessonBody(l, EXTRA, ORDER, TRY_IT, PRACTICE) })) })),
 }));
 export const TRACK_IDS = TRACKS.map((t) => t.id);
 

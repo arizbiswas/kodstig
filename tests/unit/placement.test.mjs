@@ -38,7 +38,7 @@ test('testfrågor: bara snabba frågor, från olika lektioner, inga miniprojekt'
     for (const ch of track.chapters) {
       const pool = quizPool(ch);
       if (ch.lessons.every((l) => l.tier === 5)) { assert.equal(pool.length, 0); continue; }
-      assert.ok(pool.every((q) => ['choice', 'fill', 'order'].includes(q.ex.type) && q.lesson.tier !== 5));
+      assert.ok(pool.every((q) => ['choice', 'fill', 'order', 'findline', 'trace'].includes(q.ex.type) && q.lesson.tier !== 5));
       // Kapitel med mest miniprojekt har för få snabba frågor; där visas ingen "Testa ut".
       if (pool.length < TEST_OUT.questions) { assert.ok(ch.lessons.some((l) => l.tier === 5), `${ch.id}: för få testfrågor`); continue; }
       const qs = pickQuestions(ch, TEST_OUT.questions, rand);

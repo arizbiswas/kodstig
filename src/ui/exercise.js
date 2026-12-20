@@ -2,7 +2,7 @@
 // Obegränsade försök. Vid fel visas en ledtrådstrappa: först var felet är, sedan
 // begreppet, vad som kan ändras, ett liknande exempel och sist ett lösningsförslag.
 import { h, esc, on, codeEditor, announce, reveal } from './dom.js';
-import { grade, show, orderLines, shuffled, worldTarget } from '../engine/grade.js';
+import { grade, show, orderLines, shuffled, worldTarget, traceDisplay, traceRows } from '../engine/grade.js';
 import { runCode, runPixelCode, runGameSim, checkWeb, previewFor, traceCode } from '../engine/runner.js';
 import { mountTracer } from './tracer.js';
 import { quickFix } from '../engine/quickfix.js';
@@ -11,7 +11,7 @@ import { createStage } from './pixel-stage.js';
 import { getHints } from '../engine/hints.js';
 import { playCorrect, playWrong, buzz } from './media.js';
 
-const TYPE_LABEL = { choice: 'Flerval', fill: 'Fyll i', code: 'Skriv kod', debug: 'Hitta felet', web: 'Bygg', order: 'Ordna raderna', world: 'Styr hjälten', game: 'Bygg spelet' };
+const TYPE_LABEL = { choice: 'Flerval', fill: 'Fyll i', code: 'Skriv kod', debug: 'Hitta felet', web: 'Bygg', order: 'Ordna raderna', findline: 'Hitta raden', trace: 'Spåra', world: 'Styr hjälten', game: 'Bygg spelet' };
 const pixelRunner = (lang, code, level) => runPixelCode(lang, code, { level });
 // Övningar i Pixelvärlden har en bana (level) eller ritar (draw / pixel).
 const isPixel = (ex) => ex.type === 'world' || !!ex.level || (!!ex.pixel && ex.type !== 'game' && !ex.game);
@@ -19,6 +19,7 @@ const kindLabel = (ex) => {
   if (ex.type === 'world') return ex.draw ? 'Rita som målbilden' : ex.debug ? 'Rätta buggen' : 'Styr hjälten';
   if (ex.type === 'game') return ex.debug ? 'Rätta buggen' : 'Bygg spelet';
   if (ex.type === 'choice' && isPixel(ex)) return 'Förutsäg';
+  if (ex.type === 'choice' && ex.review) return 'Granska koden';
   return TYPE_LABEL[ex.type];
 };
 
@@ -147,6 +148,30 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       else if (d.up !== undefined) { const k = Number(d.up); [picked[k - 1], picked[k]] = [picked[k], picked[k - 1]]; change(`[data-up="${k - 1}"]`); }
       else if (d.down !== undefined) { const k = Number(d.down); [picked[k + 1], picked[k]] = [picked[k], picked[k + 1]]; change(`[data-down="${k + 1}"]`); }
     });
+  } else if (ex.type === 'findline') {
+    // Hitta raden: varje kodrad är ett val. Tomma rader går inte att välja.
+    const name = `${idPrefix}-line`;
+    const lines = ex.code.split('\n');
+    input.innerHTML = `<fieldset class="line-pick"><legend>Tryck på raden med felet.</legend>
+      <ol class="code-block line-list">${lines.map((l, k) => (l.trim()
+        ? `<li><label class="line-opt"><input type="radio" name="${name}" value="${k + 1}" ${saved === k + 1 ? 'checked' : ''}><span class="ln" aria-hidden="true">${k + 1}</span><code>${esc(l)}</code><span class="sr-only">, rad ${k + 1}</span></label></li>`
+        : `<li class="line-blank" aria-hidden="true"><span class="ln">${k + 1}</span></li>`)).join('')}</ol>
+    </fieldset>`;
+    getAnswer = () => { const c = input.querySelector('input:checked'); return c ? Number(c.value) : null; };
+    input.addEventListener('change', () => onChange && onChange(getAnswer()));
+  } else if (ex.type === 'trace') {
+    // Spåra: fyll i variablernas värden efter varje varv.
+    const rows = traceRows(ex);
+    input.innerHTML = `<pre class="code-block"><code>${esc(traceDisplay(ex.code))}</code></pre>
+      <div class="table-wrap"><table class="trace-table">
+        <caption class="sr-only">Värden efter varje varv</caption>
+        <thead><tr><th scope="col">Varv</th>${ex.vars.map((v) => `<th scope="col"><code>${esc(v)}</code></th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r, ri) => `<tr><th scope="row">${ri + 1}</th>${r.map((_, ci) => `<td><input class="blank trace-cell" data-r="${ri}" data-c="${ci}" aria-label="${esc(ex.vars[ci])} efter varv ${ri + 1}" autocomplete="off" autocapitalize="off" spellcheck="false" size="${Math.max(3, Math.max(...rows.map((x) => x[ci].length)) + 1)}" value="${esc(Array.isArray(saved) && saved[ri] ? saved[ri][ci] ?? '' : '')}"></td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
+    const cells = [...input.querySelectorAll('.trace-cell')];
+    getAnswer = () => rows.map((r, ri) => r.map((_, ci) => cells.find((c) => +c.dataset.r === ri && +c.dataset.c === ci).value));
+    input.addEventListener('input', () => onChange && onChange(getAnswer()));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !el.classList.contains('solved')) { e.preventDefault(); check(); } });
   } else if (ex.type === 'web') {
     editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang: 'web', label: 'Din HTML och CSS', rows: 12, onInput: (v) => { onChange && onChange(v); schedulePreview(); } });
     input.classList.add('web-split');
@@ -174,7 +199,10 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       html += `<ul class="tests">${res.tests.map((t) => `<li class="${t.ok ? 'pass' : 'fail'}"><span class="t-icon" aria-hidden="true">${t.ok ? '✓' : '✗'}</span><span class="sr-only">${t.ok ? 'Klar:' : 'Inte klar:'}</span> ${esc(t.label)}${!t.ok && t.expected !== undefined ? `<div class="t-detail"><span>Förväntat: <code>${esc(t.expected)}</code></span><span>Ditt resultat: <code>${esc(t.got === '' ? '(tomt)' : t.got)}</code></span>${t.edge ? `<span class="edge">Gränsfall: ${esc(t.edge)}</span>` : ''}</div>` : ''}</li>`).join('')}</ul>`;
     }
     const detail = res.ok ? res.detail : firstHint(res);
-    if (detail) html += `<p class="fb-detail">${res.ok ? '<strong>Därför fungerar det:</strong> ' : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
+    // Snabba frågor: "Varför?" efter rätt svar. Eleven tänker först och öppnar sedan förklaringen.
+    const askWhy = res.ok && detail && ['choice', 'fill', 'order', 'findline', 'trace'].includes(ex.type);
+    if (askWhy) html += `<details class="why-ok"><summary><strong>Varför stämmer det?</strong> Säg det med egna ord först, öppna sedan.</summary><p class="fb-detail">${prompt(detail)}</p></details>`;
+    else if (detail) html += `<p class="fb-detail">${res.ok ? '<strong>Därför fungerar det:</strong> ' : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
     // Rätt med egen kod: visa vårt förslag också, för det finns ofta flera bra sätt.
     if (res.ok && (isCode || ex.type === 'web') && ex.solution && editor && norm(editor.value) !== norm(ex.solution)) {
       html += `<details class="compare"><summary>Jämför med vårt förslag</summary>
@@ -209,6 +237,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   async function check() {
     const answer = getAnswer();
     if (ex.type === 'choice' && answer === null) { fb.className = 'feedback info'; fb.textContent = 'Välj ett svar först.'; return; }
+    if (ex.type === 'findline' && answer === null) { fb.className = 'feedback info'; fb.textContent = 'Välj en rad först.'; return; }
     const btn = el.querySelector('[data-check]');
     btn.disabled = true;
     let res;
@@ -225,6 +254,9 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     if (stage && !isWorld && (ex.type === 'choice' || res.ok)) { const see = el.querySelector('[data-px-see]'); if (see) see.hidden = false; }
     if (canSeeRun) el.querySelector('[data-see-run]').hidden = false;
     setFeedback(res);
+    if (ex.type === 'trace') {
+      input.querySelectorAll('.trace-cell').forEach((c) => c.classList.toggle('is-wrong', !res.ok && +c.dataset.r === res.row && +c.dataset.c === res.col));
+    }
     reveal(fb, el.querySelector('.ex-actions'));
     announce(res.ok ? 'Rätt svar.' : 'Inte rätt än. Läs ledtråden och försök igen.');
     if (!res.run && editor && !isWorld && !isGame) markErrorLine(res.error || null);
@@ -246,7 +278,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
 
   // Första ledtråden visas direkt i återkopplingen.
   function firstHint(res) {
-    if (ex.type === 'choice') return res.detail;
+    if (ex.type === 'choice' || ex.type === 'findline' || ex.type === 'trace') return res.detail;
     if (res.error && (ex.type === 'code' || ex.type === 'debug' || isWorld || isGame)) return getHints(lang, getAnswer(), res.run || { error: res.error }).steps[0];
     if (ex.type === 'web') {
       const wh = getHints('web', getAnswer());
@@ -259,6 +291,15 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   function ladderSteps(res, answer) {
     if (ex.type === 'choice') return [];
     const steps = [];
+    if (ex.type === 'findline') {
+      return [{ title: 'Följ koden', text: 'Läs uppgiften och säg högt vad varje rad gör. Den rad där det du säger inte stämmer med uppgiften är felet.' },
+        { title: 'Lösningsförslag', text: `Felet finns på rad ${ex.line}.`, code: ex.code.split('\n')[ex.line - 1].trim(), solution: true }];
+    }
+    if (ex.type === 'trace') {
+      return [{ title: 'Ett varv i taget', text: 'Skriv upp variablerna på ett papper. Gå igenom loopens rader en gång och skriv de nya värdena. Det är ett varv.' },
+        { title: 'Första varvet', text: 'Så här ser det ut efter första varvet. Fortsätt själv därifrån.', code: ex.vars.map((v, c) => `${v} = ${traceRows(ex)[0][c]}`).join('\n') },
+        { title: 'Lösningsförslag', text: 'Hela tabellen. Jämför med din, rad för rad.', code: traceRows(ex).map((r, i) => `Varv ${i + 1}: ${ex.vars.map((v, c) => `${v} = ${r[c]}`).join(', ')}`).join('\n'), solution: true }];
+    }
     const add = (title, text, code) => { if (text || code) steps.push({ title, text, code }); };
     const exampleStep = () => example && add('Titta på lektionens exempel', 'Exemplet visar samma idé. Jämför det med din kod rad för rad.', example);
     if ((ex.type === 'code' || ex.type === 'debug' || isWorld || isGame) && res.error) {
@@ -426,7 +467,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   return {
     el,
     focus() {
-      const t = el.querySelector('.choice input, .blank, textarea, .order-pick');
+      const t = el.querySelector('.choice input, .line-opt input, .blank, textarea, .order-pick');
       if (t) t.focus({ preventScroll: false });
     },
     code: () => (editor ? editor.value : null),
@@ -438,6 +479,8 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
 
 function solutionText(ex) {
   if (ex.type === 'choice') return ex.options[ex.answer];
+  if (ex.type === 'findline') return `Rad ${ex.line}: ${ex.code.split('\n')[ex.line - 1].trim()}`;
+  if (ex.type === 'trace') return traceRows(ex).map((r, i) => `Varv ${i + 1}: ${ex.vars.map((v, c) => `${v} = ${r[c]}`).join(', ')}`).join('\n');
   if (ex.type === 'fill') return ex.answers.map((a) => a[0]).join('  ·  ');
   if (ex.type === 'order') return ex.lines.join('\n');
   return ex.solution || '';
@@ -450,6 +493,8 @@ function summarize(res, answer, ex) {
   if (ex.type === 'choice' && answer !== null && answer !== undefined) out.push(`Eleven valde: ${ex.options[answer]}`);
   if (ex.type === 'fill' && Array.isArray(answer)) out.push(`Elevens luckor: ${answer.join(' · ')}`);
   if (ex.type === 'order' && Array.isArray(answer)) out.push(`Elevens ordning:\n${answer.join('\n')}`);
+  if (ex.type === 'findline' && answer) out.push(`Eleven valde rad ${answer}`);
+  if (ex.type === 'trace' && Array.isArray(answer)) out.push(`Elevens tabell:\n${answer.map((r, i) => `Varv ${i + 1}: ${r.join(', ')}`).join('\n')}`);
   if (res.error) out.push(`Fel: ${res.error.kind}${res.error.line ? ` på rad ${res.error.line}` : ''}: ${res.error.message}`);
   for (const t of (res.tests || []).filter((x) => !x.ok).slice(0, 3)) out.push(`Inte klar: ${t.label}${t.expected !== undefined ? `. Förväntat: ${t.expected}. Fick: ${t.got}` : ''}`);
   return out.join('\n');

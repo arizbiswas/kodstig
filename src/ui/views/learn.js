@@ -13,6 +13,8 @@ import { renderExercise } from '../exercise.js';
 import { miloSvg } from '../milo-moods.js';
 import { weekSummary } from '../../state/streak.js';
 import { weekCard } from './progress.js';
+import { isMastered } from '../../state/practice.js';
+import { SCENARIOS } from '../../content/scenarios.js';
 import { activityByDay } from '../../state/model.js';
 
 // Ett litet märke per spår: färg och kort tecken, aldrig bara färg.
@@ -264,8 +266,9 @@ export function render(ctx, params = {}) {
         <div class="board-head-text">
           <p class="eyebrow">${esc(track.name)} · Kapitel ${chIdx + 1} av ${track.chapters.length}</p>
           <h2 id="board-h">${esc(ch.title)}</h2>
+          ${SCENARIOS[ch.id] ? `<p class="scenario small"><span aria-hidden="true">🎯</span> ${esc(SCENARIOS[ch.id])}</p>` : ''}
           <div class="bar board-bar" role="progressbar" aria-label="Lektioner klara i kapitlet" aria-valuemin="0" aria-valuemax="${ch.lessons.length}" aria-valuenow="${st.done}" aria-valuetext="${st.done} av ${ch.lessons.length} klara"><span style="width:${(st.done / ch.lessons.length) * 100}%"></span></div>
-          <p class="tiny muted">${st.done} av ${ch.lessons.length} lektioner klara${gold ? ' · Kapitlet är guld!' : ''}</p>
+          <p class="tiny muted">${st.done} av ${ch.lessons.length} lektioner klara${gold ? (isMastered(store.state, ch.id) ? ' · Mästat 👑' : ` · Kapitlet är guld! <a href="#/ova?lage=mastare&kapitel=${ch.id}">Ta Mästarutmaningen</a>`) : st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kapitelkoll</a>` : ''}</p>
         </div>
       </header>
       <div class="board-path">
@@ -302,7 +305,7 @@ export function render(ctx, params = {}) {
         <button class="station-btn" type="button" aria-expanded="${openChapter === ch.id}" aria-controls="chapter-panel" data-chapter="${ch.id}">
           <span class="station-node" aria-hidden="true">${st.status === 'done' || st.status === 'skipped' ? ICONS.check : st.status === 'locked' ? ICONS.lock : `<b>${i + 1}</b>`}</span>
           <span class="station-text"><span class="station-num">Kapitel ${i + 1}</span><span class="station-title">${esc(ch.title)}</span>
-          <span class="station-meta">${st.done}/${ch.lessons.length}<span class="sr-only">, ${label}</span></span></span>
+          <span class="station-meta">${st.done}/${ch.lessons.length}${isMastered(store.state, ch.id) ? ' <span class="mastered" aria-hidden="true">👑</span>' : ''}<span class="sr-only">, ${label}${isMastered(store.state, ch.id) ? ', mästat' : ''}</span></span></span>
         </button>
       </li>`;
     }).join('');
@@ -351,7 +354,7 @@ export function render(ctx, params = {}) {
       const req = l.requires.map((r) => track.chapters.flatMap((c) => c.lessons).find((x) => x.id === r)).filter(Boolean)[0];
       return `<li class="lesson-item ${done ? 'done' : open ? 'open' : 'locked'}">
         <span class="li-icon" aria-hidden="true">${done ? ICONS.check : open ? ICONS.play : ICONS.lock}</span>
-        <span class="li-text">${open ? `<a href="#/lektion/${l.id}">${esc(l.title)}</a>` : `<span>${esc(l.title)}</span>`}
+        <span class="li-text">${open ? `<a href="#/lektion/${l.id}">${esc(l.title)}</a>` : `<a class="li-jump" href="#/lektion/${l.id}">${esc(l.title)}</a>`}
           <small>${esc(TIER_NAMES[l.tier])} · ${TIER_XP[l.tier]} XP${done ? ' · Klar' : ''}${!open && req ? ` · Låses upp efter ”${esc(req.title)}”` : ''}</small></span>
       </li>`;
     }).join('');
@@ -362,6 +365,7 @@ export function render(ctx, params = {}) {
         ${quizPool(ch).length >= TEST_OUT.questions ? `<p>Kan du det här redan? <a class="btn secondary small" href="#/testa/${ch.id}">Testa ut kapitlet</a></p>` : ''}</div>` : ''}
       ${st.status === 'skipped' ? '<p class="notice">Du testade ut det här kapitlet. Lektionerna finns kvar om du vill gå igenom dem och få XP.</p>' : ''}
       <ol class="lesson-list">${items}</ol>
+      ${ch.lessons.some((l) => !l.pixel && !l.game) ? `<p class="tiny chapter-links"><a href="#/fusklapp/${ch.id}">Fusklapp för kapitlet</a>${st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kapitelkoll</a>` : ''}${st.status === 'done' ? ` · <a href="#/ova?lage=mastare&kapitel=${ch.id}">Mästarutmaning</a>` : ''}</p>` : ''}
     </section>`;
     if (focus) {
       const panel = chapterSlot.querySelector('#chapter-panel');

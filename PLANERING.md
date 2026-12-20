@@ -105,6 +105,20 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Din vecka: lektioner, aktiva minuter och dagar med övning, jämfört med förra veckan. På Min utveckling, och på lärstigen på måndagar.
 - [x] Nyfikenhetskrokar: slutskärmen säger vad nästa lektion låter dig göra, för de första lektionerna i varje spår (`src/content/hooks.js`).
 
+### Fas 13: Mer och bättre övning (steg 5)
+- [x] Kontroller i bygget: GitHub kör `npm test` före varje publicering, och testerna kör varje facit, lucka, pussel och förutsägelse mot kodmotorn. Nytt: varje "Hitta raden" kontrolleras (koden är fel, och den lagade raden ger rätt), varje "Spåra"-tabell räknas fram genom att köra koden, och i "Granska koden" får bara rätt test avslöja felet.
+- [x] Två nya övningstyper: **Hitta raden** (peka ut raden med felet) och **Spåra** (fyll i variablernas värden efter varje varv). Hitta raden skapas också automatiskt före varje felsökning där felet sitter på en rad, så eleven först hittar och sedan lagar.
+- [x] 50 nya övningar i Python och C# (`*-practice.js`): Hitta raden, Spåra, Laga och **Granska koden** (Milo har skrivit kod med ett fel, vilket test avslöjar det?). Plus 17 automatiska Hitta raden, alltså 67 nya. Totalt 1276 övningar.
+- [x] **Öva** i menyn: Mina fel (rätt svar tar bort frågan), Blandat (8 frågor från olika lektioner), Kapitelkoll per kapitel (hälften från tidigare kapitel, inget betyg) och **Mästarutmaning** när kapitlet är klart (5 svårare uppgifter, alla rätt ger en krona 👑, ingen XP).
+- [x] Dagens repetition blandar begreppen så att samma spår och kapitel inte kommer i följd.
+- [x] **Fusklapp** per kapitel (`#/fusklapp/<kapitel>`): det viktigaste och exemplet från varje lektion, går att skriva ut. Länk i lektionen och i kapitlet.
+- [x] Prova själv i fler kapitel (Python och C# kapitel 4–5, webb kapitel 3).
+- [x] Kortare Läs: två stycken syns, resten under "Läs mer". Hela texten finns kvar bredvid övningarna.
+- [x] "Varför stämmer det?" efter rätt svar i snabba frågor: tänk själv först, öppna sedan förklaringen.
+- [x] Hoppa hit: en låst lektion går att öppna ändå, med en rekommendation om vad man bör göra först.
+- [x] Kapitlets uppdrag: en röd tråd per kapitel (Milos bambubutik, ett eget spel, en egen sida) överst på lärstigen.
+- [ ] Senare: ännu fler felsökningsövningar (målet var cirka 200; nu finns 100 Hitta raden och Laga) och Spåra för webb.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.
