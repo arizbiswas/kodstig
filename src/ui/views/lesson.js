@@ -3,12 +3,11 @@
 import { h, esc, rich, inline, on, codeEditor, announce, reveal } from '../dom.js';
 import { LESSON_BY_ID, LESSONS, TIER_NAMES, trackById } from '../../content/index.js';
 import { saveLessonState, completeLesson, pref, setPref } from '../../state/model.js';
-import { streakInfo, milestoneReached } from '../../state/streak.js';
-import { buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
+import { streakInfo } from '../../state/streak.js';
 import { recordAnswer } from '../../state/memory.js';
 import { hookFor } from '../../content/hooks.js';
 import { setResume } from '../../state/missions.js';
-import { TIER_XP, isUnlocked } from '../../state/progression.js';
+import { TIER_XP, isUnlocked, lessonMinutes } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
 import { renderExercise, sqlTableHtml } from '../exercise.js';
 import { runCode, runPixelCode, traceCode, previewFor, runSql, sqlTables } from '../../engine/runner.js';
@@ -57,10 +56,11 @@ export function render(ctx, lessonId, params = {}) {
       <div class="row gap wrap"><a class="btn primary" href="#/lektion/${need.id}">Gör ${esc(need.title)} först</a><a class="btn secondary" href="#/lektion/${lesson.id}?hoppa=1" data-jump>Hoppa hit ändå</a><a class="btn ghost" href="#/lar?kapitel=${chapter.id}">Tillbaka till kapitlet</a></div></section>`) };
   }
 
-  const total = lesson.exercises.length;
   const attempted = new Set();
   // Steg k i lektionen visar övning seq[k - 1]. Svar sparas per övningsindex.
+  // Första lektionen i ett spår visar bara några av övningarna (FIRST_STEPS).
   const seq = lesson.sequence || lesson.exercises.map((_, i) => i);
+  const total = seq.length;
   const saved = store.state.lessons[lesson.id] || {};
   const wasCompleted = !!store.state.completed[lesson.id];
   const state = {
@@ -85,7 +85,7 @@ export function render(ctx, lessonId, params = {}) {
     </div>
     <p class="lesson-crumb"><a href="#/lar?kapitel=${chapter.id}">${esc(chapter.title)}</a>${lesson.pixel || lesson.game ? '' : ` · <a href="#/fusklapp/${chapter.id}">Fusklapp</a>`}</p>
     <h1 id="lesson-h">${esc(lesson.title)}</h1>
-    <p class="lesson-meta">${esc(track.name)} · ${esc(TIER_NAMES[lesson.tier])} · ${TIER_XP[lesson.tier]} XP${wasCompleted ? ' · Avklarad tidigare' : ''}</p>
+    <p class="lesson-meta">${esc(track.name)} · ${esc(TIER_NAMES[lesson.tier])} · cirka ${lessonMinutes(lesson)} minuter${wasCompleted ? ' · Avklarad tidigare' : ''}</p>
     <div class="lesson-body">
       <aside class="theory" aria-label="Teorin i lektionen" hidden>
         <details class="theory-box"${theoryOpen() ? ' open' : ''}>
@@ -384,13 +384,11 @@ export function render(ctx, lessonId, params = {}) {
     const firstTime = !store.state.completed[lesson.id];
     const lines = [];
     const missed = state.missed;
-    const before = streakInfo(store.state);
     if (helped.size) lines.push(`Du valde hjälp på ${helped.size === 1 ? 'en övning' : `${helped.size} övningar`}. Det är helt okej. Nästa gång kan du prova samma sak utan.`);
     else if (!missed.length) lines.push('Allt rätt på första försöket, utan hjälp.');
     if (firstTime) {
       store.update((p) => { completeLesson(p, lesson.id); scheduleLesson(p, lesson.id, missed); saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }); });
       lines.push(`+${TIER_XP[lesson.tier]} XP`);
-      lines.push('Lektionen kommer tillbaka i din dagliga repetition i morgon.');
     } else {
       store.update((p) => saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }));
       lines.push('Bra att repetera! XP får du bara första gången, men träningen räknas alltid.');
@@ -398,22 +396,13 @@ export function render(ctx, lessonId, params = {}) {
     const next = LESSONS.find((l) => l.order === lesson.order + 1 && l.trackId === lesson.trackId);
     announce('Lektionen är klar.');
     const after = streakInfo(store.state);
-    const mBefore = milestoneReached(before.streak);
-    const mAfter = milestoneReached(after.streak);
-    // Påminnelsen erbjuds en gång, efter den allra första avklarade lektionen.
-    const offerReminder = firstTime && Object.keys(store.state.completed).length === 1 && !pref(store.state, 'reminderAsked');
     openCelebration({
       title: lesson.title,
       lines,
       learned: learnedFrom(lesson),
       struggled: missed.length >= Math.max(2, Math.ceil(total / 2)),
-      streak: after.streak > 0 ? { before: before.streak, after: after.streak, week: after.week } : null,
-      milestone: mAfter > mBefore ? mAfter : 0,
+      days: after.daysCoded ? { n: after.daysCoded, streak: after.streak, streakOn: pref(store.state, 'streak') } : null,
       hook: next ? hookFor(next.id) : null,
-      reminder: offerReminder ? (hour) => {
-        store.update((p) => setPref(p, 'reminderAsked', true));
-        if (hour !== null) downloadIcs(buildIcs({ hour, url: appUrl(), minutes: pref(store.state, 'goal') }));
-      } : null,
       soundOn: () => pref(store.state, 'sound'),
       primary: next ? { label: `Nästa: ${next.title}`, onClick: () => ctx.navigate(`/lektion/${next.id}`) } : { label: 'Till lärstigen', onClick: () => ctx.navigate('/lar') },
       secondary: next ? { label: 'Till lärstigen', onClick: () => ctx.navigate(`/lar?kapitel=${chapter.id}`) } : null,

@@ -98,6 +98,19 @@ async function finishLesson(page, id) {
   await page.locator('dialog.celebrate').waitFor();
 }
 
+// Spårbytet på lärstigen ligger ihopfällt under "Byt spår".
+async function pickTrack(page, id) {
+  const fold = page.locator('.track-fold');
+  if (await fold.count() && !(await fold.evaluate((d) => d.open))) await fold.locator('summary').click();
+  await page.locator(`[data-track="${id}"]`).click();
+}
+
+// Markerar lektioner som klara direkt i den sparade profilen (laddar om sidan).
+async function markDone(page, ids) {
+  await page.evaluate((list) => { const k = 'kodstig.guest.v1'; const d = JSON.parse(localStorage.getItem(k)); for (const id of list) d.doc.completed[id] = { at: new Date().toISOString() }; d.rev = (d.rev || 0) + 1; localStorage.setItem(k, JSON.stringify(d)); }, ids);
+  await page.reload();
+}
+
 const xpText = (page) => page.locator('.side-xp').first().textContent();
 
 async function newGuest(browser, opts = {}) {
@@ -129,7 +142,10 @@ async function main() {
       await page.goto(BASE);
       const h1 = await page.locator('h1').textContent();
       assert(h1.includes('Din första kodrad.') && h1.includes('Början på något mer.'), h1);
-      assert(await page.locator('a:has-text("Börja direkt, inget konto behövs")').isVisible());
+      // En knapp och en länk (expertgranskningen, etapp B).
+      assert(await page.locator('.hero a.btn.primary:has-text("Prova, 1 minut")').isVisible());
+      eq(await page.locator('.hero-text .btn').count(), 1, 'en enda knapp');
+      assert(await page.locator('.hero [data-guest]:has-text("Se alla kurser")').isVisible());
       const badges = await page.locator('.hero .trust-badges').textContent();
       for (const w of ['Gratis', 'Ingen gräns per dag', 'Ingen reklam', 'Ingen spårning', 'Fungerar offline', 'För alla åldrar']) assert(badges.includes(w), w);
       assert((await page.locator('.milo-promise').textContent()).includes('ledtrådar en i taget'));
@@ -147,6 +163,9 @@ async function main() {
     await check('Demo: tre steg utan konto och utan XP', async () => {
       const page = await browser.newPage();
       await page.goto(`${BASE}#/prova`);
+      // Python är förvalt, och det går att byta.
+      assert((await page.locator('pre').first().textContent()).includes('steg = 1'), 'python förvalt');
+      await page.locator('[data-change-lang]').click();
       await page.locator('h2:has-text("Vad vill du prova?")').waitFor();
       await page.locator('[data-pick="python"]').click();
       assert((await page.locator('pre').first().textContent()).includes('steg = 1'));
@@ -212,9 +231,13 @@ async function main() {
       // Beskedet om demon står i planen, inte i en ruta som täcker knapparna.
       await page.locator('.notice:has-text("webb-lektionerna")').waitFor();
       eq(await page.locator('.toast').count(), 0, 'ingen ruta över knapparna');
+      assert((await page.locator('.ob-track-now').textContent()).includes('HTML/CSS'), 'demons spår står som text');
+      eq(await page.locator('#ob-track-pick').isVisible(), false, 'spårvalet är ihopfällt');
+      await page.locator('[data-change-track]').click();
       assert(await page.locator('input[name="ob-track"][value="web"]').isChecked(), 'demons spår är valt');
       assert(await page.locator('a[href="#/nivatest/web"]').isVisible(), 'nivåtest erbjuds den som kodat lite');
       eq(await page.locator('.ob-week li').count(), 4);
+      assert(!/svit|frysdag|milstolpe/i.test(await page.locator('[data-stage]').textContent()), 'inga svitord i planen');
       await page.locator('input[name="ob-track"][value="python"]').check({ force: true });
       await page.locator('a.btn.primary[href="#/lektion/py-print"]').waitFor();
       await page.locator('input[name="ob-track"][value="web"]').check({ force: true });
@@ -223,15 +246,24 @@ async function main() {
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('kodstig.guest.v1') || '{}').doc?.prefs?.onboarded);
       const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('kodstig.guest.v1')).doc.prefs);
       eq(prefs.goal.v, 5); eq(prefs.track.v, 'web'); eq(prefs.onboarded.v, true); eq(prefs.aim.v, 'web');
-      // Gör klart första lektionen: påminnelse erbjuds en gång, som kalenderfil.
+      // Första lektionen: slutskärmen i tre delar, utan påminnelse, svit eller veckoremsa.
       await finishLesson(page, 'web-headings');
-      await page.locator('[data-remind-box]').waitFor();
+      assert(await page.locator('.celebrate-hook:has-text("länkar")').isVisible(), 'nyfikenhetskrok för nästa lektion');
+      eq(await page.locator('dialog.celebrate [data-remind-box], dialog.celebrate .week-strip, dialog.celebrate .milestone-banner').count(), 0, 'ingen påminnelse eller svit i slutskärmen');
+      eq(await page.locator('dialog.celebrate .btn').count(), 2, 'två knappar');
+      // Efter andra lektionen erbjuds påminnelsen på lärstigen, en gång, som kalenderfil.
+      await page.evaluate(() => { const k = 'kodstig.guest.v1'; const d = JSON.parse(localStorage.getItem(k)); d.doc.completed['web-links'] = { at: new Date().toISOString() }; d.rev = (d.rev || 0) + 1; localStorage.setItem(k, JSON.stringify(d)); });
+      await page.goto(`${BASE}#/lar`);
+      await page.reload();
+      await page.locator('.offer-card [data-remind="19"]').waitFor();
       const dl = page.waitForEvent('download');
       await page.locator('[data-remind="19"]').click();
       const file = await dl;
       eq(file.suggestedFilename(), 'kodstig-paminnelse.ics');
       await page.locator('[data-remind-box]:has-text("Klart!")').waitFor();
-      assert(await page.locator('.celebrate-hook:has-text("länkar")').isVisible(), 'nyfikenhetskrok för nästa lektion');
+      await page.reload();
+      await page.locator('#learn-h').waitFor();
+      eq(await page.locator('[data-remind-box]').count(), 0, 'påminnelsen frågas en gång');
       await page.close();
     });
 
@@ -385,7 +417,7 @@ async function main() {
         await solveExercise(page, LESSON_BY_ID.get(id).exercises[i]);
         await page.locator('[data-next]').click();
       }
-      await page.locator('.practice-done:has-text("mästat")').waitFor();
+      await page.locator('.practice-done:has-text("Mästarutmaningen är klar")').waitFor();
       await page.goto(`${BASE}#/ova`);
       await page.locator('.mastered').first().waitFor();
       // Kunskapskartan: begreppen från lektionen syns, några är på väg.
@@ -508,7 +540,8 @@ async function main() {
       // Gissa först: frågan kommer före Läs och prova, och fel gissning räknas inte.
       await page.locator('.warmup').waitFor();
       eq(await page.locator('.read').isVisible(), false, 'läsdelen väntar');
-      eq(await page.locator('.lesson-progress .seg').count(), lesson.exercises.length + 1, 'ett segment per steg');
+      eq(await page.locator('.lesson-progress .seg').count(), lesson.sequence.length + 1, 'ett segment per steg');
+      assert(lesson.sequence.length <= 5, 'första lektionen har högst fem övningar');
       const first = lesson.exercises[lesson.sequence[0]];
       await page.locator(`.warmup input[value="${(first.answer + 1) % first.options.length}"]`).check();
       await page.locator('[data-warm-check]').click();
@@ -556,8 +589,10 @@ async function main() {
       const text = await dlg.textContent();
       assert(/Snyggt!|Du gav inte upp!/.test(text), 'rubrik');
       assert(text.includes('Det här kan du nu') && text.includes('Ett program är instruktioner'), 'det här kan du nu');
-      assert(text.includes('i rad'), 'sviten');
-      eq(await dlg.locator('.week-strip li').count(), 7, 'veckoremsan');
+      assert(text.includes('Första dagen som du kodar'), 'dagar du har kodat');
+      assert(!/i rad|svit/.test(text), 'ingen svit om man inte har valt den');
+      eq(await dlg.locator('.week-strip').count(), 0, 'ingen veckoremsa');
+      assert(text.split(/\s+/).length < 120, `kort slutskärm: ${text.split(/\s+/).length} ord`);
       eq(await dlg.locator('img').count(), 0, 'ingen GIF');
       eq(page.errors.length, 0, page.errors.join('\n'));
       await context.close();
@@ -624,6 +659,7 @@ async function main() {
         await page.locator('.ob-week').waitFor();
         await scan('din plan');
         await page.goto(`${BASE}#/prova`);
+        await page.locator('[data-change-lang]').click();
         await page.locator('[data-pick]').first().waitFor();
         await scan('välj demo');
         await context.close();
@@ -829,7 +865,9 @@ async function main() {
     await check('Nivåtest: slutar vid första felet och erbjuder att börja där', async () => {
       const { context, page } = await newGuest(browser);
       const py = TRACKS.find((t) => t.id === 'python');
+      // Nivåtestet visas när man har klarat en första lektion (någon annanstans).
       await page.goto(`${BASE}#/lar`);
+      await markDone(page, ['git-terminal']);
       await page.locator('.placement-link a').click();
       await page.locator('[data-quiz-start]').click();
       let n = 0;
@@ -889,7 +927,7 @@ async function main() {
       await page.locator('.result-slot .output pre').filter({ hasText: 'Hej' }).waitFor();
       eq((await page.locator('.result-slot .output pre').textContent()).trim(), 'Namn? Hej Ali\nTrue');
       await page.goto(`${BASE}#/lar`);
-      await page.locator('[data-track="git"]').click();
+      await pickTrack(page, 'git');
       await page.locator('.next-card a.btn.primary').click();
       await page.locator('.lesson .read').waitFor();
       eq(await page.locator('[data-run-example]').count(), 0, 'ingen körknapp för terminalexempel');
@@ -988,7 +1026,7 @@ async function main() {
         assert(await page.locator('#chapter-panel').isVisible());
         eq(await page.locator('[data-chapter="py1"]').getAttribute('aria-expanded'), 'true');
         assert(page.url().includes('kapitel=py1'));
-        await page.locator('[data-track="web"]').click();
+        await pickTrack(page, 'web');
         eq(await page.locator('#chapter-panel').count(), 0, 'spårbyte stänger kapitlet');
         await page.locator('[data-chapter="web2"]').click();
         await page.keyboard.press('Escape');
@@ -1012,7 +1050,7 @@ async function main() {
           assert(miss < 3, `linjen missar en station med ${miss.toFixed(1)} px vid ${width} px bredd (${theme})`);
         }
         await page.setViewportSize({ width: 1280, height: 900 });
-        await page.locator('[data-track="python"]').click();
+        await pickTrack(page, 'python');
       }
       await page.evaluate(() => localStorage.setItem('kodstig.theme', 'minecraft'));
       await context.close();
@@ -1025,7 +1063,7 @@ async function main() {
         await page.keyboard.press('Escape');
       }
       await page.goto(`${BASE}#/lar`);
-      await page.locator('[data-track="web"]').click();
+      await pickTrack(page, 'web');
       assert(await page.locator('.station[data-ch="web1"]').evaluate((e) => e.classList.contains('s-done')));
       assert(await page.locator('.station[data-ch="web2"]').evaluate((e) => e.classList.contains('s-open')));
       const color = await page.locator('.station[data-ch="web1"] .station-node').evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -1439,6 +1477,55 @@ async function main() {
     });
 
     // Expertgranskningen, etapp A: det som testerna inte såg förut.
+    await check('Etapp B: en väg i taget, dagar du har kodat och valbar räkning av dagar i rad', async () => {
+      // Antal tryckbara saker i sidans innehåll ovanför kanten, för en ny användare.
+      const aboveFold = (page) => page.evaluate(() => [...document.querySelectorAll('#main a, #main button, #main summary, #main input')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.width > 0 && r.top < innerHeight && r.bottom > 0; }).length);
+      for (const vp of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1366, height: 900 }]) {
+        const { context, page } = await newGuest(browser, { viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });
+        await page.waitForTimeout(300);
+        const n = await aboveFold(page);
+        assert(n <= 8, `högst 8 saker att trycka på ovanför kanten (${vp.width} px): ${n}`);
+        eq(await page.locator('.mission-card, .daily-card, .placement-link, .plan-link').count(), 0, 'uppdrag, utmaning, nivåtest och plan väntar');
+        eq(await page.locator('.track-switch').isVisible(), false, 'spårbytet är ihopfällt');
+        const hud = page.locator('.hud').filter({ visible: true }).first();
+        assert((await hud.locator('.hud-days').getAttribute('aria-label')).includes('Dagar du har kodat: 0'), 'dagar du har kodat i toppfältet');
+        eq(await hud.locator('.hud-streak').count(), 0, 'ingen svit från början');
+        eq(page.errors.length, 0, page.errors.join('\n'));
+        await context.close();
+      }
+      // Tre dagar med kod: räkningen av dagar i rad erbjuds en gång, och går att slå på.
+      const { context, page } = await newGuest(browser);
+      await page.evaluate(() => {
+        const k = 'kodstig.guest.v1'; const d = JSON.parse(localStorage.getItem(k));
+        const day = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString(); };
+        d.doc.completed['py-print'] = { at: day(2) }; d.doc.completed['py-var'] = { at: day(1) }; d.doc.completed['py-math'] = { at: day(0) };
+        d.doc.prefs.reminderAsked = { v: true, ts: Date.now() };
+        d.rev = (d.rev || 0) + 1; localStorage.setItem(k, JSON.stringify(d));
+      });
+      await page.reload();
+      await page.locator('[data-streak-box]').waitFor();
+      assert((await page.locator('.deskbar .hud-days').getAttribute('aria-label')).includes('3 dagar'), '3 dagar');
+      await page.locator('[data-streak-yes]').click();
+      await page.locator('.deskbar .hud-streak').waitFor();
+      await page.reload();
+      await page.locator('#learn-h').waitFor();
+      eq(await page.locator('[data-streak-box]').count(), 0, 'erbjuds en gång');
+      // Min utveckling: en kort sammanfattning först, resten under Visa mer.
+      await page.goto(`${BASE}#/utveckling`);
+      await page.locator('.summary-card').waitFor();
+      eq((await page.locator('[data-days-coded]').textContent()).trim(), '3');
+      assert((await page.locator('.summary-card').textContent()).includes('dagar i rad'), 'dagar i rad när man har valt det');
+      eq(await page.locator('.streak-card').isVisible(), false, 'detaljerna ligger under Visa mer');
+      assert(!/Kunskapskrav|inte övat/.test(await page.locator('#main').textContent()), 'inga gamla ord');
+      // Stängs av under Inställningar.
+      await page.goto(`${BASE}#/installningar`);
+      await page.locator('[data-streak]').uncheck();
+      await page.locator('.deskbar .hud-days').waitFor();
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
     await check('Etapp A: symbolraden syns på mobil, uppdragsknappar byter tecken', async () => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
@@ -1521,7 +1608,7 @@ async function main() {
         await page.locator('#learn-h').waitFor();
         await page.locator('.resume-card').waitFor();
         assert(/Hemliga filer/.test(await page.locator('.resume-card').textContent()), 'nästa git-uppdrag först på lärstigen');
-        await page.locator('[data-track="csharp"]').click();
+        await pickTrack(page, 'csharp');
         await page.locator('.mission-card').waitFor();
         assert(/Laga porten/.test(await page.locator('.mission-card').textContent()), 'första olösta C#-uppdraget');
         eq(page.errors.length, 0, page.errors.join('\n'));

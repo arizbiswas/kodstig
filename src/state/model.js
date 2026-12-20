@@ -3,7 +3,8 @@
 // mängder med nyckel, så två enheter kan aldrig ge dubbla XP-belöningar.
 
 export const MODEL_VERSION = 1;
-export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: false, hud: true };
+// streak: sviten (dagar i rad) är ett val och av från början. Huvudmåttet är dagar du har kodat.
+export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: false, hud: true, streak: false };
 const MAX_DRAFT = 20000;
 
 export function emptyProfile(epoch = 0, prefs = {}) {

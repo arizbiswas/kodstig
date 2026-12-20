@@ -114,6 +114,13 @@ export function knowledgeMap(profile, trackId, day = today()) {
   });
 }
 
+/** Begrepp som sitter (samma regel som kunskapskartan). */
+export function solidConcepts(profile, day = today()) {
+  return Object.entries(profile.memory || {})
+    .filter(([c, m]) => CONCEPT_BY_ID.has(c) && recall(m, day) >= SOLID && m.n >= 3 && m.h >= 4)
+    .map(([c]) => c);
+}
+
 /** Begrepp som håller på att glömmas, mest glömt först. */
 export function fadingConcepts(profile, day = today()) {
   return Object.entries(profile.memory || {})

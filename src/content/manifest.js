@@ -15,6 +15,7 @@ export default [
       "tier": 1,
       "requires": [],
       "exerciseCount": 7,
+      "stepCount": 5,
       "reviewable": true
      },
      {
@@ -945,6 +946,7 @@ export default [
       "tier": 1,
       "requires": [],
       "exerciseCount": 7,
+      "stepCount": 5,
       "reviewable": true
      },
      {
@@ -1809,6 +1811,7 @@ export default [
       "tier": 1,
       "requires": [],
       "exerciseCount": 7,
+      "stepCount": 5,
       "reviewable": true
      },
      {
@@ -2320,6 +2323,7 @@ export default [
       "tier": 1,
       "requires": [],
       "exerciseCount": 7,
+      "stepCount": 5,
       "reviewable": true
      },
      {
@@ -2493,6 +2497,7 @@ export default [
       "tier": 1,
       "requires": [],
       "exerciseCount": 6,
+      "stepCount": 5,
       "reviewable": true
      },
      {

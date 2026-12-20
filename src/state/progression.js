@@ -3,6 +3,9 @@
 import { LESSON_BY_ID, LESSONS, TIER_NAMES } from '../content/index.js';
 
 export const TIER_XP = { 1: 30, 2: 45, 3: 65, 4: 85, 5: 140 };
+
+/** En ärlig tidsuppskattning för en nybörjare: cirka 1,6 minuter per övning. */
+export const lessonMinutes = (l) => Math.max(3, Math.round((l.stepCount || l.exerciseCount || 5) * 1.6));
 export const REVIEW_XP = 10;
 export const DAILY_XP = 10;
 

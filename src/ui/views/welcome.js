@@ -24,11 +24,9 @@ export function intro(ctx) {
         <div class="hero-text">
           <h1>Din första kodrad.<br><span>Början på något mer.</span></h1>
           <p class="lead">Lär dig Python, C#, HTML/CSS, Git och SQL med korta lektioner på svenska. Ingen förkunskap behövs.</p>
-          <div class="row gap wrap">
-            <a class="btn primary big" href="#/prova">Börja direkt, inget konto behövs</a>
-            ${ctx.user ? '<a class="btn secondary big" href="#/lar">Tillbaka till din lärstig</a>' : '<button class="btn secondary big" data-guest type="button">Hoppa till lärstigen</button>'}
-          </div>
-          <p class="small mission-link">Eller börja med ett litet problem: <a href="#/uppdrag/porten">laga en port som fastnar</a>, cirka två minuter.</p>
+          ${ctx.user ? `<div class="row gap wrap"><a class="btn primary big" href="#/lar">Tillbaka till din lärstig</a></div>`
+            : `<div class="row gap wrap"><a class="btn primary big" href="#/prova">Prova, 1 minut</a></div>
+          <p class="small all-courses">Inget konto behövs. <button class="linklike" data-guest type="button">Se alla kurser</button></p>`}
           ${authConfigured && !ctx.user ? '<p class="tiny">Har du redan ett konto? <button class="linklike" data-login type="button">Logga in</button></p>' : ''}
           <ul class="trust-badges" aria-label="Vårt löfte i korthet">${PROMISES.map((p) => `<li>${p}</li>`).join('')}</ul>
         </div>
@@ -110,7 +108,8 @@ const DEMOS = {
 };
 
 export function demo(ctx, params = {}) {
-  let track = DEMOS[params.sprak] ? params.sprak : null;
+  // Python är förvalt så att man slipper välja innan man vet vad det är. Byt går alltid.
+  let track = DEMOS[params.sprak] ? params.sprak : 'python';
   // Motorn behövs först i steg 3. Den hämtas direkt i bakgrunden när spåret är valt.
   let engine = null;
   const loadEngine = () => {
@@ -161,7 +160,7 @@ export function demo(ctx, params = {}) {
       <pre class="code-block"><code>${esc(D().concept.code)}</code></pre>
       <div class="var-box" aria-hidden="true"><span class="var-name">${esc(D().concept.box[0])}</span><span class="var-val">${esc(D().concept.box[1])}</span></div>
       <p>${track === 'web' ? 'Webbläsaren läser taggarna och visar en stor rubrik.' : 'Senare kan programmet titta i lådan och använda värdet.'}</p>
-      <div class="row end"><button class="btn primary" data-next data-focus>Nästa</button></div>`,
+      <div class="row between wrap gap"><p class="tiny muted demo-lang">Du provar ${esc(D().name)}. <button class="linklike" type="button" data-change-lang>Byt språk</button></p><button class="btn primary" data-next data-focus>Nästa</button></div>`,
     () => `<h2>${esc(D().predict.prompt || 'Vad skriver programmet ut?')}</h2>
       <pre class="code-block"><code>${esc(D().predict.code)}</code></pre>
       <fieldset class="choices"><legend class="sr-only">Välj ett svar</legend>
@@ -187,7 +186,8 @@ export function demo(ctx, params = {}) {
   ];
 
   const cleanups = [
-    on(el, 'click', '[data-pick]', (e, b) => { track = b.dataset.pick; loadEngine(); show(0); }),
+    on(el, 'click', '[data-pick]', (e, b) => { track = b.dataset.pick; engine = null; loadEngine(); show(0); }),
+    on(el, 'click', '[data-change-lang]', () => { track = null; show(0); }),
     on(el, 'click', '[data-next]', () => show(step + 1)),
     on(el, 'click', '[data-login]', () => ctx.login()),
     // Efter demon: tre korta frågor och en plan (går att hoppa över).

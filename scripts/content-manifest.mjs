@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TRACKS } from '../src/content/full.js';
-import { BODY_KEYS, fitsReview } from '../src/content/assemble.js';
+import { BODY_KEYS, fitsReview, FIRST_STEPS } from '../src/content/assemble.js';
 
 // Fält som decorate() räknar fram igen i appen, och som därför inte sparas.
 const DERIVED = new Set(['trackId', 'chapterId', 'lang', 'order', 'numberInChapter', 'chapterIndex', 'index', 'sequence']);
@@ -18,6 +18,7 @@ export function buildManifest() {
       lessons: ch.lessons.map((l) => ({
         ...pick(l, new Set(BODY_KEYS)),
         exerciseCount: l.exercises.length,
+        ...(FIRST_STEPS[l.id] ? { stepCount: FIRST_STEPS[l.id].length } : {}),
         reviewable: l.exercises.some((ex) => fitsReview(ex, l)),
       })),
     })),

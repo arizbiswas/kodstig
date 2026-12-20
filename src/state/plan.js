@@ -30,8 +30,8 @@ export function suggestTrack(profile, aim, demo = null) {
 /** Vad som händer första veckan, i ord. */
 export function weekPlan(goal) {
   return [
-    { day: 'Idag', text: `Din första lektion. Den tar ungefär ${Math.min(goal, 5)} minuter.` },
-    { day: 'Dag 3', text: 'Tre dagar i rad. Din första milstolpe 🔥' },
+    { day: 'Idag', text: 'Din första lektion. Fem korta övningar, cirka 8 minuter.' },
+    { day: 'Dag 3', text: 'Andra lektionen. Det du lärde dig första dagen kommer tillbaka.' },
     { day: 'Dag 5', text: 'Första repetitionen. Begreppen från dag 1 kommer tillbaka, så att de fastnar.' },
     { day: 'Dag 7', text: 'En hel vecka, och ditt första kapitel är nästan klart.' },
   ];

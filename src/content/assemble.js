@@ -1,7 +1,7 @@
 // Delar som både hela läroplanen (full.js) och appens lata laddning (index.js) använder.
 
 export const TIER_NAMES = {
-  1: 'Grund',
+  1: 'Grundlektion',
   2: 'Fördjupning',
   3: 'Funktioner och struktur',
   4: 'Tillämpning',
@@ -14,6 +14,17 @@ const STAIR = { choice: 0, order: 1, fill: 2, trace: 2.5, findline: 2.6 };
 export function stairOrder(exercises) {
   return exercises.map((ex, i) => i).sort((a, b) => (STAIR[exercises[a].type] ?? 3) - (STAIR[exercises[b].type] ?? 3) || a - b);
 }
+
+// Första lektionen i varje spår är kort: högst fem lätta övningar (expertgranskningen,
+// etapp B). Övningarna som inte visas finns kvar i listan, så sparade index håller,
+// och de kan dyka upp i repetitionen senare.
+export const FIRST_STEPS = {
+  'py-print': [0, 2, 6, 1, 3],
+  'cs-hello': [0, 1, 6, 2, 3],
+  'web-headings': [0, 1, 6, 2, 3],
+  'git-terminal': [0, 4, 1, 2, 3],
+  'sql-intro': [0, 1, 2, 3, 4],
+};
 
 // Korta övningar passar i ett repetitionspass. Stora projektdelar gör det inte.
 export function fitsReview(ex, lesson) {
@@ -32,7 +43,8 @@ export const BODY_KEYS = ['text', 'example', 'exampleInput', 'exercises', 'tryIt
 export function lessonBody(l, extra = {}, order = {}, tryIt = {}, practice = {}) {
   const before = [...l.exercises, ...(extra[l.id] || []), ...(order[l.id] || [])];
   const exercises = [...before, ...findLinesFrom(before), ...(practice[l.id] || [])];
-  const body = { exercises, sequence: stairOrder(exercises) };
+  const short = FIRST_STEPS[l.id];
+  const body = { exercises, sequence: short ? stairOrder(exercises).filter((i) => short.includes(i)) : stairOrder(exercises) };
   if (tryIt[l.id]) body.tryIt = tryIt[l.id];
   for (const k of BODY_KEYS) if (k !== 'exercises' && l[k] !== undefined) body[k] = l[k];
   return body;

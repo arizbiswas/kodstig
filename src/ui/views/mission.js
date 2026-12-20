@@ -286,7 +286,7 @@ export function render(ctx, id, params = {}) {
     done.querySelector('.done-body').innerHTML = `
       <ul class="proofs">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
       ${diff}
-      ${first ? '<p class="tiny muted">+15 XP. Ett löst uppdrag räknas som en lektion i din svit.</p>' : ''}
+      ${first ? '<p class="tiny muted">+15 XP. Ett löst uppdrag räknas som en dag du har kodat.</p>' : ''}
       <div class="row gap wrap">
         <button class="btn ghost small" type="button" data-download>Ta med koden som ${esc(L.file)}</button>
         ${m.variant ? `<button class="btn ghost small" type="button" data-variant>Gör en egen version: ${esc(m.variant.title.toLowerCase())}</button>` : ''}

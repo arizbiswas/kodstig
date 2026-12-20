@@ -1,5 +1,7 @@
-// Toppfältet: svit, dagsmålsring och XP. Syns på alla sidor i appen.
+// Toppfältet: dagar du har kodat (eller sviten, om du har valt den), dagsmålsring
+// och XP. Syns på alla sidor i appen.
 import { streakInfo } from '../state/streak.js';
+import { pref } from '../state/model.js';
 import { levelInfo } from '../state/progression.js';
 
 const R = 15;
@@ -20,9 +22,18 @@ export function hudHtml(profile, now = new Date()) {
   const mins = Math.round(s.todaySecs / 60);
   const goal = Math.round(s.goalSecs / 60);
   const frac = s.goalSecs ? s.todaySecs / s.goalSecs : 0;
-  const streakLabel = `Svit: ${s.streak} ${s.streak === 1 ? 'dag' : 'dagar'} i rad${s.todayDone ? ', i dag är klar' : ''}`;
-  return `<a class="hud-item hud-streak${s.todayDone ? ' lit' : ''}" href="#/utveckling" aria-label="${streakLabel}" title="${streakLabel}">
-      <span class="hud-ico" aria-hidden="true">🔥</span><span class="hud-num">${s.streak}</span></a>
+  // Dagar du har kodat kan aldrig brytas. Sviten visas bara för den som har valt den.
+  const useStreak = pref(profile, 'streak');
+  const daysWord = (n) => (n === 1 ? 'dag' : 'dagar');
+  const label = useStreak
+    ? `Dagar i rad: ${s.streak}${s.todayDone ? ', i dag är klar' : ''}`
+    : `Dagar du har kodat: ${s.daysCoded} ${daysWord(s.daysCoded)}`;
+  const first = useStreak
+    ? `<a class="hud-item hud-streak${s.todayDone ? ' lit' : ''}" href="#/utveckling" aria-label="${label}" title="${label}">
+      <span class="hud-ico" aria-hidden="true">🔥</span><span class="hud-num">${s.streak}</span></a>`
+    : `<a class="hud-item hud-days${s.todayDone ? ' lit' : ''}" href="#/utveckling" aria-label="${label}" title="${label}">
+      <span class="hud-ico" aria-hidden="true">📅</span><span class="hud-num">${s.daysCoded}</span></a>`;
+  return `${first}
     <a class="hud-item hud-goal" href="#/installningar" aria-label="Dagsmål: ${Math.min(mins, goal)} av ${goal} minuter" title="Dagsmål: ${Math.min(mins, goal)} av ${goal} minuter">
       ${goalRing(frac, { size: 30 })}<span class="hud-num">${Math.min(mins, goal)}/${goal}<small> min</small></span></a>
     <a class="hud-item hud-xp" href="#/utveckling" aria-label="${info.xp} XP, nivå ${info.level}" title="Nivå ${info.level}, ${info.title}">

@@ -204,7 +204,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     let html = `<p class="fb-title"><span class="fb-icon" aria-hidden="true">${res.ok ? '✓' : '↻'}</span><strong>${esc(res.title)}</strong></p>`;
     // Småfel först: ett kort, direkt besked när det bara är en liten miss.
     const small = !res.ok && (isCode || isWorld || isGame) && textLang ? quickFix(lang, getAnswer(), res) : null;
-    if (small) html += `<p class="fb-small"><span class="fb-small-tag">Småfel</span> ${prompt(small)}</p>`;
+    if (small) html += `<p class="fb-small"><span class="fb-small-tag">Liten miss</span> ${prompt(small)}</p>`;
     if (res.error) {
       html += `<div class="err"><p><strong>${esc(res.error.kind)}${res.error.line ? ` på rad ${res.error.line}` : ''}:</strong> ${esc(res.error.message)}</p></div>`;
     }

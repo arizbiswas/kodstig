@@ -1,10 +1,12 @@
-// Min utveckling: nivå och nästa steg, dagsmål, en snäll streak, nivåtabell,
-// spårens framsteg och milstolpar. Detaljerna ligger i utfällbara sektioner.
+// Min utveckling: först en kort sammanfattning (dagar du har kodat, begrepp som
+// sitter, nästa sak att öva) och nivån. Resten ligger under "Visa mer" och i
+// utfällbara sektioner. Sviten visas bara för den som har valt den.
 import { h, esc, on } from '../dom.js';
 import { TRACKS, LESSONS, TIER_NAMES, trackLoaded } from '../../content/index.js';
-import { knowledgeMap, levelChapter } from '../../state/memory.js';
+import { knowledgeMap, levelChapter, solidConcepts, fadingConcepts } from '../../state/memory.js';
+import { CONCEPT_BY_ID } from '../../content/concepts.js';
 import { pref, setPref } from '../../state/model.js';
-import { streakInfo, weekSummary, MILESTONES } from '../../state/streak.js';
+import { streakInfo, weekSummary } from '../../state/streak.js';
 import { myProjects, diplomaStatus, earnedBadges, yearInCode } from '../../state/showcase.js';
 import { shareUrl, MAX_SHARE_CHARS } from '../../state/share.js';
 import { drawDiploma, drawYear, saveCanvas, fileSafe } from '../diploma.js';
@@ -88,19 +90,13 @@ function mapHtml(p, openAttr) {
   </details>`;
 }
 
-function nextMilestone(streak) {
-  const m = MILESTONES.find((x) => x > streak);
-  if (!m) return '';
-  const left = m - streak;
-  return `<p class="tiny muted">🏅 Nästa milstolpe: ${m} dagar i rad (${left} ${left === 1 ? 'dag' : 'dagar'} kvar).</p>`;
-}
-
 // "Din vecka": den här veckan jämfört med förra, utan att skämmas för en lugn vecka.
 export function weekCard(wk, { compact = false } = {}) {
   const row = (label, a, b, unit) => {
     const diff = a - b;
-    const trend = b === 0 && a === 0 ? '' : diff > 0 ? `<span class="trend up">+${diff}</span>` : diff < 0 ? `<span class="trend">${diff}</span>` : '<span class="trend">lika</span>';
-    return `<li><span class="wk-label">${label}</span><strong>${a}</strong>${unit ? ` <span class="muted">${unit}</span>` : ''} ${trend}<span class="sr-only"> (förra veckan ${b})</span></li>`;
+    // Bara en ökning visas. En lugnare vecka är ingen nedgång att skämmas för.
+    const trend = diff > 0 ? `<span class="trend up">+${diff}</span>` : '';
+    return `<li><span class="wk-label">${label}</span><strong>${a}</strong>${unit ? ` <span class="muted">${unit}</span>` : ''} ${trend}${diff > 0 ? '<span class="sr-only"> mer än förra veckan</span>' : ''}</li>`;
   };
   const { cur, prev } = wk;
   const msg = cur.days === 0 ? 'En ny vecka. Fem minuter i dag är en bra start.'
@@ -114,7 +110,7 @@ export function weekCard(wk, { compact = false } = {}) {
       ${row('Aktiva minuter', cur.minutes, prev.minutes)}
       ${row('Dagar med övning', cur.days, prev.days, 'av 7')}
     </ul>
-    <p class="small muted">${msg} Siffran efter är jämfört med förra veckan.</p>
+    <p class="small muted">${msg}</p>
   </article>`;
 }
 
@@ -145,20 +141,39 @@ export function render(ctx) {
       const reqs = next.reqs;
       nextHtml = `<div class="bar" role="progressbar" aria-label="XP mot nivå ${next.level}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(next.progress * 100)}"><span style="width:${Math.round(next.progress * 100)}%"></span></div>
         <p>${next.xpMissing > 0 ? `${next.xpMissing} XP kvar till nivå ${next.level}, ${esc(next.title)}.` : `XP räcker för nivå ${next.level}, ${esc(next.title)}.`}</p>
-        ${reqs.length ? `<p>Kunskapskrav som saknas: ${esc(reqs.map((r) => r.text).join(', '))}.</p>` : ''}
+        ${reqs.length ? `<p>Det här behövs för nivå ${next.level}: ${esc(reqs.map((r) => r.text).join(', '))}.</p>` : ''}
         ${adv && adv.enoughXp ? `<p class="advice">Nästa konkreta steg: ${adv.lesson ? `gör <a href="#/lektion/${adv.lesson.id}">${esc(adv.lesson.title)}</a> (${esc(TIER_NAMES[adv.lesson.tier].toLowerCase())}).` : adv.path ? `fortsätt med <a href="#/lektion/${adv.path.id}">${esc(adv.path.title)}</a> så låser du upp lektioner av rätt sort.` : 'fortsätt på lärstigen.'}</p>` : ''}`;
     }
 
     const wk = weekSummary(p);
     projects = myProjects(p);
+    const solid = solidConcepts(p).length;
+    const fading = fadingConcepts(p).map((c) => CONCEPT_BY_ID.get(c)).filter(Boolean);
+    const nextLesson = adv && adv.lesson ? adv.lesson : null;
+    const practice = fading.length
+      ? `<a href="#/repetition">${esc(fading[0].name)}</a> håller på att glömmas. Repetera det.`
+      : nextLesson ? `<a href="#/lektion/${nextLesson.id}">${esc(nextLesson.title)}</a>.`
+        : '<a href="#/lar">Nästa lektion på lärstigen</a>.';
+    const useStreak = pref(p, 'streak');
     body.innerHTML = `
-      ${wk.cur.days || wk.prev.days || wk.cur.lessons ? weekCard(wk) : ''}
+      <article class="card summary-card" aria-labelledby="sum-h">
+        <h2 id="sum-h" class="sr-only">Sammanfattning</h2>
+        <ul class="summary-stats">
+          <li><span class="big-num" data-days-coded>${st.daysCoded}</span><span>${st.daysCoded === 1 ? 'dag' : 'dagar'} du har kodat</span></li>
+          <li><span class="big-num">${solid}</span><span>${solid === 1 ? 'begrepp sitter' : 'begrepp sitter'}</span></li>
+          ${useStreak ? `<li><span class="big-num">${st.streak}</span><span>${st.streak === 1 ? 'dag i rad' : 'dagar i rad'}</span></li>` : ''}
+        </ul>
+        <p class="summary-next"><strong>Nästa att öva:</strong> ${practice}</p>
+        <p class="tiny muted">Dagarna kan bara bli fler. Pauser är okej, och det du har lärt dig finns kvar.</p>
+      </article>
       <article class="card level-card">
         <div class="level-badge" aria-hidden="true">${info.level}</div>
         <div><p class="eyebrow">Nivå ${info.level}</p><h2>${esc(info.title)}</h2><p class="xp-total"><strong>${info.xp}</strong> XP</p></div>
         <div class="level-next">${nextHtml}</div>
       </article>
 
+      <details class="card fold more-fold" data-k="more" ${open('more')}><summary><h2>Visa mer</h2></summary>
+      ${wk.cur.days || wk.prev.days || wk.cur.lessons ? weekCard(wk) : ''}
       <div class="two-col">
         <article class="card goal-card" aria-labelledby="goal-h">
           <h2 id="goal-h">Dagsmål</h2>
@@ -170,21 +185,27 @@ export function render(ctx) {
           </fieldset>
         </article>
 
-        <article class="card streak-card" aria-labelledby="streak-h">
-          <h2 id="streak-h">Din rytm</h2>
+        ${useStreak ? `<article class="card streak-card" aria-labelledby="streak-h">
+          <h2 id="streak-h">Dagar i rad</h2>
           <p class="big-num">${st.streak} <span>${st.streak === 1 ? 'dag i rad' : 'dagar i rad'}</span></p>
           <ol class="week" aria-label="Senaste sju dagarna">
-            ${st.week.map((d) => `<li class="${d.ok ? 'ok' : ''} ${d.frozen ? 'frozen' : ''} ${d.isToday ? 'today' : ''}"><span class="dot" aria-hidden="true">${d.frozen ? '❄' : ''}</span><span>${d.name}</span><span class="sr-only">${d.ok ? 'övat' : d.frozen ? 'frysning' : 'inte övat'}${d.isToday ? ' (i dag)' : ''}</span></li>`).join('')}
+            ${st.week.map((d) => `<li class="${d.ok ? 'ok' : ''} ${d.frozen ? 'frozen' : ''} ${d.isToday ? 'today' : ''}"><span class="dot" aria-hidden="true"></span><span>${d.name}</span><span class="sr-only">${d.ok ? 'kodat' : ''}${d.isToday ? ' (i dag)' : ''}</span></li>`).join('')}
           </ol>
-          <p class="tiny muted">${st.streak === 0 && st.everActive ? 'Välkommen tillbaka! En kort stund i dag räcker för att komma igång igen.' : !st.todayDone && st.streak > 0 ? 'En lektion eller dagens repetition räcker för att hålla rytmen i dag.' : 'Pauser är okej. Det viktiga är att du kommer tillbaka.'}</p>
-          ${st.longest > st.streak ? `<p class="tiny muted">Ditt rekord: ${st.longest} dagar i rad.</p>` : ''}
-          ${nextMilestone(st.streak)}
-          <p class="tiny muted freezes">❄ Missar du en dag eller två i veckan håller sviten ändå. Det du har lärt dig försvinner aldrig, oavsett sviten.</p>
-        </article>
+          ${st.longest > st.streak ? `<p class="tiny muted">Som mest: ${st.longest} dagar i rad.</p>` : ''}
+          <p class="tiny muted">Missar du en dag eller två i veckan fortsätter räkningen ändå. Du kan stänga av den här räkningen under <a href="#/installningar">Inställningar</a>.</p>
+        </article>` : `<article class="card streak-card" aria-labelledby="streak-h">
+          <h2 id="streak-h">Dagar du har kodat</h2>
+          <p class="big-num">${st.daysCoded} <span>${st.daysCoded === 1 ? 'dag' : 'dagar'}</span></p>
+          <ol class="week" aria-label="Senaste sju dagarna">
+            ${st.week.map((d) => `<li class="${d.ok ? 'ok' : ''} ${d.isToday ? 'today' : ''}"><span class="dot" aria-hidden="true"></span><span>${d.name}</span><span class="sr-only">${d.ok ? 'kodat' : ''}${d.isToday ? ' (i dag)' : ''}</span></li>`).join('')}
+          </ol>
+          <p class="tiny muted">Vill du räkna dagar i rad? Slå på det under <a href="#/installningar">Inställningar</a>.</p>
+        </article>`}
       </div>
+      </details>
 
       <details class="card fold" data-k="levels" ${open('levels')}><summary><h2>Alla nivåer</h2></summary>
-        <div class="table-wrap"><table class="levels"><thead><tr><th scope="col">Nivå</th><th scope="col">XP</th><th scope="col">Kunskapskrav</th><th scope="col">Status</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="levels"><thead><tr><th scope="col">Nivå</th><th scope="col">XP</th><th scope="col">Det här behövs</th><th scope="col">Status</th></tr></thead><tbody>
         ${LEVELS.map((L) => {
           const miss = missingReqs(L, info.knowledge);
           const status = L.level <= info.level ? 'Uppnådd' : L.level === info.level + 1 ? 'Nästa' : '';
