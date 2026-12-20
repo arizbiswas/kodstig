@@ -8,8 +8,19 @@ Sammanhang: Kodstig lär ut C#, Python, HTML/CSS med lite JavaScript, samt Git o
 
 // Läggs till när eleven bifogar en övning. Facit hjälper Milo att ge rätt ledtråd,
 // men det får aldrig visas. Svaret filtreras dessutom av guardSolution.
-export function solutionRules(solution) {
-  return `\n\nEleven arbetar med en övning. Här är facit, som BARA är till för dig:\n<facit>\n${solution}\n</facit>\nRegler: Visa aldrig facit, hela lösningen eller rätt svarsalternativ. Ge en ledtråd i taget: peka på var felet finns, förklara begreppet eller visa ett liknande exempel med andra namn och värden. Utgå från testresultatet och elevens egen kod.`;
+// firstAsk: eleven frågar för första gången om övningen. Då frågar Milo tillbaka
+// först ("Vad tror du att rad 2 gör?"), så att eleven själv tänker innan ledtråden.
+export function solutionRules(solution, { firstAsk = false } = {}) {
+  const askBack = firstAsk
+    ? '\nDet här är elevens första fråga om övningen. Svara INTE med en ledtråd än. Ställ i stället en enda kort fråga som får eleven att tänka själv, till exempel "Vad tror du att rad 2 gör?" eller "Vilket värde har variabeln efter första varvet?". Peka gärna på en rad. Högst två meningar.'
+    : '\nEleven har redan fått en motfråga. Ge nu en ledtråd, men fortfarande inte lösningen.';
+  return `\n\nEleven arbetar med en övning. Här är facit, som BARA är till för dig:\n<facit>\n${solution}\n</facit>\nRegler: Visa aldrig facit, hela lösningen eller rätt svarsalternativ. Ge en ledtråd i taget: peka på var felet finns, förklara begreppet eller visa ett liknande exempel med andra namn och värden. Utgå från testresultatet och elevens egen kod.${askBack}`;
+}
+
+function fingerprint(text) {
+  let x = 2166136261;
+  for (const c of String(text)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); }
+  return (x >>> 0).toString(36);
 }
 
 // Tar bort kodblock i svaret som innehåller större delen av facit.
@@ -194,7 +205,12 @@ export class Milo {
     const hardTimer = this.timers.setTimeout(() => { if (gen === this.genToken) this.stop('timeout'); }, TIMEOUT_MS);
     let raw = '';
     try {
-      let system = solution ? MILO_SYSTEM + solutionRules(solution) : MILO_SYSTEM;
+      // Första frågan om just den här övningen: Milo frågar tillbaka först.
+      // Bara ett kort fingeravtryck av facit sparas i samtalet, aldrig facit självt.
+      const mark = solution ? fingerprint(solution) : null;
+      const firstAsk = !this.messages.slice(0, -2).some((m) => m.role === 'assistant' && m.task === mark);
+      if (mark) reply.task = mark;
+      let system = solution ? MILO_SYSTEM + solutionRules(solution, { firstAsk }) : MILO_SYSTEM;
       if (usesPixel(attached) || usesPixel(solution)) system += `\n\n${PIXEL_API[lang === 'csharp' ? 'csharp' : 'python']}`;
       const stream = await this.engine.chat(buildMessages(this.messages.slice(0, -1), system), { max_tokens: RESPONSE_TOKENS });
       for await (const delta of stream) {

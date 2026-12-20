@@ -244,6 +244,7 @@ export class App {
     if ((m = path.match(/^\/(?:testa|fusklapp)\/([\w-]+)$/))) return [TRACKS.find((t) => t.chapters.some((c) => c.id === m[1]))?.id];
     if ((m = path.match(/^\/nivatest\/([\w-]+)$/))) return [m[1]];
     if (path === '/repetition') return sessionTracks(this.store.state);
+    if (path === '/utveckling') return [...new Set(Object.keys(this.store.state.completed).map((id) => LESSON_BY_ID.get(id)?.trackId).filter((t) => t && t !== 'git'))];
     if (path === '/ova') {
       const ch = params.kapitel && TRACKS.find((x) => x.chapters.some((c) => c.id === params.kapitel));
       return ch ? [ch.id] : params.lage ? practiceTracks(this.store.state) : [];

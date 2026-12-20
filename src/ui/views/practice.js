@@ -7,6 +7,7 @@ import { mistakes, mistakeSession, clearMistake, mixedSession, checkableChapters
 import { renderExercise } from '../exercise.js';
 import { trackBadge } from './learn.js';
 import { miloSvg } from '../milo-moods.js';
+import { recordAnswer } from '../../state/memory.js';
 
 const MODES = {
   fel: 'Mina fel',
@@ -88,7 +89,7 @@ export function render(ctx, params = {}) {
         idPrefix: `ova-${lesson.id}-${i}`,
         example: lesson.example,
         soundOn: () => pref(store.state, 'sound'),
-        onAttempt: (ok) => { if (first !== null) return; first = ok; if (ok) right++; onFirst(items[idx], ok); },
+        onAttempt: (ok) => { if (first !== null) return; first = ok; if (ok) right++; store.update((p) => recordAnswer(p, lesson, ex, ok)); onFirst(items[idx], ok); },
         onSolved: () => { const nb = wrap.querySelector('[data-next]'); nb.hidden = false; nb.focus({ preventScroll: true }); },
       });
       wrap.querySelector('.ex-host').append(current.el);

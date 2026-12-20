@@ -1,7 +1,8 @@
 // Min utveckling: nivå och nästa steg, dagsmål, en snäll streak, nivåtabell,
 // spårens framsteg och milstolpar. Detaljerna ligger i utfällbara sektioner.
 import { h, esc, on } from '../dom.js';
-import { TRACKS, LESSONS, TIER_NAMES } from '../../content/index.js';
+import { TRACKS, LESSONS, TIER_NAMES, trackLoaded } from '../../content/index.js';
+import { knowledgeMap, levelChapter } from '../../state/memory.js';
 import { pref, setPref } from '../../state/model.js';
 import { streakInfo, weekSummary, MILESTONES } from '../../state/streak.js';
 import { LEVELS, levelInfo, nextStepAdvice, today, trackProgress, missingReqs, REVIEW_XP, DAILY_XP } from '../../state/progression.js';
@@ -22,6 +23,23 @@ export function milestones(profile) {
 }
 
 const mins = (s) => Math.floor(s / 60);
+
+const MAP_LABEL = { solid: 'Sitter', growing: 'På väg', fading: 'Repetera', new: 'Inte än' };
+// Kunskapskartan: varje begrepp i spåret som sitter, är på väg, behöver repeteras eller inte är börjat.
+function mapHtml(p, openAttr) {
+  const tracks = TRACKS.filter((t) => t.id !== 'git' && trackLoaded(t.id) && LESSONS.some((l) => l.trackId === t.id && p.completed[l.id]));
+  if (!tracks.length) return '';
+  return `<details class="card fold" data-k="map" ${openAttr}><summary><h2>Kunskapskarta</h2></summary>
+    <p class="small muted">Varje begrepp du har övat på. Det som sitter kommer tillbaka mer sällan i repetitionen, och det som håller på att glömmas kommer först.</p>
+    <p class="map-legend small">${Object.entries(MAP_LABEL).map(([k, v]) => `<span class="km km-${k}">${v}</span>`).join(' ')}</p>
+    ${tracks.map((t) => {
+      const lvl = levelChapter(p, t.id);
+      return `<h3>${esc(t.name)}</h3>
+      ${lvl ? `<p class="small">Lagom svårt för dig just nu: <a href="#/lar?kapitel=${lvl.id}">${esc(lvl.title)}</a> (en skattning från dina svar).</p>` : ''}
+      <ul class="kmap">${knowledgeMap(p, t.id).map((c) => `<li class="km km-${c.status}"><span>${esc(c.name)}</span><span class="sr-only">: ${MAP_LABEL[c.status]}</span></li>`).join('')}</ul>`;
+    }).join('')}
+  </details>`;
+}
 
 function nextMilestone(streak) {
   const m = MILESTONES.find((x) => x > streak);
@@ -126,6 +144,8 @@ export function render(ctx) {
         </tbody></table></div>
         <p class="tiny muted">Nivå 9 till 12 kräver lektioner från fortsättningskapitlen, där du skriver kod som en utvecklare gör: felhantering, klasser, algoritmer och större projekt. Den högsta nivån betyder att du har gått igenom de grunder en juniorutvecklare behöver. För ett jobb behövs sedan egna större projekt, verktyg som Git och vana att samarbeta med andra.</p>
       </details>
+
+      ${mapHtml(p, open('map'))}
 
       <details class="card fold" data-k="tracks" ${open('tracks')}><summary><h2>Spåren</h2></summary>
         ${TRACKS.map((t) => {

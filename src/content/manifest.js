@@ -34,7 +34,7 @@ export default [
       "requires": [
        "cs-int"
       ],
-      "exerciseCount": 8,
+      "exerciseCount": 9,
       "reviewable": true
      },
      {
@@ -100,7 +100,7 @@ export default [
       "requires": [
        "cs-while"
       ],
-      "exerciseCount": 9,
+      "exerciseCount": 10,
       "reviewable": true
      }
     ]
@@ -964,7 +964,7 @@ export default [
       "requires": [
        "py-var"
       ],
-      "exerciseCount": 9,
+      "exerciseCount": 10,
       "reviewable": true
      },
      {
@@ -1010,7 +1010,7 @@ export default [
       "requires": [
        "py-if"
       ],
-      "exerciseCount": 9,
+      "exerciseCount": 10,
       "reviewable": true
      },
      {
@@ -1020,7 +1020,7 @@ export default [
       "requires": [
        "py-while"
       ],
-      "exerciseCount": 10,
+      "exerciseCount": 11,
       "reviewable": true
      }
     ]

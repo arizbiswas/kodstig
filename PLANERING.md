@@ -119,6 +119,16 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] Kapitlets uppdrag: en röd tråd per kapitel (Milos bambubutik, ett eget spel, en egen sida) överst på lärstigen.
 - [ ] Senare: ännu fler felsökningsövningar (målet var cirka 200; nu finns 100 Hitta raden och Laga) och Spåra för webb.
 
+### Fas 14: En motor som gör att Kodstig kan växa (steg 6)
+- [x] **Begreppstaggar** på alla övningar (`src/content/concepts.js`, 35 begrepp i Python, C# och webb), framräknade ur koden. Testerna kontrollerar att varje lektion har begrepp och att förkunskaperna kommer före (till exempel jämförelser före if).
+- [x] **Minneskurva per begrepp** (`src/state/memory.js`): p = 2^(−dagar/h), rätt dubblar h, fel halverar den. Varje första försök i lektioner, repetition och Öva räknas. Dagens repetition väljer övningen vars begrepp är närmast att glömmas, och fyller på passet med lektioner vars begrepp håller på att glömmas. Synkas mellan enheter.
+- [x] **Varianter i repetitionen** (`src/engine/variants.js`): Spåra och förutsägelser byter tal, och facit och felalternativ (typiska missförstånd) räknas fram av kodmotorn. 16 övningar har varianter, och testerna kör varje kombination.
+- [x] **Lagom svårt:** en enkel Elo-skattning per spår. Blandat väljer övningar strax över din nivå, och Min utveckling visar vilket kapitel som är lagom svårt just nu.
+- [x] **Innehållsrecept** (`docs/innehallsrecept.md`): lärandemål, aha-ögonblick och missuppfattningar först, sedan övningar i ett format som testerna kontrollerar.
+- [x] **Milo frågar tillbaka först** ("Vad tror du att rad 2 gör?") när eleven frågar om en övning första gången, och ger ledtråden först efter det. Facit sparas aldrig i samtalet.
+- [x] **Kunskapskarta** på Min utveckling: varje begrepp som Sitter, På väg, Repetera eller Inte än.
+- [ ] Senare: adaptivt nivåtest som letar efter luckan med nivåskattningen, och varianter för fler övningstyper.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.

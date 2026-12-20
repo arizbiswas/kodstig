@@ -7,6 +7,9 @@ import { REVIEW_XP, today } from '../../state/progression.js';
 import { sessionFor, recordReview, nextDue, reviewKey } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
 import { streakInfo, milestoneReached } from '../../state/streak.js';
+import { recordAnswer } from '../../state/memory.js';
+import { makeVariant } from '../../engine/variants.js';
+import { runCode } from '../../engine/runner.js';
 
 const fmtDay = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -48,15 +51,25 @@ export function render(ctx) {
     announce(items.length ? 'Dagens repetition är klar.' : 'Inget att repetera just nu.');
   };
 
-  const show = () => {
+  const show = async () => {
     if (current) { current.destroy(); current = null; }
     if (idx >= items.length) return done();
-    const { lesson, i, ex, missed } = items[idx];
+    const { lesson, i, missed } = items[idx];
+    let { ex } = items[idx];
+    // En variant med andra tal, så att man inte bara minns svaret från förra gången.
+    if (ex.vary) {
+      const at = idx;
+      const v = await makeVariant(ex, lesson.lang, { seed: `${day}:${lesson.id}:${i}`, run: (lang, code) => runCode(lang, code, [], {}) }).catch(() => null);
+      if (at !== idx || !el.isConnected) return;
+      if (v) ex = v;
+    }
     let first = null;
     const wrap = h(`<article class="card exercise-card" data-lesson="${lesson.id}" data-i="${i}">
       <p class="eyebrow">Fråga ${idx + 1} av ${items.length} · ${esc(trackById(lesson.trackId).name)}</p>
       <h2 class="step-label">${esc(lesson.title)}</h2>
       ${missed ? '<p class="tiny muted">Den här gick fel förra gången. Ta det lugnt och läs koden noga.</p>' : ''}
+      ${ex.variant ? '<p class="tiny muted">Ny variant: samma idé, andra värden än i lektionen.</p>' : ''}
+      ${items[idx].fading ? '<p class="tiny muted">Det här begreppet höll på att glömmas, så det fick komma tillbaka lite tidigare.</p>' : ''}
       <div class="ex-host"></div>
       <div class="row end nav-row"><button class="btn primary" type="button" data-next hidden>${idx === items.length - 1 ? 'Avsluta' : 'Nästa fråga'}</button></div>
     </article>`);
@@ -69,7 +82,7 @@ export function render(ctx) {
         if (first !== null) return;
         first = ok;
         if (ok) right++;
-        store.update((p) => recordReview(p, lesson.id, i, ok, day));
+        store.update((p) => { recordReview(p, lesson.id, i, ok, day); recordAnswer(p, lesson, ex, ok, day); });
       },
       onSolved: () => {
         const nb = wrap.querySelector('[data-next]');

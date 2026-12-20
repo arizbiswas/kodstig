@@ -3,6 +3,7 @@
 // en rätt besvarad fråga i Mina fel tas bort från listan.
 import { LESSONS, LESSON_BY_ID, TRACKS } from '../content/index.js';
 import { fitsReview } from '../content/assemble.js';
+import { difficulty } from './memory.js';
 
 export const SESSION = 8;
 export const CHECK = { size: 8, earlier: 4 };
@@ -83,7 +84,14 @@ export function mixedSession(profile, rand = Math.random) {
   const picked = [];
   for (const lesson of shuffle(done, rand)) {
     const p = pool(lesson);
-    if (p.length) picked.push(p[Math.floor(rand() * p.length)]);
+    if (!p.length) continue;
+    // Lagom svårt: med en skattad nivå väljs övningen närmast strax över den.
+    const s = profile.skill?.[lesson.trackId];
+    if (s && s.n >= 5) {
+      const target = s.r + 0.3;
+      const best = p.slice().sort((a, b) => Math.abs(difficulty(a.lesson, a.ex) - target) - Math.abs(difficulty(b.lesson, b.ex) - target) || rand() - 0.5)[0];
+      picked.push(best);
+    } else picked.push(p[Math.floor(rand() * p.length)]);
     if (picked.length >= SESSION) break;
   }
   return interleave(picked, rand);

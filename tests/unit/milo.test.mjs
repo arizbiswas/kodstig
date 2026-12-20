@@ -173,9 +173,15 @@ test('med en övning får Milo uppgift, testresultat och facit, men facit visas 
   assert.ok(!shown.includes('return x * 2'), 'facit filtreras bort ur svaret');
   assert.match(shown, /tog bort/);
   assert.ok(!JSON.stringify(m.messages).includes('return x * 2'), 'facit sparas inte i samtalet');
+  // Första frågan om övningen: Milo frågar tillbaka. Andra gången: en ledtråd.
+  assert.match(system.content, /Ställ i stället en enda kort fråga/);
+  const r2 = await m.send('Jag förstår inte', { code: 'x', lang: 'python', context: { prompt: 'Skriv dubbla(x).', solution, result: '' } });
+
+  assert.match(eng.calls[1].messages[0].content, /redan fått en motfråga/);
+  assert.ok(!JSON.stringify(m.messages).includes('return x * 2'), 'facit sparas inte i samtalet');
   // Utan övning är systemprompten den vanliga.
-  await m.send('Tack!');
-  assert.equal(eng.calls[1].messages[0].content, MILO_SYSTEM);
+  const r3 = await m.send('Tack!');
+  assert.equal(eng.calls[2].messages[0].content, MILO_SYSTEM);
 });
 
 test('ledtrådar som bara liknar facit får vara kvar', () => {
