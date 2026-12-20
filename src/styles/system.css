@@ -412,6 +412,8 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .rule-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .rule-input::placeholder { color: rgb(255 255 255 / 55%); }
 .rule-body { margin: 0; padding: 0 .7rem; background: none; color: var(--muted); font-size: .95rem; }
+.rule-file { margin: 0 0 -.2rem; font-family: var(--mono); color: var(--muted); }
+.rule-kw { white-space: nowrap; }
 .rule-keys { grid-column: auto; grid-row: auto; display: flex; flex-wrap: wrap; gap: .35rem; position: static; padding: 0; border: 0; background: none; overflow: visible; }
 .rule-keys .key { background: var(--surface); color: var(--text); border: 2px solid var(--line); }
 .rule-keys .key { min-width: 44px; min-height: 44px; }

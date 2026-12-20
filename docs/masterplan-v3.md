@@ -103,7 +103,7 @@ Rättningen är en ny övningstyp, `rule`, som kör elevens uttryck i Kodstigs e
 
 ### Senare, när ovanstående fungerar
 
-- Samma mönster i C#, webb (bredd vid gränsen) och Git (arbetskopia, index, commit).
+- ~~Samma mönster i C#, webb och Git.~~ Klart 2026-12-20: fyra uppdrag per spår. C# och JavaScript (webbspåret) använder samma testfall som Python men språkets egna regler: C# vägrar `3 < nummer <= 8` som kompilatorn gör, och JavaScript läser det från vänster (uppdraget Biljettkontrollen bygger på just det). Parsern i `src/engine/rule-clike.js` är jämförd med riktig JavaScript (enhetstest) och med riktig C#-kompilator (18 uttryck, 0 skillnader). Git-uppdragen testar en rad i `.gitignore` mot alla filer i ett litet projekt (`src/engine/gitignore.js`, jämförd med riktiga git: 696 fall, 0 skillnader). Valet av .gitignore i stället för arbetskopia/index/commit: det har en tydlig gräns att hitta (en enda fil som avslöjar mönstret) och kan rättas för alla rätta svar.
 - Tänd hamnen (`range` som stannar ett steg för tidigt) och Tänd bryggan (räknare i loop).
 - Kunskapskartan visar datum och handling bakom varje etikett.
 - Lärarhandledning för ett 40-minuterspass med Porten (när zira vill).

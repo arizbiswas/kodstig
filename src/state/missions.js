@@ -50,9 +50,9 @@ export function setResume(p, resume, ts = Date.now()) {
 }
 export const resumeOf = (p) => (p.resume && !p.resume.cleared && p.resume.href ? p.resume : null);
 
-/** Nästa uppdrag att erbjuda: det första som inte är löst. */
-export function nextMission(p) {
-  return MISSIONS.find((m) => !missionState(p, m.id).proofs?.solved) || null;
+/** Nästa uppdrag att erbjuda i ett spår: det första som inte är löst. */
+export function nextMission(p, track = 'python') {
+  return MISSIONS.find((m) => m.track === track && !missionState(p, m.id).proofs?.solved) || null;
 }
 
 /** Belägg som meningar, för slutet av uppdraget och Min utveckling. */
@@ -66,7 +66,7 @@ export function proofLines(p, id) {
       : pr.solved.help === 'hint' ? 'Du löste det med en ledtråd.'
         : 'Du löste det utan hjälp.');
   }
-  if (pr.independent) out.push('Du skrev hela villkoret själv, utan startkod.');
+  if (pr.independent) out.push(m?.lang === 'gitignore' ? 'Du skrev hela raden själv, utan startkod.' : 'Du skrev hela villkoret själv, utan startkod.');
   if (pr.again) out.push('Du löste det igen en annan dag, utan hjälp.');
   return out;
 }

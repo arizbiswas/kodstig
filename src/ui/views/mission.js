@@ -5,16 +5,24 @@
 // → pausa eller fortsätt. Rättningen kör villkoret för varje heltal i uppgiftens
 // intervall, så alla rätta sätt godkänns och varje fel visas med ett motexempel.
 import { h, esc, inline, on, announce } from '../dom.js';
-import { MISSIONS, MISSION_BY_ID, ruleTask } from '../../content/missions.js';
+import { MISSION_BY_ID, missionsFor, ruleTask } from '../../content/missions.js';
 import { checkRule, ruleVars, domainText } from '../../engine/rule.js';
+import { checkIgnore } from '../../engine/gitignore.js';
 import { runCode } from '../../engine/runner.js';
 import { missionState, saveMission, solveMission, setResume, proofLines } from '../../state/missions.js';
 import { playCorrect } from '../media.js';
-import { pythonFile } from './mission-file.js';
+import { missionFile } from './mission-file.js';
 import { miloSvg } from '../milo-moods.js';
 
-const OPS = ['>', '<', '>=', '<=', '==', '!=', 'and', 'or'];
 const runPy = (code) => runCode('python', code);
+
+// Hur uppdraget ser ut i varje språk. Rättningen är densamma: alla värden testas.
+const LANGS = {
+  python: { name: 'Python', pre: 'if', post: ':', body: (a) => `    ${a}`, ops: ['>', '<', '>=', '<=', '==', '!=', 'and', 'or'], t: 'True', f: 'False', file: 'Python-fil' },
+  csharp: { name: 'C#', pre: 'if (', post: ')', body: (a) => `{\n    ${a}\n}`, ops: ['>', '<', '>=', '<=', '==', '!=', '&&', '||'], t: 'true', f: 'false', file: 'C#-fil' },
+  js: { name: 'JavaScript', pre: 'if (', post: ') {', body: (a) => `  ${a}\n}`, ops: ['>', '<', '>=', '<=', '===', '!==', '&&', '||'], t: 'true', f: 'false', file: 'JavaScript-fil' },
+  gitignore: { name: 'Git', pre: '', post: '', body: () => '', ops: ['*', '?', '/', '.', '**'], t: 'true', f: 'false', file: '.gitignore-fil', git: true },
+};
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 // "3 nycklar", "1 nyckel", "gaster = 3, platser = 3"
@@ -52,7 +60,15 @@ export function render(ctx, id, params = {}) {
   const vars = ruleVars(task);
   const saved = missionState(store.state, m.id);
   const nextM = m.next && MISSION_BY_ID.get(m.next.id);
-  const idx = MISSIONS.indexOf(m);
+  const L = LANGS[m.lang || 'python'];
+  const list = missionsFor(m.track || 'python');
+  const idx = list.indexOf(m);
+  const check = (expr, opts = {}) => (L.git ? Promise.resolve(checkIgnore(task, expr, opts)) : checkRule(task, expr, runPy, { ...opts, lang: m.lang || 'python' }));
+  const tf = (b) => (b ? L.t : L.f);
+  const examples = m.example ? [m.example] : task.acceptedExamples;
+  const W = L.git
+    ? { one: 'fil', One: 'Fil', all: 'Testa alla filer', allN: 'filer', follow: 'Följ matchningen', who: 'Mönstret', whoL: 'mönstret', rule: 'mönstret' }
+    : { one: 'värde', One: 'Värde', all: 'Kör alla testvärden', allN: 'testvärden', follow: 'Följ jämförelsen', who: 'Koden', whoL: 'koden', rule: 'villkoret' };
 
   // Arbetsläget i minnet. Sparas med en kort fördröjning.
   // Spela om: börja från startkoden igen. Beläggen finns kvar.
@@ -69,11 +85,11 @@ export function render(ctx, id, params = {}) {
   };
 
   const el = h(`<section class="page narrow mission" aria-labelledby="ms-h">
-    <p class="mission-crumb small"><a href="#/lar">Lärstigen</a> · Uppdrag ${idx + 1} av ${MISSIONS.length}</p>
+    <p class="mission-crumb small"><a href="#/lar">Lärstigen</a> · Uppdrag ${idx + 1} av ${list.length}</p>
     <header class="mission-head">
       <span class="mission-milo" aria-hidden="true">${miloSvg('wave', { decorative: true })}</span>
       <div>
-        <p class="eyebrow">Uppdrag · Python · cirka ${m.minutes} minuter</p>
+        <p class="eyebrow">Uppdrag · ${esc(L.name)} · cirka ${m.minutes} minuter</p>
         <h1 id="ms-h">${esc(m.title)}</h1>
       </div>
     </header>
@@ -84,21 +100,22 @@ export function render(ctx, id, params = {}) {
       <p class="muted small">${inline(m.intro)}</p>
       <div class="scene-now" aria-live="off"></div>
       <form class="rule-form" novalidate>
-        <label class="rule-label" for="ms-rule">${m.starter ? 'Villkoret i koden. Du får ändra det.' : 'Skriv villkoret'}</label>
-        <div class="rule-line"><code class="rule-kw" aria-hidden="true">if</code><input id="ms-rule" class="rule-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="${esc(vars.length > 1 ? 'gaster ... platser' : `${vars[0]} ...`)}" aria-describedby="ms-rule-help"><code class="rule-kw" aria-hidden="true">:</code></div>
-        <pre class="rule-body" aria-hidden="true"><code>    ${esc(m.action)}</code></pre>
-        <div class="key-row rule-keys" role="toolbar" aria-label="Jämförelsetecken">${OPS.map((o) => `<button type="button" class="key" data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>
-        <p class="tiny muted" id="ms-rule-help">Testas med alla heltal: ${esc(domainText(task))}.</p>
+        <label class="rule-label" for="ms-rule">${L.git ? (m.starter ? 'Raden i .gitignore. Du får ändra den.' : 'Skriv raden i .gitignore') : m.starter ? 'Villkoret i koden. Du får ändra det.' : 'Skriv villkoret'}</label>
+        ${L.git ? '<p class="rule-file tiny" aria-hidden="true">.gitignore</p>' : ''}
+        <div class="rule-line${L.git ? ' git' : ''}">${L.pre ? `<code class="rule-kw" aria-hidden="true">${esc(L.pre)}</code>` : ''}<input id="ms-rule" class="rule-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="${esc(L.git ? 'mönster' : vars.length > 1 ? 'gaster ... platser' : `${vars[0]} ...`)}" aria-describedby="ms-rule-help">${L.post ? `<code class="rule-kw" aria-hidden="true">${esc(L.post)}</code>` : ''}</div>
+        ${L.body(m.action) ? `<pre class="rule-body" aria-hidden="true"><code>${esc(L.body(m.action))}</code></pre>` : ''}
+        <div class="key-row rule-keys" role="toolbar" aria-label="${L.git ? 'Tecken i mönster' : 'Jämförelsetecken'}">${L.ops.map((o) => `<button type="button" class="key" data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+        <p class="tiny muted" id="ms-rule-help">${L.git ? `Testas mot ${esc(domainText(task))}.` : `Testas med alla heltal: ${esc(domainText(task))}.`}</p>
         <p class="rule-changed tiny" hidden>Du har ändrat villkoret sedan senaste körningen.</p>
       </form>
     </article>
 
     <section class="card stack mission-probe" aria-labelledby="ms-probe-h">
-      <h2 id="ms-probe-h">${m.starter ? 'Vilket värde är smartast att prova?' : 'Vad ska hända vid gränsen?'}</h2>
-      <p class="muted small">${m.starter ? 'Välj ett värde. Det gör inget om det fungerar, då vet du mer om var felet inte är.' : 'Prova ett värde för att se målet, före eller efter att du skrivit villkoret.'}</p>
+      <h2 id="ms-probe-h">${L.git ? (m.starter ? 'Vilken fil är smartast att prova?' : 'Vad ska hända med filerna?') : m.starter ? 'Vilket värde är smartast att prova?' : 'Vad ska hända vid gränsen?'}</h2>
+      <p class="muted small">${L.git ? (m.starter ? 'Välj en fil. Det gör inget om den blir rätt, då vet du mer om var felet inte är.' : 'Prova en fil för att se målet, före eller efter att du skrivit raden.') : m.starter ? 'Välj ett värde. Det gör inget om det fungerar, då vet du mer om var felet inte är.' : 'Prova ett värde för att se målet, före eller efter att du skrivit villkoret.'}</p>
       <div class="row gap wrap probe-picks">
         ${m.probes.map((p, k) => `<button class="btn secondary small" type="button" data-probe="${k}">${esc(valueText(m, task, asInput(task, p)))}</button>`).join('')}
-        <button class="btn ghost small" type="button" data-run-all>Kör alla testvärden</button>
+        <button class="btn ghost small" type="button" data-run-all>${W.all}</button>
       </div>
       <div class="probe-results"></div>
       <div class="feedback mission-fb" role="status" aria-live="polite"></div>
@@ -149,9 +166,9 @@ export function render(ctx, id, params = {}) {
   // ---------- Undersök: ett värde i taget ----------
   const caseRow = (c, { follow = true } = {}) => `<li class="case ${c.ok ? 'ok' : 'miss'}">
     <span class="case-val">${esc(valueText(m, task, c.input))}</span>
-    <span class="case-res">Koden: <strong>${esc(c.got === null ? '?' : c.got ? m.yes : m.no)}</strong> · Målet: <strong>${esc(c.expected ? m.yes : m.no)}</strong></span>
+    <span class="case-res">${W.who}: <strong>${esc(c.got === null ? '?' : c.got ? m.yes : m.no)}</strong> · Målet: <strong>${esc(c.expected ? m.yes : m.no)}</strong></span>
     <span class="case-mark">${c.ok ? '<span aria-hidden="true">✓</span><span class="sr-only">stämmer</span>' : '<span aria-hidden="true">✗</span><span class="sr-only">stämmer inte</span>'}</span>
-    ${follow ? `<details class="follow"><summary>Följ jämförelsen</summary><p><code>${esc(c.shown)}</code> blir <code>${c.got ? 'True' : 'False'}</code>, så koden säger ${esc(c.got ? m.yes : m.no).toLowerCase()}. ${c.ok ? 'Det stämmer med målet.' : `Målet är ${esc(c.expected ? m.yes : m.no).toLowerCase()}.`}</p></details>` : ''}
+    ${follow ? `<details class="follow"><summary>${W.follow}</summary><p>${L.git ? esc(c.shown) : `<code>${esc(c.shown)}</code> blir <code>${tf(c.got)}</code>, så koden säger ${esc(c.got ? m.yes : m.no).toLowerCase()}.`} ${c.ok ? 'Det stämmer med målet.' : `Målet är ${esc(c.expected ? m.yes : m.no).toLowerCase()}.`}</p>${!c.ok && m.aha ? `<p class="small">${esc(m.aha)}</p>` : ''}</details>` : ''}
   </li>`;
 
   const probe = async (inputV, own) => {
@@ -161,28 +178,28 @@ export function render(ctx, id, params = {}) {
       const want = task.tests.find((t) => sameInput(t.input, inputV))?.expected;
       showScene(inputV, null);
       fb.className = 'feedback mission-fb info';
-      fb.textContent = `Vid ${valueText(m, task, inputV)} ska svaret vara ”${want ? m.yes : m.no}”. Skriv sedan ett villkor som stämmer för alla värden.`;
+      fb.textContent = L.git ? `Filen ${valueText(m, task, inputV)} ska bli ”${want ? m.yes : m.no}”. Skriv sedan ett mönster som stämmer för alla filer.` : `Vid ${valueText(m, task, inputV)} ska svaret vara ”${want ? m.yes : m.no}”. Skriv sedan ett villkor som stämmer för alla värden.`;
       return;
     }
-    const r = await checkRule(task, expr, runPy, { only: [inputV] });
+    const r = await check(expr, { only: [inputV] });
     if (r.kind !== 'mismatch' && r.kind !== 'pass') { showLint(r); return; }
     const c = r.cases[0];
     showScene(inputV, c.got);
     s.tested = [...s.tested.filter((t) => !sameInput(asInput(task, t), inputV)), inputV];
     // Visa alla provade värden: kör dem igen så att de gäller det nuvarande villkoret.
-    const all = await checkRule(task, expr, runPy, { only: s.tested.map((t) => asInput(task, t)) });
-    if (all.cases.length) results.innerHTML = `<p class="tiny muted">Provade värden med villkoret <code>${esc(norm(expr))}</code></p><ul class="cases">${all.cases.map((x) => caseRow(x)).join('')}</ul>`;
+    const all = await check(expr, { only: s.tested.map((t) => asInput(task, t)) });
+    if (all.cases.length) results.innerHTML = `<p class="tiny muted">Provade ${L.git ? 'filer med mönstret' : 'värden med villkoret'} <code>${esc(norm(expr))}</code></p><ul class="cases">${all.cases.map((x) => caseRow(x)).join('')}</ul>`;
     s.runDraft = norm(expr);
     changed.hidden = true;
     if (!c.ok) {
       const first = own && !s.found && m.starter;
       if (first) { s.found = true; persist({ proofs: { found: { at: new Date().toISOString() } } }, true); }
       fb.className = `feedback mission-fb ${first ? 'found' : 'bad'}`;
-      fb.innerHTML = `<strong>${first ? 'Du hittade fallet som skiljer reglerna åt.' : 'Här slår regeln fel.'}</strong> Vid ${esc(valueText(m, task, inputV))} säger koden ”${esc(c.got ? m.yes : m.no)}”, men målet är ”${esc(c.expected ? m.yes : m.no)}”. Öppna ”Följ jämförelsen” eller ändra villkoret och prova igen.`;
+      fb.innerHTML = `<strong>${first ? 'Du hittade fallet som skiljer reglerna åt.' : 'Här slår regeln fel.'}</strong> Vid ${esc(valueText(m, task, inputV))} säger ${W.whoL} ”${esc(c.got ? m.yes : m.no)}”, men målet är ”${esc(c.expected ? m.yes : m.no)}”. Öppna ”${W.follow}” eller ändra ${W.rule} och prova igen.`;
       report.hidden = false;
     } else {
       fb.className = 'feedback mission-fb info';
-      fb.textContent = `Det stämmer vid ${valueText(m, task, inputV)}. ${m.starter && !s.found ? 'Finns det en gräns vi inte har provat?' : 'Prova ett annat värde, eller kör alla testvärden.'}`;
+      fb.textContent = `Det stämmer vid ${valueText(m, task, inputV)}. ${m.starter && !s.found ? (L.git ? 'Finns det en fil vi inte har provat?' : 'Finns det en gräns vi inte har provat?') : L.git ? 'Prova en annan fil, eller testa alla filer.' : 'Prova ett annat värde, eller kör alla testvärden.'}`;
     }
     announce(fb.textContent);
     persist();
@@ -198,7 +215,7 @@ export function render(ctx, id, params = {}) {
   // ---------- Ändra: alla testvärden ----------
   const runAll = async () => {
     const expr = input.value;
-    const r = await checkRule(task, expr, runPy);
+    const r = await check(expr);
     if (r.kind !== 'mismatch' && r.kind !== 'pass') { showLint(r); return; }
     s.lastRun = r;
     s.runDraft = norm(expr);
@@ -208,10 +225,10 @@ export function render(ctx, id, params = {}) {
       showScene(asInput(task, m.boundary), true);
       results.innerHTML = vars.length === 1 ? `<ul class="cases compact">${r.cases.map((c) => caseRow(c, { follow: false })).join('')}</ul>` : '';
       fb.className = 'feedback mission-fb good';
-      const other = task.acceptedExamples.length && !task.acceptedExamples.some((a) => norm(a) === norm(expr));
-      fb.innerHTML = `<strong>Alla ${n} testvärden fungerar</strong> (${esc(r.domain)}). ${helpWord() ? `Du fick det att fungera ${helpWord()}. Det är helt okej.` : ''}${other ? `<br>Ditt villkor är skrivet på ett annat sätt än vårt förslag <code>${esc(task.acceptedExamples[0])}</code>. Båda är rätt för heltal.` : ''}`;
+      const other = examples.length && !examples.some((a) => norm(a) === norm(expr));
+      fb.innerHTML = `<strong>Alla ${n} ${W.allN} fungerar</strong> (${esc(r.domain)}). ${helpWord() ? `Du fick det att fungera ${helpWord()}. Det är helt okej.` : ''}${other ? (L.git ? `<br>Ditt mönster är skrivet på ett annat sätt än vårt förslag <code>${esc(examples[0])}</code>. Båda ger samma resultat för alla filerna.` : `<br>Ditt villkor är skrivet på ett annat sätt än vårt förslag <code>${esc(examples[0])}</code>. Båda är rätt för heltal.`) : ''}`;
       report.hidden = true;
-      announce(`Alla ${n} testvärden fungerar.`);
+      announce(`Alla ${n} ${W.allN} fungerar.`);
       finish();
       return;
     }
@@ -219,9 +236,9 @@ export function render(ctx, id, params = {}) {
     showScene(f.input, f.got);
     results.innerHTML = vars.length === 1 ? `<ul class="cases compact">${r.cases.map((c) => caseRow(c, { follow: !c.ok })).join('')}</ul>` : `<ul class="cases">${caseRow(f)}</ul>`;
     fb.className = 'feedback mission-fb bad';
-    fb.innerHTML = `<strong>${r.mismatches} av ${n} testvärden stämmer inte än.</strong> Det första är ${esc(valueText(m, task, f.input))}: koden säger ”${esc(f.got ? m.yes : m.no)}”, målet är ”${esc(f.expected ? m.yes : m.no)}”.`;
+    fb.innerHTML = `<strong>${r.mismatches} av ${n} ${W.allN} stämmer inte än.</strong> Det första är ${esc(valueText(m, task, f.input))}: ${W.whoL} säger ”${esc(f.got ? m.yes : m.no)}”, målet är ”${esc(f.expected ? m.yes : m.no)}”.`;
     report.hidden = false;
-    announce(`${r.mismatches} av ${n} testvärden stämmer inte än.`);
+    announce(`${r.mismatches} av ${n} ${W.allN} stämmer inte än.`);
     persist();
   };
 
@@ -242,11 +259,11 @@ export function render(ctx, id, params = {}) {
     let diff = '';
     if (m.starter && norm(input.value) !== norm(m.starter)) {
       const probes = m.probes.map((p) => asInput(task, p));
-      const before = await checkRule(task, m.starter, runPy, { only: probes });
-      const after = await checkRule(task, input.value, runPy, { only: probes });
+      const before = await check(m.starter, { only: probes });
+      const after = await check(input.value, { only: probes });
       if (before.cases.length && after.cases.length) {
         diff = `<details class="diff"><summary>Se skillnaden</summary><table class="diff-table"><caption class="sr-only">Före och efter din ändring</caption>
-          <thead><tr><th scope="col">Värde</th><th scope="col">Före: <code>${esc(m.starter)}</code></th><th scope="col">Nu: <code>${esc(norm(input.value))}</code></th></tr></thead>
+          <thead><tr><th scope="col">${W.One}</th><th scope="col">Före: <code>${esc(m.starter)}</code></th><th scope="col">Nu: <code>${esc(norm(input.value))}</code></th></tr></thead>
           <tbody>${probes.map((p, k) => `<tr${before.cases[k].got !== after.cases[k].got ? ' class="changed"' : ''}><th scope="row">${esc(valueText(m, task, p))}</th><td>${esc(before.cases[k].got ? m.yes : m.no)}</td><td>${esc(after.cases[k].got ? m.yes : m.no)}</td></tr>`).join('')}</tbody></table></details>`;
       }
     }
@@ -256,7 +273,7 @@ export function render(ctx, id, params = {}) {
       ${diff}
       ${first ? '<p class="tiny muted">+15 XP. Ett löst uppdrag räknas som en lektion i din svit.</p>' : ''}
       <div class="row gap wrap">
-        <button class="btn ghost small" type="button" data-download>Ta med koden som Python-fil</button>
+        <button class="btn ghost small" type="button" data-download>Ta med koden som ${esc(L.file)}</button>
         ${m.variant ? `<button class="btn ghost small" type="button" data-variant>Gör en egen version: ${esc(m.variant.title.toLowerCase())}</button>` : ''}
       </div>
       <div class="variant-box"></div>
@@ -303,9 +320,9 @@ export function render(ctx, id, params = {}) {
     const f = s.lastRun?.first;
     const body = report.querySelector('.report-body');
     body.innerHTML = `
-      ${f ? `<p>Så här skiljer sig ditt villkor: vid ${esc(valueText(m, task, f.input))} blir <code>${esc(f.shown)}</code> <code>${f.got ? 'True' : 'False'}</code>, men målet säger ${esc(f.expected ? m.yes : m.no).toLowerCase()}.</p>` : '<p>Kör alla testvärden först, så ser du vilket värde som skiljer sig.</p>'}
+      ${f ? (L.git ? `<p>Så här skiljer sig ditt mönster: ${esc(f.shown)} Målet säger ${esc(f.expected ? m.yes : m.no).toLowerCase()}.</p>` : `<p>Så här skiljer sig ditt villkor: vid ${esc(valueText(m, task, f.input))} blir <code>${esc(f.shown)}</code> <code>${tf(f.got)}</code>, men målet säger ${esc(f.expected ? m.yes : m.no).toLowerCase()}.</p>`) : `<p>${L.git ? 'Testa alla filer först, så ser du vilken fil som skiljer sig.' : 'Kör alla testvärden först, så ser du vilket värde som skiljer sig.'}</p>`}
       <p class="small">Om du ändå tror att Kodstig rättar fel kan du kopiera en rapport och skicka den till den som gör Kodstig. Ingenting skickas automatiskt.</p>
-      <label class="row gap small"><input type="checkbox" data-report-code> Ta med mitt villkor i rapporten</label>
+      <label class="row gap small"><input type="checkbox" data-report-code> Ta med ${W.rule === 'mönstret' ? 'mitt mönster' : 'mitt villkor'} i rapporten</label>
       <div class="row gap wrap"><button class="btn ghost small" type="button" data-report-copy>Kopiera rapporten</button></div>
       <p class="tiny muted" role="status" aria-live="polite" data-report-msg></p>`;
   };
@@ -327,7 +344,7 @@ export function render(ctx, id, params = {}) {
     }),
     on(el, 'click', '[data-op]', (e, b) => {
       const op = b.dataset.op;
-      const word = /^[a-z]+$/.test(op);
+      const word = /^[a-z]+$/.test(op) || op === '&&' || op === '||';
       const st = input.selectionStart ?? input.value.length;
       const en = input.selectionEnd ?? st;
       const before = input.value.slice(0, st);
@@ -344,7 +361,7 @@ export function render(ctx, id, params = {}) {
     on(el, 'click', '[data-example]', () => {
       setHelp('example');
       tip.hidden = false;
-      tip.innerHTML = `<p><strong>Ett exempel som fungerar:</strong> <code>${esc(task.acceptedExamples[0])}</code></p><p class="small">Ditt eget villkor står kvar i fältet. Skriv det själv, så lär du dig mer än av att kopiera. Nästa uppdrag kan du göra utan exempel.</p>`;
+      tip.innerHTML = `<p><strong>Ett exempel som fungerar:</strong> <code>${esc(examples[0])}</code></p><p class="small">Ditt eget villkor står kvar i fältet. Skriv det själv, så lär du dig mer än av att kopiera. Nästa uppdrag kan du göra utan exempel.</p>`;
     }),
     on(el, 'click', '[data-report-copy]', async () => {
       const msg = report.querySelector('[data-report-msg]');
@@ -353,8 +370,9 @@ export function render(ctx, id, params = {}) {
     }),
     on(el, 'click', '[data-download]', () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([pythonFile(m, task, input.value)], { type: 'text/x-python;charset=utf-8' }));
-      a.download = `${m.id}.py`;
+      const file = missionFile(m, task, input.value);
+      a.href = URL.createObjectURL(new Blob([file.text], { type: `${file.type};charset=utf-8` }));
+      a.download = file.name;
       document.body.append(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -374,7 +392,7 @@ export function render(ctx, id, params = {}) {
   // Redan löst tidigare: visa beläggen direkt, men låt eleven prova igen.
   if (replay) {
     fb.className = 'feedback mission-fb info';
-    fb.textContent = m.starter ? 'Spela om: koden är trasig igen. Vilket värde avslöjar felet den här gången?' : 'Spela om: fältet är tomt igen. Kan du skriva villkoret utan att titta på förra lösningen?';
+    fb.textContent = m.starter ? `Spela om: koden är trasig igen. Vilket ${W.one === 'fil' ? 'fil' : 'värde'} avslöjar felet den här gången?` : `Spela om: fältet är tomt igen. Kan du skriva ${W.rule} utan att titta på förra lösningen?`;
   } else if (s.solved) {
     fb.className = 'feedback mission-fb info';
     fb.textContent = 'Du har redan löst det här uppdraget. Du får prova igen, till exempel genom att hitta värdet som avslöjar felet i startkoden.';
@@ -393,8 +411,8 @@ export function render(ctx, id, params = {}) {
         const last = s.lastRun?.first;
         const lastProbe = s.tested.length ? asInput(task, s.tested[s.tested.length - 1]) : null;
         const text = last
-          ? `Vid ${valueText(m, task, last.input)} säger koden ${(last.got ? m.yes : m.no).toLowerCase()}, men målet är ${(last.expected ? m.yes : m.no).toLowerCase()}. Vill du följa jämförelsen?`
-          : lastProbe ? `Du provade ${valueText(m, task, lastProbe)}. Vilket värde vill du prova härnäst?` : `Du har börjat på ${m.title.toLowerCase()}. Kör alla testvärden och se var det skiljer sig.`;
+          ? `Vid ${valueText(m, task, last.input)} säger ${W.whoL} ${(last.got ? m.yes : m.no).toLowerCase()}, men målet är ${(last.expected ? m.yes : m.no).toLowerCase()}. Vill du ${W.follow.toLowerCase()}?`
+          : lastProbe ? `Du provade ${valueText(m, task, lastProbe)}. Vilket värde vill du prova härnäst?` : `Du har börjat på ${m.title.toLowerCase()}. ${W.all} och se var det skiljer sig.`;
         store.update((p) => { saveMission(p, m.id, { draft: s.draft, tested: s.tested, help: s.help }); setResume(p, { href: `#/uppdrag/${m.id}`, title: m.title, text }); return p; });
       } else persist({}, true);
     },

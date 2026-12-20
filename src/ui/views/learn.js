@@ -162,7 +162,7 @@ export function render(ctx, params = {}) {
       ${newcomer ? '<p class="tiny plan-link">Ny här? <a href="#/start">Gör din plan</a>. Tre frågor, en halv minut.</p>' : ''}
     </article>`;
     // Uppdrag (Masterplan V3): ett litet problem att laga, för den som vill.
-    const mission = track.id === 'python' ? nextMission(store.state) : null;
+    const mission = nextMission(store.state, track.id);
     const resume = resumeOf(store.state);
     if (mission && !(resume && resume.href === `#/uppdrag/${mission.id}`)) {
       slot.insertAdjacentHTML('beforeend', `<article class="card mission-card"><p class="eyebrow">Uppdrag · cirka ${mission.minutes} minuter</p>

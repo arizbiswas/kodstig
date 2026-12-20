@@ -585,7 +585,7 @@ async function main() {
         await page.locator('[data-check]').click();
         await page.locator('.answer-bar.is-bad').waitFor();
         await scan('lektion, fel svar');
-        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1', 'lektion/sql-intro', 'lektion/ai-what', 'uppdrag/porten']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1', 'lektion/sql-intro', 'lektion/ai-what', 'uppdrag/porten', 'uppdrag/cs-biljetten', 'uppdrag/js-biljetten', 'uppdrag/git-bygg']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
         await page.goto(`${BASE}#/start`);
         await page.locator('[data-aim]').first().waitFor();
         await scan('kom igång');
@@ -1403,6 +1403,69 @@ async function main() {
       await context.close();
     });
 
+    // Samma uppdragsmönster i C#, JavaScript och Git, på dator och mobil.
+    for (const device of ['dator', 'mobil']) {
+      await check(`Uppdrag i C#, JavaScript och Git (${device})`, async () => {
+        const opts = device === 'mobil' ? { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true } : {};
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+        const page = await context.newPage();
+        page.errors = [];
+        page.on('pageerror', (e) => page.errors.push(e.message));
+        // C#: två jämförelser i rad går inte att kompilera, och det sägs innan något körs.
+        await page.goto(`${BASE}#/uppdrag/cs-biljetten`);
+        await page.locator('#ms-rule').waitFor();
+        assert(/C#/.test(await page.locator('.mission-head .eyebrow').textContent()), 'C# i rubriken');
+        eq(await page.locator('#ms-rule').inputValue(), '3 < nummer && nummer <= 8', 'C#-startkoden');
+        await page.locator('[data-probe="0"]').click();
+        await page.locator('.case.miss').waitFor();
+        await page.locator('#ms-rule').fill('3 <= nummer <= 8');
+        await page.locator('#ms-rule').press('Enter');
+        await page.waitForFunction(() => /I C# går det inte/.test(document.querySelector('.mission-fb').textContent));
+        await page.locator('#ms-rule').fill('nummer >= 3 && nummer <= 8');
+        await page.locator('#ms-rule').press('Enter');
+        await page.locator('.mission-done:not([hidden])').waitFor();
+        assert(/Alla 11 testvärden fungerar/.test(await page.locator('.mission-fb').textContent()), 'C# alla värden');
+        assert(/C#-fil/.test(await page.locator('[data-download]').textContent()), 'C#-fil att ta med');
+        // JavaScript: koden ser rätt ut men släpper in nummer 9. Förklaringen visas.
+        await page.goto(`${BASE}#/uppdrag/js-biljetten`);
+        await page.locator('#ms-rule').waitFor();
+        await page.locator('[data-probe="1"]').click();
+        await page.locator('.case.miss').waitFor();
+        await page.locator('.case.miss .follow summary').click();
+        const follow = await page.locator('.case.miss .follow').textContent();
+        assert(follow.includes('3 <= 9 <= 8') && /räknar från vänster/.test(follow), 'JavaScript-förklaringen');
+        await page.locator('#ms-rule').fill('nummer >= 3');
+        await page.locator('[data-op="&&"]').click();
+        eq(await page.locator('#ms-rule').inputValue(), 'nummer >= 3 && ', '&& med mellanslag');
+        await page.locator('#ms-rule').fill('nummer >= 3 && nummer <= 8');
+        await page.locator('[data-run-all]').click();
+        await page.locator('.mission-done:not([hidden])').waitFor();
+        // Git: en rad i .gitignore testas mot alla filer.
+        await page.goto(`${BASE}#/uppdrag/git-loggar`);
+        await page.locator('#ms-rule').waitFor();
+        await page.locator('[data-probe="1"]').click();
+        await page.locator('.case.miss').waitFor();
+        assert(/Du hittade fallet/.test(await page.locator('.mission-fb').textContent()), 'git: eget avslöjande test');
+        await page.locator('#ms-rule').fill('!*.log');
+        await page.locator('#ms-rule').press('Enter');
+        await page.waitForFunction(() => /ignorera inte/.test(document.querySelector('.mission-fb').textContent));
+        await page.locator('#ms-rule').fill('*.log');
+        await page.locator('[data-run-all]').click();
+        await page.locator('.mission-done:not([hidden])').waitFor();
+        assert(/Alla 6 filer fungerar/.test(await page.locator('.mission-fb').textContent()), 'git: alla filer');
+        assert(await noHorizontalScroll(page), 'ingen sidledes scroll');
+        // Lärstigen i Git-spåret erbjuder nästa Git-uppdrag.
+        await page.locator('[data-pause]').click();
+        await page.locator('#learn-h').waitFor();
+        await page.locator('.resume-card').waitFor();
+        assert(/Hemliga filer/.test(await page.locator('.resume-card').textContent()), 'nästa git-uppdrag först på lärstigen');
+        await page.locator('[data-track="csharp"]').click();
+        await page.locator('.mission-card').waitFor();
+        assert(/Laga porten/.test(await page.locator('.mission-card').textContent()), 'första olösta C#-uppdraget');
+        eq(page.errors.length, 0, page.errors.join('\n'));
+        await context.close();
+      });
+    }
     // Masterplan V3: uppdraget Porten → Hissen, på dator och mobil, med tangentbordet.
     for (const device of ['dator', 'mobil']) {
       await check(`Uppdrag: hitta felet, laga porten, fortsätt där du var (${device})`, async () => {
