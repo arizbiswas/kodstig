@@ -55,6 +55,7 @@ export function xpOf(profile) {
   for (const key of Object.keys(profile.bonuses || {})) {
     if (key.startsWith('review:')) bonusXp += REVIEW_XP;
     else if (key.startsWith('daily:')) bonusXp += DAILY_XP;
+    else if (key.startsWith('mission:')) bonusXp += Number(profile.bonuses[key].xp) || 0;
   }
   return { lessonXp, bonusXp, total: lessonXp + bonusXp };
 }

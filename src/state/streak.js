@@ -25,6 +25,8 @@ export function streakInfo(profile, now = new Date()) {
   const bonusKeys = Object.keys(profile.bonuses || {});
   const reviewDays = new Set(bonusKeys.filter((k) => /^review:/.test(k)).map((k) => k.split(':')[1]));
   const dailyDays = new Set(bonusKeys.filter((k) => /^daily:/.test(k)).map((k) => k.split(':')[1]));
+  // Ett löst uppdrag räknas som en lektion.
+  for (const k of bonusKeys) if (/^mission:/.test(k) && profile.bonuses[k].at) doneDays.add(today(new Date(profile.bonuses[k].at)));
   const counts = (d) => doneDays.has(d) || reviewDays.has(d) || dailyDays.has(d);
   const t = today(now);
   const countDays = [...doneDays, ...reviewDays, ...dailyDays].filter((d) => d <= t).sort();

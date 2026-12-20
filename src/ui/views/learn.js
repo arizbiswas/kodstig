@@ -16,6 +16,7 @@ import { weekCard } from './progress.js';
 import { isMastered } from '../../state/practice.js';
 import { SCENARIOS } from '../../content/scenarios.js';
 import { activityByDay } from '../../state/model.js';
+import { resumeOf, setResume, nextMission } from '../../state/missions.js';
 
 // Ett litet märke per spår: färg och kort tecken, aldrig bara färg.
 export const TRACK_BADGE = { python: 'Py', csharp: 'C#', web: '</>', git: 'git', sql: 'SQL', ai: 'AI' };
@@ -24,7 +25,7 @@ export const trackBadge = (id, cls = '') => `<span class="track-badge ${cls}" da
 // Sicksack för noderna på spelbrädet: -1 till 1, multipliceras med en bredd i CSS.
 const ZIG = [0, 0.55, 0.9, 0.55, 0, -0.55, -0.9, -0.55];
 
-// Dagar sedan eleven senast övade (för Milo som sover efter en lång paus).
+// Dagar sedan eleven senast övade (för Välkommen tillbaka).
 export function daysAway(profile, now = new Date()) {
   const days = [...Object.keys(activityByDay(profile)), ...Object.values(profile.completed || {}).map((c) => String(c.at).slice(0, 10))].sort();
   const last = days[days.length - 1];
@@ -157,15 +158,32 @@ export function render(ctx, params = {}) {
       ${fresh ? `<p class="tiny placement-link">Kan du redan lite ${esc(track.name)}? <a href="#/nivatest/${track.id}">Gör nivåtestet</a> och börja på rätt ställe.</p>` : ''}
       ${newcomer ? '<p class="tiny plan-link">Ny här? <a href="#/start">Gör din plan</a>. Tre frågor, en halv minut.</p>' : ''}
     </article>`;
-    // Välkommen tillbaka efter en lång paus: börja mjukt, utan skuld.
+    // Uppdrag (Masterplan V3): ett litet problem att laga, för den som vill.
+    const mission = track.id === 'python' ? nextMission(store.state) : null;
+    const resume = resumeOf(store.state);
+    if (mission && !(resume && resume.href === `#/uppdrag/${mission.id}`)) {
+      slot.insertAdjacentHTML('beforeend', `<article class="card mission-card"><p class="eyebrow">Uppdrag · cirka ${mission.minutes} minuter</p>
+        <h2>${esc(mission.title)}</h2><p class="muted">${esc(mission.teaser)}</p>
+        <a class="btn secondary" href="#/uppdrag/${mission.id}">Öppna uppdraget</a></article>`);
+    }
+    // Fortsätt där du var: koden och tanken finns kvar, och nästa steg står som en mening.
+    if (resume) {
+      slot.insertAdjacentHTML('afterbegin', `<article class="card resume-card" data-resume>
+        <p class="eyebrow">Fortsätt där du var · ${esc(resume.title)}</p>
+        <p class="resume-text">${esc(resume.text)}</p>
+        <div class="row gap wrap"><a class="btn primary" href="${esc(resume.href)}">Fortsätt</a><button class="btn ghost small" type="button" data-resume-drop>Byt uppgift</button></div>
+      </article>`);
+    }
+    // Välkommen tillbaka efter en lång paus: börja mjukt, utan skuld. Nästa steg
+    // går först. Repetitionen är ett val, aldrig ett krav.
     const away = daysAway(store.state);
     if (away >= 7) {
       const due = dueLessons(store.state).length;
       slot.insertAdjacentHTML('afterbegin', `<article class="card back-card" data-back>
         <div class="back-milo">${miloSvg('wave', { decorative: true })}</div>
         <div><p class="eyebrow">Välkommen tillbaka!</p><h2>Skönt att se dig igen</h2>
-        <p>Det har gått ${away} dagar. ${due ? 'Börja mjukt: några snabba frågor på det du redan kan, sedan en kort lektion.' : 'Börja mjukt med en kort lektion.'} Allt du lärt dig finns kvar.</p>
-        <div class="row">${due ? '<a class="btn primary" href="#/repetition">Värm upp med repetitionen</a>' : `<a class="btn primary" href="#/lektion/${next.id}">Starta en kort lektion</a>`}</div></div>
+        <p>Allt du har gjort finns kvar. Börja där du var, eller värm upp med några snabba frågor om du vill.</p>
+        <div class="row gap wrap"><a class="btn primary" href="${resume ? esc(resume.href) : `#/lektion/${next.id}`}">${resume ? 'Fortsätt där du var' : 'Starta nästa lektion'}</a>${due ? '<a class="btn ghost" href="#/repetition">Värm upp först</a>' : ''}</div></div>
       </article>`);
     }
   };
@@ -257,7 +275,7 @@ export function render(ctx, params = {}) {
       return `<li class="node n-${state}${gold ? ' gold' : ''}" style="--k:${k}" data-lesson="${l.id}">
         ${open ? `<a class="node-btn" href="#/lektion/${l.id}" aria-label="${esc(label)}">${icon}</a>` : `<span class="node-btn" role="img" aria-label="${esc(label)}">${icon}</span>`}
         <span class="node-title" aria-hidden="true">${esc(l.title)}</span>
-        ${isNext ? `<span class="node-milo ${k > 0 ? 'left' : 'right'}">${miloSvg(away >= 7 ? 'sleep' : 'wave', { decorative: true })}<a class="node-bubble" href="#/lektion/${l.id}">${away >= 7 ? 'Välkommen tillbaka! Starta' : 'Starta'}</a></span>` : ''}
+        ${isNext ? `<span class="node-milo ${k > 0 ? 'left' : 'right'}">${miloSvg('wave', { decorative: true })}<a class="node-bubble" href="#/lektion/${l.id}">${'Starta'}</a></span>` : ''}
       </li>`;
     }).join('');
     boardSlot.innerHTML = `<div class="board${gold ? ' gold' : ''}" data-tc="${track.id}">
@@ -406,6 +424,7 @@ export function render(ctx, params = {}) {
       if (b) b.focus();
     }),
     on(el, 'click', '[data-daily-done]', () => renderDaily()),
+    on(el, 'click', '[data-resume-drop]', () => { store.update((p) => setResume(p, null)); renderNext(); }),
     on(el, 'keydown', '.chapter-panel', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); el.querySelector('[data-close-chapter]').click(); }
     }),

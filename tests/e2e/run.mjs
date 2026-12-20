@@ -585,7 +585,7 @@ async function main() {
         await page.locator('[data-check]').click();
         await page.locator('.answer-bar.is-bad').waitFor();
         await scan('lektion, fel svar');
-        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1', 'lektion/sql-intro', 'lektion/ai-what']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1', 'lektion/sql-intro', 'lektion/ai-what', 'uppdrag/porten']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
         await page.goto(`${BASE}#/start`);
         await page.locator('[data-aim]').first().waitFor();
         await scan('kom igång');
@@ -1397,6 +1397,72 @@ async function main() {
       eq((await xpText(other)).trim(), '0 XP');
       await context.close();
     });
+
+    // Masterplan V3: uppdraget Porten → Hissen, på dator och mobil, med tangentbordet.
+    for (const device of ['dator', 'mobil']) {
+      await check(`Uppdrag: hitta felet, laga porten, fortsätt där du var (${device})`, async () => {
+        const opts = device === 'mobil' ? { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true } : {};
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+        const page = await context.newPage();
+        page.errors = [];
+        page.on('pageerror', (e) => page.errors.push(e.message));
+        // Utan konto och utan att ha varit här förut: länken öppnar uppdraget direkt.
+        await page.goto(`${BASE}#/uppdrag/porten`);
+        await page.locator('#ms-rule').waitFor();
+        eq(await page.locator('#ms-rule').inputValue(), 'antal > 3', 'startkoden');
+        await page.locator('[data-probe="0"]').click();
+        await page.locator('.case.ok').first().waitFor();
+        assert(/Finns det en gräns/.test(await page.locator('.mission-fb').textContent()), 'tips efter ett värde som fungerar');
+        await page.locator('[data-probe="1"]').click();
+        await page.locator('.case.miss').waitFor();
+        assert(/Du hittade fallet/.test(await page.locator('.mission-fb').textContent()), 'eget avslöjande test');
+        await page.locator('.case.miss .follow summary').click();
+        assert((await page.locator('.case.miss .follow').textContent()).includes('3 > 3'), 'jämförelsen visas');
+        // Avbryt mitt i: nästa steg sparas som en mening.
+        await page.goto(`${BASE}#/lar`);
+        await page.locator('.resume-card').waitFor();
+        assert(/Laga porten/.test(await page.locator('.resume-card').textContent()), 'fortsätt-kortet');
+        await page.locator('.resume-card a.btn').click();
+        await page.locator('#ms-rule').waitFor();
+        // Ett felvänt tecken förklaras innan något körs.
+        await page.locator('#ms-rule').fill('antal => 3');
+        await page.locator('#ms-rule').press('Enter');
+        await page.waitForFunction(() => /likhetstecknet sist/.test(document.querySelector('.mission-fb').textContent));
+        // Ett annat rätt sätt godkänns, med tangentbordet.
+        await page.locator('#ms-rule').fill('3 <= antal');
+        await page.locator('#ms-rule').press('Enter');
+        await page.locator('.mission-done:not([hidden])').waitFor();
+        assert(/Alla 9 testvärden fungerar/.test(await page.locator('.mission-fb').textContent()), 'alla värden');
+        assert(/Du hittade själv/.test(await page.locator('.proofs').textContent()), 'belägg');
+        assert(await noHorizontalScroll(page), 'ingen sidledes scroll');
+        // Egen version i en kopia.
+        await page.locator('[data-variant]').click();
+        await page.locator('[data-variant-input]').fill('antal == 3');
+        await page.locator('[data-variant-run]').click();
+        await page.locator('.variant .feedback.good').waitFor();
+        // Pausa: hissen väntar på lärstigen. Inga dubbla XP vid omladdning.
+        await page.locator('[data-pause]').click();
+        await page.locator('.resume-card').waitFor();
+        assert(/Hissens regel/.test(await page.locator('.resume-card').textContent()), 'nästa uppdrag');
+        eq((await xpText(page)).trim(), '15 XP', 'XP en gång');
+        await page.reload();
+        await page.locator('#learn-h').waitFor();
+        eq((await xpText(page)).trim(), '15 XP', 'XP efter omladdning');
+        // Hissen: tomt fält, egen regel.
+        await page.locator('.resume-card a.btn').click();
+        await page.locator('#ms-rule').waitFor();
+        eq(await page.locator('#ms-rule').inputValue(), '', 'hissen börjar tom');
+        await page.locator('#ms-rule').fill('personer < 5');
+        await page.locator('[data-run-all]').click();
+        await page.locator('.case.miss').first().waitFor();
+        await page.locator('#ms-rule').fill('personer <= 5');
+        await page.locator('[data-run-all]').click();
+        await page.locator('.mission-done:not([hidden])').waitFor();
+        assert(/utan startkod/.test(await page.locator('.proofs').textContent()), 'självständigt belägg');
+        eq(page.errors.length, 0, page.errors.join('\n'));
+        await context.close();
+      });
+    }
 
     // 12. Alla HTML/CSS-lösningar klarar sina kontroller i en riktig webbläsare
     await check('Innehåll: alla HTML/CSS-lösningar klarar kontrollerna i webbläsaren', async () => {

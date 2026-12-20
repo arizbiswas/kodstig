@@ -34,6 +34,7 @@ import * as styleGuide from './ui/views/style.js';
 import * as onboarding from './ui/views/onboarding.js';
 import * as practice from './ui/views/practice.js';
 import * as cheatsheet from './ui/views/cheatsheet.js';
+import * as mission from './ui/views/mission.js';
 import { practiceTracks } from './state/practice.js';
 
 const local = safeStorage('localStorage');
@@ -287,6 +288,8 @@ export class App {
       if (path === '/prova') return this.renderBare(welcome.demo(this.ctx(), params));
       if (path === '/delat') return this.renderBare(shared.render(this.ctx(), params, { bare: true }));
       if (path === '/lofte') return this.renderBare(promise.render(this.ctx(), { bare: true }));
+      // Ett uppdrag går att öppna direkt, utan konto: framstegen sparas i webbläsaren.
+      if (path.startsWith('/uppdrag/')) { this.continueAsGuest(path); return undefined; }
       if (path !== '/' && !path.startsWith('/intro')) { history.replaceState(null, '', '#/'); }
       return this.renderBare(welcome.intro(this.ctx()));
     }
@@ -307,6 +310,7 @@ export class App {
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);
     else if ((m2 = path.match(/^\/fusklapp\/([\w-]+)$/))) view = cheatsheet.render(this.ctx(), m2[1]);
+    else if ((m2 = path.match(/^\/uppdrag\/([\w-]+)$/))) view = mission.render(this.ctx(), m2[1]);
     else if ((m2 = path.match(/^\/nivatest\/([\w-]+)$/))) view = quiz.placement(this.ctx(), m2[1]);
     else {
       const item = NAV.find((n) => n.path === path) || NAV[0];
