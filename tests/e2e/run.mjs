@@ -520,15 +520,23 @@ async function main() {
       await card.locator('textarea').fill('print("Jag heter Milo"\n');
       await card.locator('[data-check]').click();
       await card.locator('.feedback.bad').waitFor();
-      assert((await card.locator('.fb-detail').textContent()).startsWith('Ledtråd 1'), 'första ledtråden visas direkt');
-      let shown = 0;
-      while (await card.locator('[data-ladder-more]').count()) { await card.locator('[data-ladder-more]').click(); shown++; }
-      assert(shown >= 2, `minst två ledtrådar till (${shown})`);
-      assert(await card.locator('.ladder').textContent().then((t) => t.includes('Försök en gång till')), 'lösningen är låst efter ett försök');
-      eq(await card.locator('.ladder-steps .is-solution').count(), 0);
+      // Ett block: en mening om felet och var. Datorns text ligger bakom ett tryck.
+      assert(/Koden stannade/.test(await card.locator('.fb-title').textContent()), 'en mening om felet');
+      assert(await card.locator('.fb-small, .fb-detail').first().isVisible(), 'en ledtråd direkt');
+      eq(await card.locator('.raw-err').count(), 1, 'datorns meddelande finns');
+      eq(await card.locator('.raw-err .err').isVisible(), false, 'men är dolt');
+      eq(await card.locator('[data-ladder-more]').count(), 0, 'ingen trappa efter första försöket');
+      // Efter två försök erbjuder hjälpen sig själv, och nästa ledtråd kommer efter ett nytt försök.
       await card.locator('[data-check]').click();
-      await card.locator('[data-ladder-more]').click();
-      eq(await card.locator('.ladder-steps .is-solution').count(), 1, 'lösningen visas efter andra försöket');
+      await card.locator('.ladder-offer [data-ladder-more]').click();
+      eq(await card.locator('.ladder-steps li').count(), 1);
+      assert(/Prova en gång till/.test(await card.locator('.ladder').textContent()), 'lugn takt');
+      eq(await card.locator('[data-ladder-more]').count(), 0);
+      for (let n = 0; n < 8 && !(await card.locator('.ladder-steps .is-solution').count()); n++) {
+        await card.locator('[data-check]').click();
+        await card.locator('[data-ladder-more]').click();
+      }
+      eq(await card.locator('.ladder-steps .is-solution').count(), 1, 'lösningen kommer till slut');
       eq(page.errors.length, 0, page.errors.join('\n'));
       await context.close();
     });
@@ -576,7 +584,7 @@ async function main() {
           await c.locator('.fb-small').waitFor();
           assert((await c.locator('.fb-small').textContent()).includes('Menade du print'), 'småfel för Print');
           assert(await c.locator('.editor.has-error .editor-hl').count() === 1, 'felraden är markerad i koden');
-          assert(await c.locator('[data-ask-why]').isVisible(), 'Varför blev det fel?');
+          eq(await c.locator('[data-ask-why]').isVisible(), false, 'ingen Milo-knapp utan WebGPU');
           await c.locator('textarea').fill('print("Jag heter Milo")\nprint("jag gillar bambu")');
           await c.locator('[data-check]').click();
           await c.locator('.fb-small:has-text("stora och små")').waitFor();
@@ -757,8 +765,10 @@ async function main() {
       // Två fel försök, sedan lösningen en rad i taget och som pussel.
       await card.locator('[data-check]').click();
       await card.locator('.feedback.bad').waitFor();
-      await card.locator('[data-check]').click();
-      while (await card.locator('[data-ladder-more]').count()) await card.locator('[data-ladder-more]').click();
+      for (let n = 0; n < 8 && !(await card.locator('.is-solution').count()); n++) {
+        await card.locator('[data-check]').click();
+        await card.locator('[data-ladder-more]').click();
+      }
       const sol = card.locator('.is-solution');
       eq((await sol.locator('.sol-code').textContent()).split('\n').length, 1, 'först bara en rad');
       await sol.locator('[data-sol-next]').click();
@@ -772,11 +782,15 @@ async function main() {
       await card.locator('[data-check]').click();
       await card.locator('.feedback.good').waitFor();
       await card.locator('details.compare').waitFor();
+      // Efter lösningsförslaget: en tvillinguppgift utan hjälp.
+      await card.locator('.twin .exercise').first().waitFor();
       // Jag vill ha hjälp: eleven väljer sorts hjälp, svaret står kvar.
       await page.locator('.lesson-top [data-help]').click();
       await page.locator('[data-help-pick="solution"]').click();
       await page.locator('.help-answer .solution-peek').waitFor();
-      assert((await card.locator('textarea').inputValue()).includes('# min egen kommentar'), 'svaret står kvar');
+      assert((await card.locator('.ex-host > .exercise textarea').inputValue()).includes('# min egen kommentar'), 'svaret står kvar');
+      eq(await page.locator('.help-pick [data-milo-lesson]').count(), 0, 'ingen Milo utan WebGPU');
+      await page.locator('.help-more summary').click();
       await page.locator('[data-help-pick="start"]').click();
       await page.locator('.help-answer a[href="#/fastnat"]').click();
       await page.locator('.help h1').waitFor();
@@ -1174,6 +1188,8 @@ async function main() {
       }
       assert(await page.locator('.bottom-nav').isVisible());
       assert(!(await page.locator('.sidebar').isVisible()));
+      // Panelen får plats på mobil (knappen syns bara där Milo kan köras, här låtsas vi det).
+      await page.evaluate(() => { document.documentElement.dataset.milo = 'on'; });
       await page.locator('.milo-mini').click();
       assert(await page.locator('#milo-panel').isVisible());
       assert(await noHorizontalScroll(page));
@@ -1376,20 +1392,18 @@ async function main() {
     });
 
     // 10. Milo
-    await check('Milo: ingen nedladdning förrän Starta, ärligt fel utan WebGPU', async () => {
+    await check('Milo: utan WebGPU syns ingen Milo-knapp och inget laddas', async () => {
       const { context, page } = await newGuest(browser);
       const big = [];
       page.on('request', (r) => { if (/huggingface|mlc|\.wasm|lib-.*\.js/.test(r.url())) big.push(r.url()); });
-      await page.locator('.milo-launch').click();
-      assert((await page.locator('#milo-panel').textContent()).includes('1 GB'));
+      // Utan WebGPU (som här) syns ingen Milo-knapp alls, och ingen teknisk text.
+      await page.waitForFunction(() => document.documentElement.dataset.milo === 'off');
+      eq(await page.locator('.milo-launch, .milo-mini').filter({ visible: true }).count(), 0, 'ingen Milo-knapp');
+      await page.goto(`${BASE}#/labb`);
+      await page.locator('#main h1').waitFor();
+      eq(await page.locator('[data-ask]').filter({ visible: true }).count(), 0, 'ingen Fråga Milo i Kodlabbet');
+      assert(!/WebGPU/.test(await page.locator('body').innerText()), 'ingen teknisk text');
       eq(big.length, 0, `inget laddades: ${big.join(', ')}`);
-      await page.locator('#milo-panel [data-start]').click();
-      await page.locator('#milo-panel [role="alert"]').waitFor();
-      const msg = await page.locator('#milo-panel [role="alert"]').textContent();
-      assert(/WebGPU|grafikkort/.test(msg), msg);
-      eq(big.filter((u) => /huggingface|\.wasm/.test(u)).length, 0, 'ingen modell hämtades');
-      await page.keyboard.press('Escape');
-      eq(await page.locator('#milo-panel').isVisible(), false);
       await context.close();
     });
 
@@ -1680,7 +1694,7 @@ async function main() {
         await page.goto(`${BASE}#/lektion/py-print`);
         await startPractice(page);
         await page.locator('.lesson-top [data-help]').click();
-        await page.locator('[data-help-pick="start"]').waitFor();
+        await page.locator('[data-help-pick="hint"]').waitFor();
         assert(await noHorizontalScroll(page), 'ingen sidledes scroll i lektionen');
         eq(page.errors.length, 0, page.errors.join('\n'));
         await context.close();

@@ -89,7 +89,7 @@ export class MiloPanel {
     msg.textContent = '';
     const text = ta.value;
     ta.value = '';
-    if (cb) cb.checked = false;
+    if (cb && !(src && src.context)) cb.checked = false;
     this.milo.send(text, src ? { code: src.code, lang: src.lang, context: src.context } : {});
   }
 
@@ -118,7 +118,7 @@ export class MiloPanel {
             <li>Första gången hämtas en språkmodell på ungefär <strong>1 GB</strong>. Efter det kan webbläsaren återanvända den.</li>
             <li>Det kräver en webbläsare och enhet med <strong>WebGPU</strong>, till exempel Chrome eller Edge på en dator.</li>
             <li>Samtalet bearbetas lokalt på din enhet och sparas bara i den här fliken. Det rensas när du loggar ut.</li>
-            <li>Milo är en liten modell och kan ha fel. Lektioner och kodtips fungerar även utan Milo.</li>
+            <li>Milo är ett datorprogram och kan ha fel. Lektioner och kodtips fungerar även utan Milo.</li>
           </ul>
         </details>
         <button class="btn primary wide" data-start type="button">Starta Milo</button>
@@ -159,13 +159,13 @@ export class MiloPanel {
       <form class="composer">
         <label class="sr-only" for="milo-input">Skriv till Milo</label>
         <textarea id="milo-input" rows="2" maxlength="${MAX_INPUT_CHARS + 200}" placeholder="Skriv till Milo…"></textarea>
-        ${src ? `<label class="check"><input type="checkbox" id="milo-attach"> ${src.context ? 'Ta med uppgiften, mitt svar och senaste kontrollen' : 'Ta med koden från Kodlabbet'}</label>` : ''}
+        ${src ? `<label class="check"><input type="checkbox" id="milo-attach" ${src.context ? 'checked' : ''}> ${src.context ? 'Ta med uppgiften, mitt svar och senaste kontrollen (stannar på enheten)' : 'Ta med koden från Kodlabbet'}</label>` : ''}
         <p class="milo-form-msg tiny" role="status"></p>
         <div class="row gap end">
           ${s === 'busy' ? '<button class="btn secondary" data-stop type="button">Stoppa</button>' : ''}
           <button class="btn primary" type="submit" ${s === 'busy' ? 'disabled' : ''}>Skicka</button>
         </div>
-        <p class="tiny muted">Milo ger ledtrådar, inte färdiga svar. Milo är en AI och kan ha fel.</p>
+        <p class="tiny muted">Milo ger ledtrådar, inte färdiga svar. Milo är ett datorprogram och kan ha fel.</p>
       </form>`;
     const ta = this.el.querySelector('textarea');
     ta.value = draft;

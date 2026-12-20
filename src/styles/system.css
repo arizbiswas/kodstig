@@ -503,3 +503,13 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .ob-track-now { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
 .all-courses { margin-top: var(--s-2); }
 .demo-lang { margin: 0; }
+
+/* Etapp C: utan WebGPU finns ingen Milo-knapp. Hjälpen fungerar ändå. */
+:root[data-milo="off"] :is(.milo-launch, .milo-mini, .fb-why, [data-ask], [data-px-ask], [data-milo-lesson]) { display: none !important; }
+.help-more { margin-top: var(--s-2); }
+.help-more > summary { font-weight: 600; color: var(--accent); }
+.raw-err { margin-top: var(--s-2); }
+.raw-err > summary { font-size: .85rem; color: var(--muted); }
+.ladder-offer { font-weight: 600; }
+.twin { margin: var(--s-3) 0; border: 2px dashed var(--line); }
+.twin h3 { margin: 0 0 var(--s-1); font-size: 1.05rem; }

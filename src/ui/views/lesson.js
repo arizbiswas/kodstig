@@ -19,6 +19,9 @@ import { openCelebration } from '../celebrate.js';
 import { learnedFrom } from '../../content/learned.js';
 import { playCorrect } from '../media.js';
 import { miloSvg } from '../milo-moods.js';
+import { miloAvailable } from '../milo-support.js';
+import { makeVariant } from '../../engine/variants.js';
+import { conceptsOf } from '../../content/concepts.js';
 
 // Kortare Läs: de två första styckena syns, resten finns bakom "Läs mer".
 // Hela texten finns ändå bredvid övningarna (teorin), så inget försvinner.
@@ -80,7 +83,6 @@ export function render(ctx, lessonId, params = {}) {
       <span class="row gap lesson-tools">
         <button class="icon-toggle" type="button" data-sound-toggle></button>
         <button class="btn ghost small" type="button" data-help aria-expanded="false"><span class="help-long">Jag vill ha hjälp</span><span class="help-short" aria-hidden="true">Hjälp</span></button>
-        <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
       </span>
     </div>
     <p class="lesson-crumb"><a href="#/lar?kapitel=${chapter.id}">${esc(chapter.title)}</a>${lesson.pixel || lesson.game ? '' : ` · <a href="#/fusklapp/${chapter.id}">Fusklapp</a>`}</p>
@@ -111,6 +113,8 @@ export function render(ctx, lessonId, params = {}) {
   let lastMiss = null;
   // Övningar där eleven själv valde hjälp ("Jag vill ha hjälp"). Visas ärligt på slutskärmen.
   const helped = new Set();
+  const sawSolution = new Set(); // övningar där eleven har sett ett lösningsförslag
+  let twin = null;
   let curEx = null;
 
   const persist = (now = false) => {
@@ -161,6 +165,7 @@ export function render(ctx, lessonId, params = {}) {
 
   const showRead = () => {
     if (current && current.destroy) current.destroy();
+    if (twin) { twin.destroy(); twin = null; }
     current = null;
     closeExTrace();
     theory.hidden = true;
@@ -251,6 +256,7 @@ export function render(ctx, lessonId, params = {}) {
 
   const showExercise = (pos) => {
     if (current && current.destroy) current.destroy();
+    if (twin) { twin.destroy(); twin = null; }
     if (readStage) { readStage.destroy(); readStage = null; }
     closeExTrace();
     clearTimeout(exTimer);
@@ -295,7 +301,7 @@ export function render(ctx, lessonId, params = {}) {
         // Första försöket på övningen (den här gången) räknas för minne och nivå.
         if (!attempted.has(i) && !state.solved[i]) { attempted.add(i); store.update((p) => recordAnswer(p, lesson, ex, ok)); }
         if (!ok && !state.missed.includes(i)) { state.missed.push(i); persist(); }
-        if (!ok) setBar('bad', '<span class="ab-icon" aria-hidden="true">↻</span> Inte riktigt än. Läs ledtråden och försök igen.');
+        if (!ok) setBar('bad', '<span class="ab-icon" aria-hidden="true">↻</span> Försök igen.');
       },
       onSolved: () => {
         state.solved[i] = true;
@@ -306,10 +312,61 @@ export function render(ctx, lessonId, params = {}) {
         nb.hidden = false;
         nb.focus({ preventScroll: true });
         reveal(wrap.querySelector('.feedback') || nb, nb);
+        // Tvillinguppgift (etapp C): efter ett lösningsförslag, en liknande uppgift utan hjälp.
+        if (sawSolution.has(i) || (current && current.sawSolution && current.sawSolution())) offerTwin(wrap, i, ex);
       },
     });
     wrap.querySelector('.ex-host').append(current.el);
     stage.replaceChildren(wrap);
+  };
+
+  // En liknande uppgift: samma övning med andra värden om den kan varieras, annars en
+  // övning med samma begrepp och samma sort från den här eller en tidigare lektion.
+  const QUICK = ['choice', 'fill', 'order', 'findline', 'trace'];
+  const family = (e) => (QUICK.includes(e.type) ? 'quick' : e.type === 'debug' ? 'code' : e.type);
+  const pickTwin = async (i, ex) => {
+    if (ex.vary) {
+      const v = await makeVariant(ex, lesson.lang, { seed: `tvilling:${lesson.id}:${i}:${Date.now()}`, run: (lang, code) => runCode(lang, code, [], {}) }).catch(() => null);
+      if (v) return { lesson, i, ex: v };
+    }
+    const want = new Set(conceptsOf(ex, lesson.lang));
+    const fam = family(ex);
+    const same = (l, k, e) => !(l === lesson && k === i) && family(e) === fam && !e.pixel && !e.game && !e.derived;
+    // Övningar i lektionen som inte visas i ordningen (första lektionens extra).
+    for (const [k, e] of lesson.exercises.entries()) if (!seq.includes(k) && same(lesson, k, e)) return { lesson, i: k, ex: e };
+    const earlier = LESSONS.filter((l) => l.trackId === lesson.trackId && l.order < lesson.order && l.exercises).reverse();
+    for (const l of earlier) {
+      for (const [k, e] of l.exercises.entries()) {
+        if (!same(l, k, e)) continue;
+        if (!want.size || conceptsOf(e, l.lang).some((c) => want.has(c))) return { lesson: l, i: k, ex: e };
+      }
+    }
+    return null;
+  };
+  const offerTwin = async (wrap, i, ex) => {
+    const pick = await pickTwin(i, ex);
+    if (!pick || !wrap.isConnected) return;
+    if (twin) twin.destroy();
+    const box = h(`<section class="twin card" aria-labelledby="twin-h-${i}">
+      <p class="eyebrow">Tvillinguppgift</p>
+      <h3 id="twin-h-${i}">Prova en liknande uppgift, utan hjälp</h3>
+      <p class="small muted">Du såg ett lösningsförslag. Klarar du en liknande uppgift själv sitter det på riktigt. Du kan hoppa över den.</p>
+      <div class="twin-host"></div>
+    </section>`);
+    let first = true;
+    twin = renderExercise(pick.ex, {
+      lang: pick.lesson.lang,
+      idPrefix: `twin-${lesson.id}-${i}`,
+      example: pick.lesson.example,
+      soundOn: () => pref(store.state, 'sound'),
+      onAttempt: (ok) => {
+        // Första försöket räknas som ett eget belägg för begreppen.
+        if (first) { first = false; store.update((p) => recordAnswer(p, pick.lesson, pick.ex, ok)); }
+      },
+      onSolved: () => { box.querySelector('.twin-host').insertAdjacentHTML('beforeend', '<p class="good-text small" role="status">Snyggt, den klarade du själv!</p>'); },
+    });
+    box.querySelector('.twin-host').append(twin.el);
+    wrap.querySelector('.nav-row').before(box);
   };
 
   const go = (step, { focus = true } = {}) => {
@@ -326,12 +383,17 @@ export function render(ctx, lessonId, params = {}) {
 
   // "Jag vill ha hjälp" (Masterplan V3, etapp 3): eleven väljer vilken sorts hjälp
   // som passar just nu. Varje val öppnar något som redan finns, i stället för en ny fråga.
+  // Etapp C: en hjälpknapp med tre val, och resten under "Fler sätt". Milo finns där
+  // bara när den kan köras på enheten.
   const HELP = [
+    ['hint', 'Ledtråd'],
+    ['syntax', 'Visa exemplet'],
+    ['solution', 'Lösningsförslag'],
+  ];
+  const HELP_MORE = [
     ['start', 'Jag vet inte var jag ska börja'],
     ['what', 'Jag förstår inte vad som händer'],
-    ['syntax', 'Jag kan idén men glömmer hur man skriver'],
     ['right', 'Jag tror att mitt svar är rätt'],
-    ['solution', 'Visa ett lösningsförslag'],
     ['time', 'Jag har ont om tid'],
   ];
   const toggleHelp = (btn) => {
@@ -341,7 +403,8 @@ export function render(ctx, lessonId, params = {}) {
     btn.setAttribute('aria-expanded', String(open));
     slot.innerHTML = open ? `<section class="help-pick" aria-label="Välj hjälp">
       <p class="small"><strong>Vad behöver du just nu?</strong> Ditt svar står kvar, vad du än väljer.</p>
-      <div class="help-choices">${HELP.map(([k, t]) => `<button class="btn ghost small" type="button" data-help-pick="${k}">${t}</button>`).join('')}</div>
+      <div class="help-choices">${HELP.map(([k, t]) => `<button class="btn secondary small" type="button" data-help-pick="${k}">${t}</button>`).join('')}</div>
+      <details class="help-more"><summary>Fler sätt</summary><div class="help-choices">${HELP_MORE.map(([k, t]) => `<button class="btn ghost small" type="button" data-help-pick="${k}">${t}</button>`).join('')}${miloAvailable() ? '<button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>' : ''}</div></details>
       <div class="help-answer" role="status" aria-live="polite"></div>
     </section>` : '';
   };
@@ -352,7 +415,12 @@ export function render(ctx, lessonId, params = {}) {
     const isCode = ['code', 'debug'].includes(ex.type);
     const traceBtn = stage.querySelector('[data-ex-trace]');
     const openTheory = () => { const d = theory.querySelector('details'); d.open = true; theory.hidden = false; };
-    if (kind === 'start') {
+    if (kind === 'hint') {
+      // Nästa ledtråd i trappan om det finns en, annars övningens egen ledtråd.
+      const more = stage.querySelector('[data-ladder-more]');
+      if (more && !/lösningsförslag/i.test(more.textContent)) { more.click(); box.innerHTML = '<p>Ledtråden står under din kod.</p>'; } else box.innerHTML = `<p>${ex.hint ? inline(ex.hint) : 'Läs uppgiften en gång till och leta efter det enda som ska hända. Teorin och exemplet finns bredvid.'}</p>`;
+      helped.add(i);
+    } else if (kind === 'start') {
       box.innerHTML = `<p>${ex.hint ? `${inline(ex.hint)} ` : ''}Gör problemet mindre: ${isCode ? 'skriv bara första raden, kör, och se vad som händer. Bygg sedan vidare en rad i taget.' : 'läs uppgiften en gång till och leta efter det enda som ska hända.'}</p>
         <p class="small">Teorin och exemplet finns bredvid övningen. <a href="#/fastnat">Fler sätt att ta sig vidare</a></p>`;
       openTheory();
@@ -368,7 +436,11 @@ export function render(ctx, lessonId, params = {}) {
         <label class="row gap small"><input type="checkbox" data-help-code> Ta med mitt svar</label>
         <div class="row gap wrap"><button class="btn ghost small" type="button" data-help-copy>Kopiera rapporten</button></div>
         <p class="tiny muted" data-help-msg role="status"></p>`;
+    } else if (kind === 'solution' && !attempted.has(i) && !state.solved[i]) {
+      // Lösningsförslaget kräver ett försök först (etapp C).
+      box.innerHTML = '<p>Gör ett försök först, även om du är osäker. Sedan kan du se ett lösningsförslag. Vill du ha en knuff på vägen? Välj Ledtråd.</p>';
     } else if (kind === 'solution') {
+      sawSolution.add(i);
       const sol = ex.type === 'choice' ? ex.options[ex.answer] : ex.type === 'fill' ? ex.answers.map((a) => a[0]).join('  ·  ') : ex.type === 'order' ? ex.lines.join('\n') : ex.type === 'findline' ? `Rad ${ex.line}` : ex.solution;
       helped.add(i);
       box.innerHTML = sol
@@ -551,6 +623,7 @@ export function render(ctx, lessonId, params = {}) {
       clearTimeout(exTimer);
       closeExTrace();
       if (current && current.destroy) current.destroy();
+      if (twin) { twin.destroy(); twin = null; }
       if (readStage) readStage.destroy();
       document.body.classList.remove('focus-lesson');
       cleanups.forEach((f) => f());

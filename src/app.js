@@ -15,6 +15,7 @@ import { ICONS, MILO_SVG } from './ui/icons.js';
 import { confetti, stopConfetti, stopLoop } from './ui/media.js';
 import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme, themeName } from './ui/theme.js';
 import { MiloPanel } from './ui/milo-panel.js';
+import { detectMilo } from './ui/milo-support.js';
 import { hudHtml } from './ui/hud.js';
 import { loginDialog } from './ui/login.js';
 import { applyDemo, demoTrack, forgetDemo, pendingDemo } from './state/demo.js';
@@ -57,6 +58,8 @@ const STATUS_TEXT = {
 
 export class App {
   constructor(root) {
+    // Milo visas bara där den kan köras (WebGPU). Kontrolleras en gång vid start.
+    detectMilo(import.meta.env.DEV ? window.__KODSTIG_FAKE_MILO : null);
     this.routeToken = 0;
     this.root = root;
     this.store = null;
