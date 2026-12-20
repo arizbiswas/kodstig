@@ -7,16 +7,19 @@
 // mot en vitlista: bara uppgiftens variabler, heltal, jämförelser, räknesätt,
 // parenteser och and/or/not/True/False. Inga anrop, ingen tilldelning, en rad.
 
+import { lintClike } from './rule-clike.js';
+
 const KEYWORDS = new Set(['and', 'or', 'not', 'True', 'False']);
 const SWEDISH = { och: 'and', eller: 'or', inte: 'not', sant: 'True', falskt: 'False', true: 'True', false: 'False', AND: 'and', OR: 'or', NOT: 'not' };
 const TOKEN = /\s+|\d+|[A-Za-zÅÄÖåäö_][A-Za-zÅÄÖåäö_0-9]*|==|!=|<=|>=|=>|=<|\/\/|[<>=+\-*%(),]|./gy;
 export const MAX_RULE_LENGTH = 120;
 
 /** Alla variabler i uppgiften, i den ordning de står i integerDomain. */
-export const ruleVars = (task) => Object.keys(task.integerDomain);
+export const ruleVars = (task) => task.vars || Object.keys(task.integerDomain);
 
 /** Alla fall i domänen: varje kombination av heltal, båda ändpunkterna inräknade. */
 export function domainCases(task) {
+  if (!task.integerDomain) return task.tests.map((t) => ({ ...t.input }));
   const vars = ruleVars(task);
   let cases = [{}];
   for (const v of vars) {
@@ -108,17 +111,19 @@ export function explainCase(task, expr, input) {
  * @param {(code:string)=>Promise<{output:string,error?:object}>|{output:string,error?:object}} run  kör Python
  * @returns {Promise<{ok:boolean, kind:string, message?:string, cases:Array, mismatches:number, first?:object, domain:string}>}
  */
-export async function checkRule(task, expr, run, { only = null } = {}) {
+export async function checkRule(task, expr, run, { only = null, lang = 'python' } = {}) {
   const domain = domainText(task);
-  const lint = lintRule(task, expr);
+  const lint = lang === 'python' ? lintRule(task, expr) : lintClike(task, expr, lang);
   if (!lint.ok) return { ok: false, kind: lint.kind, message: lint.message, cases: [], mismatches: 0, domain };
   const all = domainCases(task);
   const cases = only ? all.filter((c) => only.some((o) => keyOf(task, o) === keyOf(task, c))) : all;
-  const res = await run(ruleProgram(task, expr, cases));
+  // C# och JavaScript har redan skrivits om till ett likvärdigt Python-uttryck.
+  const res = await run(ruleProgram(task, lang === 'python' ? expr : lint.py, cases));
+  const LN = { python: 'Python', csharp: 'C#', js: 'JavaScript' }[lang];
   if (res.error) {
     const e = res.error;
     const msg = e.kind === 'SyntaxError' || e.phase === 'compile'
-      ? 'Python förstår inte villkoret än. Kontrollera att varje jämförelse har ett värde på båda sidor.'
+      ? `${LN} förstår inte villkoret än. Kontrollera att varje jämförelse har ett värde på båda sidor.`
       : `Villkoret gav ett fel när det kördes: ${e.message}`;
     return { ok: false, kind: 'error', message: msg, error: e, cases: [], mismatches: 0, domain };
   }
@@ -133,7 +138,9 @@ export async function checkRule(task, expr, run, { only = null } = {}) {
   });
   const notBool = out.find((c) => c.type !== 'bool');
   if (notBool) {
-    return { ok: false, kind: 'notbool', message: `Villkoret ska bli True eller False. Med ${fmt(task, notBool.input)} blev det ${notBool.raw || 'inget'}. Har du glömt en jämförelse som > eller ==?`, cases: out, mismatches: out.length, domain };
+    const tf = lang === 'python' ? 'True eller False' : 'true eller false';
+    const raw = lang === 'python' ? notBool.raw : String(notBool.raw).replace(/^True$/, 'true').replace(/^False$/, 'false');
+    return { ok: false, kind: 'notbool', message: `Villkoret ska bli ${tf}. Med ${fmt(task, notBool.input)} blev det ${raw || 'inget'}. Har du glömt en jämförelse som > eller ==?`, cases: out, mismatches: out.length, domain };
   }
   const bad = out.filter((c) => !c.ok);
   return { ok: bad.length === 0, kind: bad.length ? 'mismatch' : 'pass', cases: out, mismatches: bad.length, first: bad[0], domain };
@@ -141,6 +148,7 @@ export async function checkRule(task, expr, run, { only = null } = {}) {
 
 /** "antal från 0 till 8" eller "gaster från 1 till 8 och platser från 0 till 8". */
 export function domainText(task) {
+  if (!task.integerDomain) return `alla ${task.tests.length} ${task.domainNoun || 'fall'}`;
   return ruleVars(task).map((v) => `${v} från ${task.integerDomain[v][0]} till ${task.integerDomain[v][1]}`).join(' och ');
 }
 

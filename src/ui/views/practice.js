@@ -8,7 +8,7 @@ import { renderExercise } from '../exercise.js';
 import { trackBadge } from './learn.js';
 import { miloSvg } from '../milo-moods.js';
 import { recordAnswer } from '../../state/memory.js';
-import { MISSIONS } from '../../content/missions.js';
+import { missionsFor, MISSION_TRACKS } from '../../content/missions.js';
 import { missionState } from '../../state/missions.js';
 
 const MODES = {
@@ -52,14 +52,15 @@ export function render(ctx, params = {}) {
         </article>
       </div>
       <section class="card practice-missions" aria-labelledby="pm-h">
-        <h2 id="pm-h">Uppdrag: gränsfall</h2>
-        <p class="muted small">Små problem där svaret avgörs precis vid gränsen. Spela om ett löst uppdrag: börja från den trasiga koden och hitta själv värdet som avslöjar felet.</p>
-        <ul class="pc-list">${MISSIONS.map((m) => {
+        <h2 id="pm-h">Uppdrag: hitta felet</h2>
+        <p class="muted small">Små problem där svaret avgörs precis vid gränsen, eller av en enda fil. Spela om ett löst uppdrag: börja från den trasiga koden och hitta själv det som avslöjar felet.</p>
+        ${MISSION_TRACKS.map(([tid, tname]) => `<h3 class="pc-track">${trackBadge(tid)} ${esc(tname)}</h3>
+        <ul class="pc-list">${missionsFor(tid).map((m) => {
           const pr = missionState(p, m.id).proofs || {};
           const status = pr.solved ? (pr.solved.help === 'none' ? 'Löst på egen hand' : 'Löst med hjälp') : missionState(p, m.id).ts ? 'Påbörjat' : 'Inte än';
           return `<li><span class="pc-name">${esc(m.title)} <span class="tiny muted">· ${status}</span></span>
             <span class="row gap wrap"><a class="btn ghost small" href="#/uppdrag/${m.id}${pr.solved ? '?igen=1' : ''}">${pr.solved ? 'Spela om' : 'Öppna'}</a></span></li>`;
-        }).join('')}</ul>
+        }).join('')}</ul>`).join('')}
       </section>
       <section class="card practice-chapters" aria-labelledby="pc-h">
         <h2 id="pc-h">Välj kapitel</h2>

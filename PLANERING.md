@@ -166,7 +166,8 @@ zira lät ChatGPT granska masterplanen (60 förslag, 110 källor, en testfallsfi
 - [x] **Ljud av från början** för nya besökare (zira, 20 december 2026).
 - [x] **Milo** ger ledtråden direkt när man ber om en, i stället för att alltid fråga tillbaka först.
 - [x] **Python-tolken:** `assert` finns, och `len` och index räknar tecken (`len('🌱')` är 1). ChatGPT:s tolv referensprogram från CPython ligger som test.
-- [ ] Senare: samma mönster i C#, webb och Git, Tänd hamnen (`range`), kunskapskartan med datum, lärarhandledning för Porten (när zira vill), tillfälligt pass för delade datorer.
+- [x] Samma uppdragsmönster i C# (4), webbspåret med JavaScript (4) och Git med .gitignore (4). Klart 2026-12-20.
+- [ ] Senare: Tänd hamnen (`range`), kunskapskartan med datum, lärarhandledning för Porten (när zira vill), tillfälligt pass för delade datorer.
 
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
