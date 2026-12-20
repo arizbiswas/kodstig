@@ -10,7 +10,7 @@ import { rememberDemo } from '../../state/demo.js';
 import { PROMISES, MILO_PROMISE, promiseBadge } from './promise.js';
 
 // Vanliga HTML-sidor bredvid appen (skapas av scripts/static-pages.mjs vid bygget).
-export const staticLinks = () => '<nav class="static-links small" aria-label="Mer om Kodstig"><a href="om.html">Om Kodstig</a><a href="innehall.html">Vad du lär dig</a><a href="begrepp/">Begrepp</a></nav>';
+export const staticLinks = () => '<nav class="static-links small" aria-label="Mer om Kodstig"><a href="om.html">Om Kodstig</a><a href="innehall.html">Vad du lär dig</a><a href="begrepp/">Begrepp</a><a href="skola.html">För skolor</a></nav>';
 
 export function intro(ctx) {
   // Utan inloggning (Supabase) visas ingen inloggningsknapp alls, bara vägen in utan konto.

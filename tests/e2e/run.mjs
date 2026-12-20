@@ -681,7 +681,7 @@ async function main() {
       // De statiska sidorna (begrepp, innehåll, om), i ljust och mörkt.
       for (const scheme of ['light', 'dark']) {
         await intro.emulateMedia({ colorScheme: scheme });
-        for (const path of ['begrepp/', 'begrepp/loop.html', 'innehall.html', 'om.html']) {
+        for (const path of ['begrepp/', 'begrepp/loop.html', 'innehall.html', 'om.html', 'skola.html']) {
           const res = await intro.goto(`${BASE}${path}`);
           assert(res.ok(), `${path} finns`);
           await intro.addScriptTag({ content: axeSrc });

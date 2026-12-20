@@ -84,6 +84,11 @@ pre { background: #1f1a3d; color: #f1eeff; border-radius: 12px; padding: .8rem 1
 .badges { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .badges li { border: 1px solid var(--line); border-radius: 999px; padding: .1rem .7rem; font-size: .9rem; }
 details summary { cursor: pointer; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; border-top: 1px solid var(--line); padding: .5rem .4rem; }
+blockquote { margin: .3rem 0; padding-left: .7rem; border-left: 3px solid var(--line); }
+@media (max-width: 40rem) { table, tbody, tr, th, td { display: block; width: 100%; } thead { display: none; } tr { border-top: 2px solid var(--line); padding: .4rem 0; } th, td { border: 0; padding: .25rem 0; } td:last-child::before { content: 'I Kodstig: '; font-weight: 700; } }
 footer { margin-top: 2rem; font-size: .9rem; }
 `;
 
@@ -112,6 +117,7 @@ function page({ path, title, description, body, rel }) {
     <li><a href="${rel}begrepp/">Begrepp</a></li>
     <li><a href="${rel}innehall.html">Vad du lär dig</a></li>
     <li><a href="${rel}om.html">Om Kodstig</a></li>
+    <li><a href="${rel}skola.html">För skolor</a></li>
   </ul></nav>
 </header>
 <main>
@@ -165,10 +171,75 @@ ${t.description ? `<p>${esc(t.description)}</p>` : ''}
 ${t.chapters.map((ch) => `<details><summary>${esc(ch.title)} <span class="muted">(${ch.lessons.length} lektioner)</span></summary>
 <ul>${ch.lessons.map((l) => `<li>${esc(l.title)}</li>`).join('')}</ul></details>`).join('\n')}
 </section>`).join('\n')}
+${curriculumMap()}
 <section class="card"><h2>Det här lär Kodstig inte ut än</h2>
-<p>Kodstig är en start, inte en hel utbildning. Här finns till exempel inte databaser, ramverk som React eller ASP.NET, mobilappar, eller att jobba i en riktig kodredigerare med egna filer. Efter Kodstig är ett bra nästa steg att bygga ett eget litet projekt på din dator.</p></section>
+<p>Kodstig är en start, inte en hel utbildning. Här finns till exempel inte ramverk som React eller ASP.NET, mobilappar, eller att jobba i en riktig kodredigerare med egna filer. Efter Kodstig är ett bra nästa steg att bygga ett eget litet projekt på din dator.</p></section>
 ${tryCta('')}`;
   return { path: 'innehall.html', html: page({ path: 'innehall.html', title: 'Vad du lär dig i Kodstig: alla spår och kapitel', description: `Alla ${c.lessons} lektioner i Kodstig: Python, C#, HTML/CSS, Git och SQL, kapitel för kapitel.`, body, rel: '' }) };
+}
+
+// Kartan mot läroplanen (expertgranskningen, etapp E). Citaten ur Lgr22 är kontrollerade
+// mot Skolverkets PDF (Lgr22, version 2025-07) och, för teknik, mot CETIS jämförelse
+// Lgr11/Lgr22 (Linköpings universitet), 20 december 2026. Ändra inte citaten utan att
+// kontrollera dem igen.
+export const LGR22 = [
+  { subject: 'Matematik åk 1–3 (algebra)', quote: ['Entydiga stegvisa instruktioner och hur de konstrueras, beskrivs och följs som grund för programmering.', 'Hur symboler används vid stegvisa instruktioner.'], kodstig: 'Pixelvärlden: koden styr en figur steg för steg. Kräver att eleven kan läsa korta instruktioner.' },
+  { subject: 'Matematik åk 4–6 (algebra)', quote: ['Programmering i visuella programmeringsmiljöer. Hur algoritmer skapas och används vid programmering.'], kodstig: 'Pixelvärlden och sköldpaddsgrafik (turtle) i Python: algoritmer som syns direkt. Kodstig är textbaserat, men pussel med kodrader och steg för steg-körning gör det visuellt.' },
+  { subject: 'Matematik åk 7–9 (algebra)', quote: ['Programmering i visuell och textbaserad programmeringsmiljö. Hur algoritmer skapas, testas och förbättras vid programmering.'], kodstig: 'Python-spåret, med uppdrag där eleven testar och lagar en regel, felsökningsövningar och "Kör steg för steg".' },
+  { subject: 'Teknik åk 1–3', quote: ['Föremål i elevernas vardag som styrs med hjälp av programmering, till exempel hushållsmaskiner och smarta telefoner.', 'Styrning av föremål med programmering.'], kodstig: 'Pixelvärldens figur som ett simulerat föremål. Fysiska föremål (till exempel micro:bit) behövs vid sidan av.' },
+  { subject: 'Teknik åk 4–6', quote: ['Styrning av egna konstruktioner eller andra föremål med programmering.'], kodstig: 'Pixelvärlden och små spel med tangenter. Inga fysiska konstruktioner.' },
+  { subject: 'Teknik åk 7–9', quote: ['Hur tekniska lösningar som utnyttjar elektronik kan programmeras.', 'Egna konstruktioner där man tillämpar styrning eller reglering med hjälp av programmering.'], kodstig: 'Python och C# som grund för programmeringen. Sensorer och elektronik finns inte i Kodstig.' },
+];
+export const GY25 = [
+  { subject: 'Programmering, nivå 1', kodstig: 'Python eller C# (textbaserat språk, kontrollstrukturer, felsökning, enkel felhantering), Git och terminalen (versionshantering).' },
+  { subject: 'Programmering, nivå 2', kodstig: 'C# (klasser och arv), SQL och databaser. Testning och filhantering finns bara delvis.' },
+  { subject: 'Webbutveckling, nivå 1', kodstig: 'HTML/CSS med lite JavaScript.' },
+];
+
+function curriculumMap() {
+  return `<section class="card" id="laroplan"><h2>Kodstig och läroplanen (Lgr22)</h2>
+<p>Programmering finns i kursplanerna i matematik och teknik. Tabellen visar det centrala innehållet ordagrant och vilka delar av Kodstig som passar. Kodstig är ett övningsverktyg. Det ersätter inte undervisningen eller fysiska verktyg.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Ämne</th><th scope="col">Centralt innehåll (Lgr22)</th><th scope="col">Det här i Kodstig passar</th></tr></thead>
+<tbody>${LGR22.map((r) => `<tr><th scope="row">${esc(r.subject)}</th><td>${r.quote.map((q) => `<blockquote>${esc(q)}</blockquote>`).join('')}</td><td>${esc(r.kodstig)}</td></tr>`).join('')}</tbody>
+</table></div>
+<p class="muted">Källa: Skolverket, Läroplan för grundskolan, förskoleklassen och fritidshemmet (Lgr22). Skolverket har föreslagit nya läroplaner och kursplaner som enligt förslaget ska börja gälla hösten 2028. Kartan uppdateras när de är beslutade.</p>
+<h3>Gymnasiet (Gy25)</h3>
+<p>En kort sammanfattning, inte citat. Läs ämnesplanerna hos Skolverket för exakt innehåll.</p>
+<ul>${GY25.map((r) => `<li><strong>${esc(r.subject)}:</strong> ${esc(r.kodstig)}</li>`).join('')}</ul>
+</section>`;
+}
+
+// Fakta för skolor och dataskyddsombud (etapp E). Kort, sakligt och sant om hur appen fungerar i dag.
+function schoolPage() {
+  const body = `<h1>Fakta för skolor</h1>
+<p>Kodstig är en gratis app för att lära sig programmera på svenska. Den här sidan är till för lärare, rektorer och dataskyddsombud som vill veta hur appen hanterar elevernas uppgifter.</p>
+<section class="card"><h2>Kort sagt</h2>
+<ul>
+<li><strong>Inget konto behövs.</strong> Eleverna kan börja direkt. Det finns inget inloggningskrav och ingen registrering.</li>
+<li><strong>Inga elevdata lämnar enheten.</strong> Framsteg, svar och kod sparas bara i webbläsaren på den enhet som används.</li>
+<li><strong>Ingen spårning.</strong> Ingen statistik, inga annonser, inga analysverktyg och inga sociala knappar.</li>
+<li><strong>Ingen kod skickas till en server.</strong> Python, C#, SQL och HTML körs i webbläsaren.</li>
+<li><strong>Gratis och utan reklam.</strong> Inga köp i appen.</li>
+</ul></section>
+<section class="card"><h2>Varför finns ingen cookie-ruta?</h2>
+<p>Kodstig använder inga kakor (cookies) för spårning eller statistik. Webbläsarens lagring används bara för att spara elevens egna framsteg på enheten, vilket är nödvändigt för att appen ska fungera. Därför behövs ingen ruta där man godkänner kakor.</p></section>
+<section class="card"><h2>Vad hämtas från andra ställen?</h2>
+<p>Appen hämtas från GitHub Pages. Utöver det hämtas något från andra ställen bara i de här fallen:</p>
+<ul>
+<li><strong>Exempelbilder</strong> i några webblektioner hämtas från picsum.photos när lektionen visar dem.</li>
+<li><strong>Milos språkmodell</strong> (cirka 1 GB) hämtas bara om eleven själv trycker på Starta Milo, och bara på datorer som klarar det (WebGPU). Milo körs sedan i webbläsaren. Frågorna skickas inte någonstans.</li>
+<li><strong>Inloggning</strong> finns bara om den är påslagen och eleven själv väljer att skapa ett konto. I dag är den inte påslagen.</li>
+</ul>
+<p>Typsnitten ligger i appen, så inget hämtas från Google eller andra typsnittstjänster.</p></section>
+<section class="card"><h2>Till dataskyddsombudet</h2>
+<p>Kodstig behandlar inga personuppgifter om eleverna när appen används utan konto, vilket är standard. Det som eleven gör sparas i webbläsarens lokala lagring på enheten och skickas inte till Kodstig eller till någon annan. Ingen identifierare skapas för att känna igen eleven, och inga uppgifter samlas in för statistik. Eleven kan när som helst radera allt under Inställningar (Börja om), eller genom att rensa webbläsarens data. På delade datorer bör eleverna använda varsin webbläsarprofil eller rensa efter sig, eftersom framstegen sparas i webbläsaren. Källkoden är öppen på <a href="https://github.com/arizbiswas/kodstig">GitHub</a> och går att granska. Detta är en beskrivning av hur appen fungerar, inte juridisk rådgivning.</p></section>
+<section class="card"><h2>Barn under 13 år</h2>
+<p>Utan konto behövs inget samtycke, eftersom inga personuppgifter behandlas. Om inloggning slås på i framtiden gäller dataskyddslagens regel att barn under 13 år behöver vårdnadshavares samtycke.</p></section>
+<section class="card"><h2>Kopplingen till läroplanen</h2>
+<p>Se <a href="innehall.html#laroplan">kartan mot Lgr22</a> på sidan Vad du lär dig.</p></section>
+${tryCta('')}`;
+  return { path: 'skola.html', html: page({ path: 'skola.html', title: 'Fakta för skolor: Kodstig och dataskydd', description: 'Kodstig för skolor: inget konto, inga elevdata lämnar enheten, ingen spårning och ingen cookie-ruta. Med en karta mot Lgr22.', body, rel: '' }) };
 }
 
 function aboutPage() {
@@ -204,7 +275,8 @@ Appen är en ensidig webbapp (${SITE}). Sidorna nedan är vanlig HTML och går a
 ## Sidor
 
 - [Om Kodstig](${SITE}om.html): vad appen är, för vem och hur den fungerar
-- [Vad du lär dig](${SITE}innehall.html): alla spår, kapitel och lektioner
+- [Vad du lär dig](${SITE}innehall.html): alla spår, kapitel och lektioner, med en karta mot Lgr22
+- [Fakta för skolor](${SITE}skola.html): dataskydd, vad som hämtas utifrån och varför det inte finns någon cookie-ruta
 - [Begrepp](${SITE}begrepp/): programmeringsbegrepp förklarade på svenska
 
 ## Begrepp
@@ -216,7 +288,7 @@ ${conceptPages.map((p) => `- [${p.term}](${SITE}${p.path}): ${p.text}`).join('\n
 /** Alla filer som ska skrivas, som { sökväg: innehåll }. */
 export function buildStaticPages() {
   const concepts = GLOSSARY.map((e) => ({ ...conceptPage(e, GLOSSARY), term: e.term, text: e.text }));
-  const pages = [conceptIndex(GLOSSARY), ...concepts, coveragePage(), aboutPage()];
+  const pages = [conceptIndex(GLOSSARY), ...concepts, coveragePage(), aboutPage(), schoolPage()];
   const files = Object.fromEntries(pages.map((p) => [p.path, p.html]));
   const urls = ['', ...pages.map((p) => p.path.replace(/index\.html$/, ''))];
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(SITE + u)}</loc></url>`).join('\n')}\n</urlset>\n`;

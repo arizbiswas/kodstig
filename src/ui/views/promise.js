@@ -28,6 +28,7 @@ export function render(ctx, { bare = false } = {}) {
       <p>Kodstig har ingen statistik, inga analysverktyg och inga annonsnätverk. Vi vet inte vem du är eller vad du gör i appen.</p>
       <p>Utan konto sparas allt, framsteg, utkast och kod, bara i den här webbläsaren på den här enheten. Du kan ta bort det när du vill under Inställningar, "Nollställ framsteg".</p>
       <p class="muted">Tre saker hämtas från andra ställen än Kodstig: Milos språkmodell (bara om du själv trycker på Starta Milo), några exempelbilder i webblektionerna, och inloggningen om du väljer att skapa ett konto. Inget av det används för att följa dig.</p>
+      <p class="small">Är du lärare, rektor eller dataskyddsombud? Läs <a href="skola.html">Fakta för skolor</a>, med en karta mot läroplanen.</p>
     </section>
 
     <section class="card stack">
