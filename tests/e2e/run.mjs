@@ -494,9 +494,9 @@ async function main() {
       await page.locator('[data-start]:has-text("Börja öva")').waitFor();
       // Ljudknappen
       const snd = page.locator('[data-sound-toggle]');
-      eq(await snd.getAttribute('aria-pressed'), 'true', 'ljud på från början');
+      eq(await snd.getAttribute('aria-pressed'), 'false', 'ljud av från början');
       await snd.click();
-      eq(await snd.getAttribute('aria-pressed'), 'false');
+      eq(await snd.getAttribute('aria-pressed'), 'true');
       await snd.click();
       await startPractice(page);
       // Fel svar: mjuk svarspanel. Rätt svar med Enter, och Enter igen går vidare.
