@@ -8,6 +8,7 @@
     "content": "node scripts/content-manifest.mjs",
     "prebuild": "node scripts/content-manifest.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/static-pages.mjs",
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "node tests/e2e/run.mjs"

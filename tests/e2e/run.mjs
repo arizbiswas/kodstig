@@ -211,6 +211,44 @@ async function main() {
       await page.close();
     });
 
+    await check('Visa vad du kan: mina projekt, diplom, märken och året i kod', async () => {
+      const { context, page } = await newGuest(browser, { acceptDownloads: true });
+      const budget = LESSON_BY_ID.get('py-budget');
+      const codeIdx = budget.exercises.map((e, i) => (e.type === 'code' ? i : -1)).filter((i) => i >= 0);
+      const base = LESSONS.filter((l) => l.trackId === 'python' && l.chapterIndex < 6 && !l.pixel).map((l) => l.id);
+      await page.evaluate(({ ids, codeIdx, sol }) => {
+        const p = JSON.parse(localStorage.getItem('kodstig.guest.v1'));
+        const at = new Date().toISOString();
+        for (const id of ids) p.doc.completed[id] = { at };
+        p.doc.lessons['py-budget'] = { step: 0, answers: Object.fromEntries(codeIdx.map((i) => [i, sol[i]])), solved: Object.fromEntries(codeIdx.map((i) => [i, true])), missed: [], ts: Date.now() };
+        localStorage.setItem('kodstig.guest.v1', JSON.stringify(p));
+      }, { ids: base, codeIdx, sol: budget.exercises.map((e) => e.solution || '') });
+      await page.goto(`${BASE}#/utveckling`);
+      await page.reload();
+      await page.locator('#main h1').waitFor();
+      await page.locator('details[data-k="ms"] summary:has-text("Märken")').click();
+      assert(await page.locator('.badge.ok:has-text("Grundkurs klar")').count() === 1, 'märket för grundkursen');
+      assert(await page.locator('.badge.ok:has-text("Projektbyggare")').count() === 1, 'projektmärket');
+      await page.locator('details[data-k="year"] summary').click();
+      const yearDl = page.waitForEvent('download');
+      await page.locator('[data-year]').click();
+      assert(/kodstig-ar-i-kod-\d{4}\.png/.test((await yearDl).suggestedFilename()), 'årsbilden laddas ner');
+      await page.locator('details[data-k="dipl"] summary').click();
+      await page.locator('#dipl-name').fill('Testa Testsson');
+      const dl = page.waitForEvent('download');
+      await page.locator('[data-dipl="python"]').click();
+      const file = await dl;
+      eq(file.suggestedFilename(), 'kodstig-diplom-python.png');
+      const bytes = readFileSync(await file.path());
+      assert(bytes.subarray(1, 4).toString() === 'PNG' && bytes.length > 20000, 'diplomet är en riktig PNG');
+      await page.locator('details[data-k="proj"] summary').click();
+      await page.locator('.proj:has-text("En robust budget") [data-proj-show]').click();
+      await page.locator('.shared pre code').waitFor();
+      assert((await page.locator('.shared pre code').textContent()).includes('def totalt'), 'projektkoden visas');
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
     await check('Öva: Hitta raden, Spåra, Mina fel, Kapitelkoll, Mästarutmaning, fusklapp och hoppa hit', async () => {
       const { context, page } = await newGuest(browser);
       // Hitta raden och Spåra i py-while.
@@ -527,6 +565,17 @@ async function main() {
       await intro.addScriptTag({ content: axeSrc });
       const v = await intro.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => x.id));
       for (const x of v) problems.push(`första sidan: ${x}`);
+      // De statiska sidorna (begrepp, innehåll, om), i ljust och mörkt.
+      for (const scheme of ['light', 'dark']) {
+        await intro.emulateMedia({ colorScheme: scheme });
+        for (const path of ['begrepp/', 'begrepp/loop.html', 'innehall.html', 'om.html']) {
+          const res = await intro.goto(`${BASE}${path}`);
+          assert(res.ok(), `${path} finns`);
+          await intro.addScriptTag({ content: axeSrc });
+          const sv = await intro.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`));
+          for (const x of sv) problems.push(`${scheme} ${path}: ${x}`);
+        }
+      }
       await intro.close();
       assert(!problems.length, problems.join('\n'));
     });

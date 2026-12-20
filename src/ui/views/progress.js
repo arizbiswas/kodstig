@@ -5,24 +5,71 @@ import { TRACKS, LESSONS, TIER_NAMES, trackLoaded } from '../../content/index.js
 import { knowledgeMap, levelChapter } from '../../state/memory.js';
 import { pref, setPref } from '../../state/model.js';
 import { streakInfo, weekSummary, MILESTONES } from '../../state/streak.js';
-import { LEVELS, levelInfo, nextStepAdvice, today, trackProgress, missingReqs, REVIEW_XP, DAILY_XP } from '../../state/progression.js';
+import { myProjects, diplomaStatus, earnedBadges, yearInCode } from '../../state/showcase.js';
+import { shareUrl, MAX_SHARE_CHARS } from '../../state/share.js';
+import { drawDiploma, drawYear, saveCanvas, fileSafe } from '../diploma.js';
+import { BASE_CHAPTERS, LEVELS, levelInfo, nextStepAdvice, today, trackProgress, missingReqs, REVIEW_XP, DAILY_XP } from '../../state/progression.js';
 
 const GOALS = [5, 10, 15];
-export function milestones(profile) {
-  const done = Object.keys(profile.completed || {}).map((id) => LESSONS.find((l) => l.id === id)).filter(Boolean);
-  const info = levelInfo(profile);
-  const tracksDone = TRACKS.filter((t) => { const p = trackProgress(profile, t.id); return p.done === p.total; });
-  return [
-    { label: 'Första lektionen klar', ok: done.length >= 1 },
-    { label: 'Tio lektioner klara', ok: done.length >= 10 },
-    { label: 'Första miniprojektet', ok: done.some((l) => l.tier === 5) },
-    { label: 'Provat C#, Python och HTML/CSS', ok: ['csharp', 'python', 'web'].every((t) => done.some((l) => l.trackId === t)) },
-    { label: 'Nådde nivå 5', ok: info.level >= 5 },
-    { label: 'Ett helt spår klart', ok: tracksDone.length >= 1 },
-  ];
-}
 
 const mins = (s) => Math.floor(s / 60);
+
+const LANG_FILE = { python: 'py', csharp: 'cs', web: 'html' };
+
+// Mina projekt: koden från avklarade miniprojekt, att visa, dela eller ladda ner.
+function projectsHtml(list, openAttr) {
+  if (!list.length) return '';
+  return `<details class="card fold" data-k="proj" ${openAttr}><summary><h2>Mina projekt <span class="muted">${list.length}</span></h2></summary>
+    <p class="small muted">Koden du skrev i dina miniprojekt. Delningslänken innehåller själva koden, så den skickas aldrig via Kodstig.</p>
+    <ul class="proj-list">${list.map((pr, i) => `<li class="proj">
+      <div><strong>${esc(pr.title)}</strong> <span class="tag" data-tc="${pr.trackId}">${esc(TRACKS.find((t) => t.id === pr.trackId)?.name || '')}</span>
+      <span class="tiny muted">${new Date(pr.at).toLocaleDateString('sv-SE')}</span></div>
+      ${pr.code ? `<div class="row gap wrap">
+        <button class="btn secondary small" type="button" data-proj-show="${i}">Visa och kör</button>
+        <button class="btn ghost small" type="button" data-proj-copy="${i}">Kopiera delningslänk</button>
+        <button class="btn ghost small" type="button" data-proj-dl="${i}">Ladda ner</button>
+      </div>` : `<p class="tiny muted">Koden finns inte sparad på den här enheten. <a href="#/lektion/${pr.id}">Öppna projektet</a></p>`}
+    </li>`).join('')}</ul>
+    <p class="proj-msg small" role="status" aria-live="polite"></p>
+  </details>`;
+}
+
+// Diplom: när grundkursen eller hela spåret är klart. Bilden ritas på enheten.
+function diplomaHtml(p, openAttr) {
+  const rows = TRACKS.filter((t) => LESSONS.some((l) => l.trackId === t.id)).map((t) => ({ t, d: diplomaStatus(p, t.id) }));
+  const any = rows.some((r) => r.d.kind);
+  return `<details class="card fold" data-k="dipl" ${openAttr}><summary><h2>Diplom</h2></summary>
+    <p class="small muted">När du har gått igenom grundkursen i ett spår kan du skapa ett diplom som bild. Det skapas på din enhet, och namnet sparas inte.</p>
+    ${any ? `<p><label for="dipl-name">Namn på diplomet</label><br><input id="dipl-name" type="text" maxlength="40" autocomplete="name" value="${esc(pref(p, 'name') || '')}"></p>` : ''}
+    <ul class="dipl-list">${rows.map(({ t, d }) => `<li class="dipl ${d.kind ? 'ok' : ''}">
+      <span aria-hidden="true">${d.kind ? '🎓' : '○'}</span>
+      <span><strong>${esc(t.name)}</strong> <span class="tiny muted">grundkursen ${d.baseDone}/${d.baseTotal}${d.kind === 'hela' ? ', hela spåret klart' : ''}</span></span>
+      ${d.kind ? `<button class="btn secondary small" type="button" data-dipl="${t.id}">Skapa diplom</button>` : ''}
+    </li>`).join('')}</ul>
+    <p class="dipl-msg small" role="status" aria-live="polite"></p>
+  </details>`;
+}
+
+function yearHtml(y, openAttr) {
+  if (!y.lessons) return '';
+  return `<details class="card fold year-card" data-k="year" ${openAttr}><summary><h2>Ditt år i kod ${y.year}</h2></summary>
+    <ul class="year-stats">
+      <li><strong>${y.lessons}</strong> ${y.lessons === 1 ? 'lektion' : 'lektioner'}</li>
+      <li><strong>${y.days}</strong> ${y.days === 1 ? 'dag med kod' : 'dagar med kod'}</li>
+      <li><strong>${y.projects}</strong> miniprojekt</li>
+      <li><strong>${y.minutes}</strong> aktiva minuter</li>
+    </ul>
+    <p class="small">${y.tracks.length ? `Du har kodat i ${esc(y.tracks.join(', '))}. ` : ''}${y.bestMonth ? `Flest lektioner gjorde du i ${y.bestMonth}. ` : ''}${y.concepts ? `Du har övat på ${y.concepts} begrepp${y.reviews ? ` och repeterat ${y.reviews} ${y.reviews === 1 ? 'gång' : 'gånger'}` : ''}.` : ''}</p>
+    <button class="btn secondary small" type="button" data-year>Spara som bild</button>
+  </details>`;
+}
+
+function badgesHtml(list, openAttr) {
+  const n = list.filter((b) => b.ok).length;
+  return `<details class="card fold" data-k="ms" ${openAttr}><summary><h2>Märken <span class="muted">${n} av ${list.length}</span></h2></summary>
+    <ul class="badges">${list.map((b) => `<li class="badge ${b.ok ? 'ok' : ''}"><span class="badge-icon" aria-hidden="true">${b.ok ? b.icon : '🔒'}</span><span><strong>${esc(b.label)}</strong><span class="tiny muted">${esc(b.desc)}</span></span><span class="sr-only">${b.ok ? ', fått' : ', inte än'}</span></li>`).join('')}</ul>
+  </details>`;
+}
 
 const MAP_LABEL = { solid: 'Sitter', growing: 'På väg', fading: 'Repetera', new: 'Inte än' };
 // Kunskapskartan: varje begrepp i spåret som sitter, är på väg, behöver repeteras eller inte är börjat.
@@ -79,6 +126,7 @@ export function render(ctx) {
   </section>`);
   const body = el.querySelector('.progress-body');
   const openDetails = new Set();
+  let projects = [];
 
   const draw = () => {
     body.querySelectorAll('details[data-k]').forEach((d) => { if (d.open) openDetails.add(d.dataset.k); else openDetails.delete(d.dataset.k); });
@@ -102,6 +150,7 @@ export function render(ctx) {
     }
 
     const wk = weekSummary(p);
+    projects = myProjects(p);
     body.innerHTML = `
       ${wk.cur.days || wk.prev.days || wk.cur.lessons ? weekCard(wk) : ''}
       <article class="card level-card">
@@ -145,6 +194,8 @@ export function render(ctx) {
         <p class="tiny muted">Nivå 9 till 12 kräver lektioner från fortsättningskapitlen, där du skriver kod som en utvecklare gör: felhantering, klasser, algoritmer och större projekt. Den högsta nivån betyder att du har gått igenom de grunder en juniorutvecklare behöver. För ett jobb behövs sedan egna större projekt, verktyg som Git och vana att samarbeta med andra.</p>
       </details>
 
+      ${projectsHtml(projects, open('proj'))}
+      ${diplomaHtml(p, open('dipl'))}
       ${mapHtml(p, open('map'))}
 
       <details class="card fold" data-k="tracks" ${open('tracks')}><summary><h2>Spåren</h2></summary>
@@ -165,12 +216,48 @@ export function render(ctx) {
         <p class="tiny muted">Varje lektion ger XP en gång. Att göra om en lektion kostar ingenting och är alltid bra träning.</p>
       </details>
 
-      <details class="card fold" data-k="ms" ${open('ms')}><summary><h2>Milstolpar</h2></summary>
-        <ul class="milestones">${milestones(p).map((m) => `<li class="${m.ok ? 'ok' : ''}"><span aria-hidden="true">${m.ok ? '★' : '☆'}</span> ${esc(m.label)}<span class="sr-only">${m.ok ? ', uppnådd' : ', inte än'}</span></li>`).join('')}</ul>
-      </details>`;
+      ${badgesHtml(earnedBadges(p), open('ms'))}
+      ${yearHtml(yearInCode(p), open('year'))}`;
   };
 
   const offs = [
+    on(el, 'click', '[data-proj-show]', async (e, b) => {
+      const pr = projects[Number(b.dataset.projShow)];
+      try { location.hash = (await shareUrl(pr.lang, pr.code, '')).slice(1); } catch (err) { el.querySelector('.proj-msg').textContent = err.message; }
+    }),
+    on(el, 'click', '[data-proj-copy]', async (e, b) => {
+      const pr = projects[Number(b.dataset.projCopy)];
+      const msg = el.querySelector('.proj-msg');
+      if (pr.code.length > MAX_SHARE_CHARS) { msg.textContent = 'Koden är för lång för en länk. Ladda ner den i stället.'; return; }
+      const url = await shareUrl(pr.lang, pr.code);
+      try { await navigator.clipboard.writeText(url); msg.textContent = 'Länken är kopierad. Den som öppnar den ser och kan köra koden.'; } catch { msg.textContent = 'Kunde inte kopiera. Tryck på Visa och kör och kopiera adressen därifrån.'; }
+    }),
+    on(el, 'click', '[data-proj-dl]', (e, b) => {
+      const pr = projects[Number(b.dataset.projDl)];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([pr.code], { type: 'text/plain;charset=utf-8' }));
+      a.download = `${fileSafe(pr.title)}.${LANG_FILE[pr.lang]}`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }),
+    on(el, 'click', '[data-dipl]', async (e, b) => {
+      const t = TRACKS.find((x) => x.id === b.dataset.dipl);
+      const d = diplomaStatus(store.state, t.id);
+      const name = (el.querySelector('#dipl-name')?.value || '').trim().slice(0, 40);
+      const chapters = t.chapters.filter((c, i) => d.kind === 'hela' || i < BASE_CHAPTERS).filter((c) => !c.lessons.some((l) => l.pixel)).map((c) => c.title);
+      const canvas = document.createElement('canvas');
+      await drawDiploma(canvas, { name, trackName: t.name, kind: d.kind, lessons: d.kind === 'hela' ? d.allTotal : d.baseTotal, chapters, at: d.at });
+      await saveCanvas(canvas, `kodstig-diplom-${fileSafe(t.name)}.png`);
+      el.querySelector('.dipl-msg').textContent = `Diplomet för ${t.name} är nedladdat.`;
+    }),
+    on(el, 'click', '[data-year]', async () => {
+      const canvas = document.createElement('canvas');
+      const y = yearInCode(store.state);
+      await drawYear(canvas, y, pref(store.state, 'name') || '');
+      await saveCanvas(canvas, `kodstig-ar-i-kod-${y.year}.png`);
+    }),
     on(el, 'change', 'input[name="goal"]', (e, inp) => {
       store.update((p) => setPref(p, 'goal', Number(inp.value)));
       draw();

@@ -27,13 +27,18 @@ self.addEventListener('fetch', (e) => {
 
   const networkFirst = req.mode === 'navigate' || url.pathname.endsWith('/config.js');
   if (networkFirst) {
+    // Bara appens egen sida sparas som './'. Statiska sidor (begrepp, om) sparas
+    // under sin egen adress, så att de aldrig ersätter appen offline.
+    const root = new URL('./', self.location).pathname;
+    const isApp = req.mode === 'navigate' && (url.pathname === root || url.pathname === `${root}index.html`);
+    const key = isApp ? './' : req;
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res.ok) (await caches.open(CACHE)).put(req.mode === 'navigate' ? './' : req, res.clone());
+        if (res.ok) (await caches.open(CACHE)).put(key, res.clone());
         return res;
       } catch {
-        return (await caches.match(req.mode === 'navigate' ? './' : req)) || Response.error();
+        return (await caches.match(key)) || Response.error();
       }
     })());
     return;

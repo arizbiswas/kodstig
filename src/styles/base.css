@@ -751,7 +751,8 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 .milo-promise p { margin: 0; }
 .milo-promise-avatar { flex: 0 0 64px; width: 64px; }
 .milo-promise-line { background: var(--accent-soft); border-radius: var(--radius-sm); padding: .55rem .75rem; }
-.welcome-foot { padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem; display: flex; justify-content: center; }
+.welcome-foot { padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.static-links { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; justify-content: center; }
 .promise-badge { display: inline-flex; gap: .4rem; align-items: center; font-size: .9rem; font-weight: 600; color: inherit; text-decoration: none; padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
 .promise-badge:hover { border-color: var(--accent); }
 .promise .trust-badges { margin: 0 0 1rem; }
@@ -843,3 +844,23 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 @media (prefers-reduced-motion: reduce) {
   .answer-bar.is-good, .answer-bar.is-bad, .streak-count strong.bump, .week-strip .today.pop .dot { animation: none; }
 }
+
+/* Fas 15: mina projekt, diplom, märken och året i kod */
+.proj-list, .dipl-list, .badges, .year-stats { list-style: none; padding: 0; margin: .5rem 0; }
+.proj-list { display: grid; gap: .6rem; }
+.proj { display: grid; gap: .4rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 12px; }
+.proj .tiny { margin-left: .3rem; }
+.dipl-list { display: grid; gap: .4rem; }
+.dipl { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.dipl > span:nth-child(2) { flex: 1 1 12rem; }
+.dipl:not(.ok) { color: var(--muted); }
+#dipl-name { max-width: 22rem; width: 100%; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
+.badge { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .65rem; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); }
+.badge > span:nth-child(2) { display: grid; }
+.badge.ok { color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.badge-icon { font-size: 1.5rem; line-height: 1; filter: grayscale(1); opacity: .55; }
+.badge.ok .badge-icon { filter: none; opacity: 1; }
+.year-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; }
+.year-stats li { padding: .6rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.year-stats strong { display: block; font-size: 1.6rem; }
