@@ -3,9 +3,9 @@ import { h } from '../dom.js';
 import { authConfigured } from '../../state/auth.js';
 
 // Märkena på första sidan och i sidfoten. Samma ord överallt.
-export const PROMISES = ['Gratis för alltid', 'Ingen gräns per dag', 'Ingen reklam', 'Ingen spårning', 'Fungerar offline', 'För alla åldrar'];
+import { PROMISES, MILO_PROMISE } from '../../content/promises.js';
 
-export const MILO_PROMISE = 'Milo arbetar med dig, inte åt dig. Han ger ledtrådar, aldrig svaret, och körs i din webbläsare.';
+export { PROMISES, MILO_PROMISE };
 
 export const promiseBadge = () => '<a class="promise-badge" href="#/lofte"><span aria-hidden="true">🛡️</span> Vårt löfte: gratis, ingen reklam, ingen spårning</a>';
 

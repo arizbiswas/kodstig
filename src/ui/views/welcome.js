@@ -9,6 +9,9 @@ import { safeStorage } from '../../state/store.js';
 import { rememberDemo } from '../../state/demo.js';
 import { PROMISES, MILO_PROMISE, promiseBadge } from './promise.js';
 
+// Vanliga HTML-sidor bredvid appen (skapas av scripts/static-pages.mjs vid bygget).
+export const staticLinks = () => '<nav class="static-links small" aria-label="Mer om Kodstig"><a href="om.html">Om Kodstig</a><a href="innehall.html">Vad du lär dig</a><a href="begrepp/">Begrepp</a></nav>';
+
 export function intro(ctx) {
   // Utan inloggning (Supabase) visas ingen inloggningsknapp alls, bara vägen in utan konto.
   const el = h(`<div class="welcome">
@@ -61,7 +64,7 @@ print(steg + 2)</code></pre>
         <p>Du får XP för avklarade lektioner, en lugn lärstig att följa, ett kodlabb för egna experiment och Milo, en liten AI-studiekompis.</p>
       </details>
     </main>
-    <footer class="welcome-foot">${promiseBadge()}</footer>
+    <footer class="welcome-foot">${promiseBadge()}${staticLinks()}</footer>
   </div>`);
   const offs = [
     // Prova direkt: första frågan ur demon, på första skärmen.

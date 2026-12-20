@@ -9,7 +9,7 @@ const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 export function render() {
   const terms = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, 'sv'));
   const el = h(`<section class="page glossary" aria-labelledby="gl-h">
-    <header class="page-head"><h1 id="gl-h">Ordlista</h1><p class="muted">Ord och begrepp som dyker upp i lektionerna.</p></header>
+    <header class="page-head"><h1 id="gl-h">Ordlista</h1><p class="muted">Ord och begrepp som dyker upp i lektionerna. Alla finns också som <a href="begrepp/">egna sidor att dela</a>.</p></header>
     <div class="search-row">
       <label for="gl-search" class="sr-only">Sök i ordlistan</label>
       <input id="gl-search" type="search" placeholder="Sök, till exempel variabel eller loop" autocomplete="off">

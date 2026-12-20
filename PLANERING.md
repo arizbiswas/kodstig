@@ -129,6 +129,17 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 - [x] **Kunskapskarta** på Min utveckling: varje begrepp som Sitter, På väg, Repetera eller Inte än.
 - [ ] Senare: adaptivt nivåtest som letar efter luckan med nivåskattningen, och varianter för fler övningstyper.
 
+### Fas 15: Visa vad du kan och nå ut (steg 7)
+- [x] **Begreppssidor:** en vanlig HTML-sida per ord i ordlistan (`begrepp/`), med förklaring, exempel och vilken lektion som lär ut det. Byggs av `scripts/static-pages.mjs` efter `vite build`, utan skript och utan något som hämtas utifrån.
+- [x] **Vad du lär dig** (`innehall.html`): alla spår, kapitel och lektioner, och ärligt vad Kodstig inte lär ut än.
+- [x] **Om Kodstig** (`om.html`), **llms.txt**, **robots.txt** och **sitemap.xml**. Länkar till sidorna finns på första sidan och i Ordlistan.
+- [x] **Mina projekt** på Min utveckling: koden från avklarade miniprojekt, att visa och köra, dela med länk (koden ligger i länken) eller ladda ner. Inget nytt sparas, koden finns redan i lektionens svar.
+- [x] **Diplom** som PNG när grundkursen (eller hela spåret) är klar. Ritas på enheten, namnet sparas inte.
+- [x] **Märken** (13 st) ersätter milstolparna: saker man har gjort, aldrig något man har missat.
+- [x] **Ditt år i kod:** lektioner, dagar, miniprojekt och minuter för året, och en bild att spara.
+- [x] Service workern sparar de statiska sidorna under egen adress, så att de aldrig ersätter appen offline.
+- [ ] Senare (zira har sagt senare): föräldra- och lärarsidor, och samarbeten med skolor och kreatörer.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.
