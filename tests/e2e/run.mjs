@@ -564,11 +564,16 @@ async function main() {
       await context.close();
     });
 
-    await check('Tillgänglighet: inga allvarliga fel enligt axe (WCAG 2.2 AA), ljust och mörkt', async () => {
+    await check('Tillgänglighet: inga allvarliga fel enligt axe (WCAG 2.2 AA), ljust, mörkt och Blockvärld', async () => {
       const axeSrc = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
       const problems = [];
-      for (const scheme of ['light', 'dark']) {
-        const { context, page } = await newGuest(browser, { colorScheme: scheme, reducedMotion: 'reduce' });
+      for (const scheme of ['light', 'dark', 'block']) {
+        const { context, page } = await newGuest(browser, { colorScheme: scheme === 'block' ? 'dark' : scheme, reducedMotion: 'reduce' });
+        if (scheme === 'block') {
+          await page.evaluate(() => localStorage.setItem('kodstig.theme', 'minecraft'));
+          await page.reload();
+          await page.locator('#learn-h').waitFor();
+        }
         const scan = async (name) => {
           await page.waitForTimeout(400);
           await page.addScriptTag({ content: axeSrc });
@@ -943,7 +948,7 @@ async function main() {
     // 5. Lärstigen och spårbyte, i båda temana
     await check('Lärstig: kapitel öppnas/stängs, spårbyte stänger, linjen träffar stationerna', async () => {
       const { context, page } = await newGuest(browser);
-      // Ny besökare utan sparat val får Klassisk, ett sparat Minecraft-val behålls.
+      // Ny besökare utan sparat val får Klassisk, ett sparat Blockvärld-val ('minecraft') behålls.
       await page.evaluate(() => localStorage.removeItem('kodstig.theme'));
       await page.goto(`${BASE}#/lar`);
       await page.reload();
@@ -954,7 +959,7 @@ async function main() {
         await page.goto(`${BASE}#/lar`);
         await page.reload();
         eq(await page.evaluate(() => document.documentElement.dataset.theme), theme);
-        eq(await page.locator('.world').count(), theme === 'minecraft' ? 1 : 0, 'världen bara i Minecraft');
+        eq(await page.locator('.world').count(), theme === 'minecraft' ? 1 : 0, 'världen bara i Blockvärld');
         await page.locator('[data-chapter="py1"]').click();
         assert(await page.locator('#chapter-panel').isVisible());
         eq(await page.locator('[data-chapter="py1"]').getAttribute('aria-expanded'), 'true');
@@ -1009,7 +1014,7 @@ async function main() {
       await context.close();
     });
 
-    await check('Minecraft-världen: kistan och hönan har bubblor som stängs vid klick utanför', async () => {
+    await check('Blockvärlden: kistan, Milo och hönan har bubblor som stängs vid klick utanför', async () => {
       const { context, page } = await newGuest(browser, { viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
       await page.evaluate(() => localStorage.setItem('kodstig.theme', 'minecraft'));
       await page.goto(`${BASE}#/lar`);
@@ -1024,8 +1029,14 @@ async function main() {
       await page.locator('#chicken-bubble').waitFor({ state: 'visible' });
       await cb.waitFor({ state: 'hidden' });
       assert(await noHorizontalScroll(page), 'hönans bubbla ger ingen horisontell scroll');
-      await page.locator('#learn-h').click();
+      await page.locator('.milo-w').click();
+      await page.locator('#milo-bubble').waitFor({ state: 'visible' });
       await page.locator('#chicken-bubble').waitFor({ state: 'hidden' });
+      assert((await page.locator('#milo-bubble').textContent()).includes('nivå 1'), 'Milo vet nivån');
+      assert(await noHorizontalScroll(page), 'Milos bubbla ger ingen horisontell scroll');
+      eq(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tx-moss').startsWith('url(')), true, 'texturerna är installerade');
+      await page.locator('#learn-h').click();
+      await page.locator('#milo-bubble').waitFor({ state: 'hidden' });
       await page.locator('.chest').click();
       await cb.waitFor({ state: 'visible' });
       await page.mouse.click(5, 400);

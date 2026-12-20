@@ -138,7 +138,7 @@ Idéerna kommer från en genomgång av futurecoder (december 2026): läs lite, p
 
 ## Teman
 
-Det finns två teman, **Klassisk** (standard) och **Minecraft**. Den som redan valt ett tema behåller det. Byt i sidomenyn eller under Inställningar. Minecraft-temat har blocktexturer, pixeltypsnittet Pixelify Sans på rubriker och knappar (brödtexten är kvar i ett lättläst typsnitt) och en liten värld på startsidan. Världen har dag och natt efter klockan, en kista med tips och en höna man kan klicka på. Pixeltypsnittet hämtas från Google Fonts, och saknas det används ett vanligt typsnitt.
+Det finns två teman, **Klassisk** (standard) och **Blockvärld** (sparas internt som `minecraft`, så gamla temaval håller). Den som redan valt ett tema behåller det. Byt i sidomenyn eller under Inställningar. Blockvärld är ett eget blockigt pixeltema: alla texturer (mossa, jord, sten, plankor, guld, vatten) ritas pixel för pixel i `src/ui/blocks.js` och läggs som CSS-variabler, så inga bildfiler behövs. Inget är hämtat från något spel. Rubriker och knappar använder Pixelify Sans (ligger i appen), brödtexten är kvar i ett lättläst typsnitt. Lärstigens block: nästa lektion är mossa, klart är guld och låst är sten. Överst på lärstigen finns en liten värld (`src/ui/world.js`) med gryning, dag, skymning och natt efter klockan, berg och kullar i lager, en kista med tips, Milo i pixelform och en höna man kan klicka på. När en lektion är klar regnar det små block (inte vid minskad rörelse).
 
 ## Projektstruktur
 

@@ -46,6 +46,22 @@ export function openCelebration({ title, lines = [], learned = [], struggled = f
     onClose: () => cleanup(),
   });
 
+  // I Blockvärld regnar det några små block när lektionen är klar.
+  if (!still && document.documentElement.dataset.theme === 'minecraft') {
+    const kinds = ['--tx-gold', '--tx-grass', '--tx-moss', '--tx-stone', '--tx-water', '--tx-planks'];
+    const burst = document.createElement('div');
+    burst.className = 'block-burst';
+    burst.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('i');
+      const s = 10 + Math.round(Math.random() * 3) * 4;
+      b.style.cssText = `--x:${(Math.random() * 94).toFixed(1)}%;--s:${s}px;--b:var(${kinds[i % kinds.length]});--t:${(1.4 + Math.random()).toFixed(2)}s;--d:${(Math.random() * .5).toFixed(2)}s;--r:${Math.round(Math.random() * 360 - 180)}deg;--fall:${dlg.el.offsetHeight || 420}px`;
+      burst.append(b);
+    }
+    dlg.el.append(burst);
+    setTimeout(() => burst.remove(), 3200);
+  }
+
   // Sviten räknas upp med en kort animation (inte vid minskad rörelse).
   let countTimer = null;
   if (streak && !still && streak.after !== streak.before) {

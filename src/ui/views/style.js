@@ -11,7 +11,7 @@ const COLORS = ['--bg', '--surface', '--text', '--muted', '--line', '--accent', 
 
 export function render() {
   const el = h(`<section class="page style-guide" aria-labelledby="sg-h">
-    <header class="page-head"><h1 id="sg-h">Kodstigs designsystem</h1><p class="muted">Allt som syns i appen byggs av de här delarna. Minecraft är samma system med andra färger och former.</p></header>
+    <header class="page-head"><h1 id="sg-h">Kodstigs designsystem</h1><p class="muted">Allt som syns i appen byggs av de här delarna. Blockvärld är samma system med egna pixeltexturer och former.</p></header>
 
     <section class="card stack"><h2>Färger</h2>
       <ul class="sg-colors">${COLORS.map((c) => `<li><span class="sg-swatch" style="background:var(${c})"></span><code>${c}</code></li>`).join('')}</ul>

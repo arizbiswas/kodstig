@@ -1,45 +1,55 @@
-/* Minecraft-temat: blocktexturer, pixeltypsnitt på utvalda ställen och en
-   liten värld på startsidan. Brödtext behåller ett lättläst typsnitt. */
+/* Blockvärld: ett eget blockigt pixeltema. Texturerna ritas i src/ui/blocks.js
+   och kommer hit som CSS-variabler (--tx-*). Temat sparas som "minecraft" så
+   att gamla temaval håller. Brödtext behåller ett lättläst typsnitt; pixel-
+   typsnittet används bara på rubriker, märken och knappar. */
 
 [data-theme="minecraft"] {
-  --bg: #1b2416;
-  --bg-2: #222d1b;
-  --surface: #2b3723;
-  --surface-2: #222d1b;
-  --text: #f3f1e6;
-  --muted: #c0c7ae;
-  --line: #4a5a3d;
-  --accent: #7bd858;
+  --bg: #15110c;
+  --bg-2: #1d1812;
+  --surface: #2a2a24;
+  --surface-2: #211f1a;
+  --text: #f6f1e2;
+  --muted: #c9c2ad;
+  --line: #4d4a3e;
+  --accent: #7fd65a;
   --accent-ink: #11210a;
-  --accent-soft: #34492a;
+  --accent-soft: #2f4424;
   --good: #8ee68a;
-  --good-soft: #233f27;
+  --good-soft: #213b22;
   --bad: #ff9a8b;
   --bad-soft: #4a2420;
   --warn-soft: #463d1d;
   --done: #5cc548;
-  --locked: #737a6b;
-  --code-bg: #10160c;
+  --locked: #8a8a82;
+  --gold: #f2c23a;
+  --gold-soft: #4a3c14;
+  --code-bg: #0f120d;
   --code-text: #eef7e3;
   --focus: #ffd34d;
-  --radius: 4px;
-  --radius-sm: 3px;
-  --shadow: 0 4px 0 rgb(0 0 0 / 35%);
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-pill: 0;
+  --edge: #0b0906;
+  --shadow: 0 5px 0 rgb(0 0 0 / 45%);
   --pixel: 'Pixelify Sans Variable', 'Pixelify Sans', var(--mono);
-  --bevel: inset 3px 3px 0 rgb(255 255 255 / 9%), inset -3px -3px 0 rgb(0 0 0 / 35%);
+  --bevel: inset 3px 3px 0 rgb(255 255 255 / 10%), inset -3px -3px 0 rgb(0 0 0 / 38%);
+  --bevel-strong: inset 3px 3px 0 rgb(255 255 255 / 32%), inset -3px -3px 0 rgb(0 0 0 / 34%);
+  --stone-panel: linear-gradient(rgb(40 40 34 / 93%), rgb(34 33 28 / 95%)), var(--tx-stone) 0 0 / 64px 64px;
+  --plank-panel: linear-gradient(rgb(24 15 8 / 82%), rgb(18 11 5 / 86%)), var(--tx-planks) 0 0 / 64px 64px;
   color-scheme: dark;
 }
 
+/* Bakgrunden är en mörk grotta av sten, med lite ljus uppifrån. */
 [data-theme="minecraft"] body {
-  background-color: var(--bg);
-  background-image:
-    linear-gradient(45deg, rgb(255 255 255 / 1.5%) 25%, transparent 25%, transparent 75%, rgb(255 255 255 / 1.5%) 75%),
-    linear-gradient(45deg, rgb(0 0 0 / 8%) 25%, transparent 25%, transparent 75%, rgb(0 0 0 / 8%) 75%);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% -10%, rgb(255 214 140 / 9%), transparent 70%),
+    linear-gradient(rgb(16 13 9 / 86%), rgb(12 10 7 / 92%)),
+    var(--tx-deep) 0 0 / 64px 64px,
+    var(--bg);
+  background-attachment: fixed;
 }
 
-/* Pixeltypsnitt bara på rubriker, varumärke och knappar. */
+/* ---------- Typsnitt ---------- */
 [data-theme="minecraft"] h1,
 [data-theme="minecraft"] .brand,
 [data-theme="minecraft"] .btn.primary,
@@ -47,53 +57,95 @@
 [data-theme="minecraft"] .level-badge,
 [data-theme="minecraft"] .lvl-badge,
 [data-theme="minecraft"] .step-label,
-[data-theme="minecraft"] .big-num {
+[data-theme="minecraft"] .big-num,
+[data-theme="minecraft"] .h-display,
+[data-theme="minecraft"] .board-head h2,
+[data-theme="minecraft"] .eyebrow,
+[data-theme="minecraft"] .hud-item,
+[data-theme="minecraft"] .celebrate-title,
+[data-theme="minecraft"] .dialog h2 {
   font-family: var(--pixel);
   font-weight: 600;
-  letter-spacing: .01em;
+  letter-spacing: .02em;
 }
+[data-theme="minecraft"] .eyebrow { color: #a6e07f; letter-spacing: .08em; }
 [data-theme="minecraft"] .big-num span { font-family: var(--font); font-weight: 500; letter-spacing: 0; }
-[data-theme="minecraft"] h1 { font-size: clamp(1.4rem, 1rem + 1.6vw, 2rem); text-shadow: 3px 3px 0 rgb(0 0 0 / 45%); }
-[data-theme="minecraft"] .hero h1 { font-size: clamp(1.7rem, 1rem + 2.8vw, 2.8rem); line-height: 1.25; }
+[data-theme="minecraft"] h1 {
+  font-size: clamp(1.5rem, 1rem + 1.8vw, 2.2rem);
+  text-shadow: 3px 3px 0 #000, 0 0 18px rgb(127 214 90 / 18%);
+}
+[data-theme="minecraft"] .hero h1 { font-size: clamp(1.8rem, 1rem + 3vw, 3rem); line-height: 1.25; }
 [data-theme="minecraft"] .hero h1 span { color: var(--accent); }
+[data-theme="minecraft"] h2, [data-theme="minecraft"] h3 { text-shadow: 2px 2px 0 rgb(0 0 0 / 55%); }
 
-[data-theme="minecraft"] code { background: #10160c; color: #c9f5a8; }
+[data-theme="minecraft"] code { background: #0f120d; color: #c9f5a8; }
+[data-theme="minecraft"] a:not([class]) { color: #9be37a; }
 
+/* ---------- Ytor: stenpaneler med fasad kant ---------- */
 [data-theme="minecraft"] .card,
 [data-theme="minecraft"] .method-steps li,
 [data-theme="minecraft"] .more,
 [data-theme="minecraft"] .station-btn,
 [data-theme="minecraft"] .dialog,
-[data-theme="minecraft"] .milo-panel {
-  border: 3px solid #121a0e;
+[data-theme="minecraft"] .milo-panel,
+[data-theme="minecraft"] .board {
+  border: 3px solid var(--edge);
+  border-radius: 0;
+  background: var(--stone-panel);
   box-shadow: var(--bevel), var(--shadow);
-  background-image: linear-gradient(rgb(255 255 255 / 2%), rgb(255 255 255 / 0%));
 }
+[data-theme="minecraft"] .board.gold {
+  background: linear-gradient(180deg, rgb(242 194 58 / 18%), transparent 200px), var(--stone-panel);
+  border-color: #5a4208;
+}
+
+/* Sidomeny, toppfält och bottenmeny är byggda av mörka plankor. */
 [data-theme="minecraft"] .sidebar,
 [data-theme="minecraft"] .topbar,
 [data-theme="minecraft"] .bottom-nav {
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 10%) 0 2px, transparent 2px 16px),
-    #26321f;
-  border-color: #121a0e;
+  background: var(--plank-panel);
+  border-color: var(--edge);
+}
+[data-theme="minecraft"] .sidebar { box-shadow: inset -3px 0 0 rgb(0 0 0 / 45%), 3px 0 0 var(--edge); }
+[data-theme="minecraft"] .topbar { box-shadow: 0 3px 0 var(--edge), 0 6px 0 rgb(0 0 0 / 30%); }
+[data-theme="minecraft"] .bottom-nav { box-shadow: 0 -3px 0 var(--edge); }
+
+/* Märket: ett litet gräsblock. */
+[data-theme="minecraft"] .brand-mark {
+  border-radius: 0; color: #fff; text-shadow: 2px 2px 0 #000;
+  background: var(--tx-moss) 0 0 / 100% 100%;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 45%), 0 3px 0 rgb(0 0 0 / 50%);
+  image-rendering: pixelated;
 }
 
-/* Knappar som block med fasad kant. */
+/* ---------- Knappar: block som trycks ner ---------- */
 [data-theme="minecraft"] .btn {
-  border-radius: 2px;
-  border: 3px solid #0e140a;
-  box-shadow: inset 3px 3px 0 rgb(255 255 255 / 25%), inset -3px -3px 0 rgb(0 0 0 / 30%);
+  border-radius: 0;
+  border: 3px solid var(--edge);
+  box-shadow: var(--bevel-strong), 0 4px 0 rgb(0 0 0 / 55%);
+  text-shadow: none;
+  transition: transform .08s, box-shadow .08s, filter .12s;
 }
-[data-theme="minecraft"] .btn.primary { background: #5aa83b; color: #0d1a07; text-shadow: 1px 1px 0 rgb(255 255 255 / 25%); }
-[data-theme="minecraft"] .btn.secondary { background: #8b8b8b; color: #111; border-color: #0e140a; }
-[data-theme="minecraft"] .btn.ghost { background: #3a4630; color: var(--text); }
-[data-theme="minecraft"] .btn.danger { background: #b8382c; color: #fff; }
+[data-theme="minecraft"] .btn.primary {
+  background: linear-gradient(rgb(255 255 255 / 6%), rgb(0 0 0 / 6%)), var(--tx-grass) 0 0 / 48px 48px, #5fb43c;
+  color: #0b1806; text-shadow: 1px 1px 0 rgb(255 255 255 / 35%);
+}
+[data-theme="minecraft"] .btn.secondary {
+  background: linear-gradient(rgb(255 255 255 / 14%), rgb(255 255 255 / 4%)), var(--tx-stone) 0 0 / 48px 48px, #8d918a;
+  color: #121212; text-shadow: 1px 1px 0 rgb(255 255 255 / 30%);
+}
+[data-theme="minecraft"] .btn.ghost { background: var(--plank-panel); color: var(--text); }
+[data-theme="minecraft"] .btn.danger { background: linear-gradient(rgb(255 255 255 / 6%), rgb(0 0 0 / 10%)), #b8382c; color: #fff; }
 @media (hover: hover) {
-  [data-theme="minecraft"] .btn.secondary:hover:not(:disabled) { background: #a3a3a3; }
-  [data-theme="minecraft"] .btn.ghost:hover:not(:disabled) { background: #4a5a3d; }
+  [data-theme="minecraft"] .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
 }
-[data-theme="minecraft"] .btn:active:not(:disabled) { box-shadow: inset -3px -3px 0 rgb(255 255 255 / 20%), inset 3px 3px 0 rgb(0 0 0 / 30%); }
-[data-theme="minecraft"] .brand-mark { border-radius: 2px; background: #5aa83b; color: #0d1a07; box-shadow: inset 0 -8px 0 #7a5230; }
+[data-theme="minecraft"] .btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: inset -3px -3px 0 rgb(255 255 255 / 18%), inset 3px 3px 0 rgb(0 0 0 / 35%), 0 0 0 rgb(0 0 0 / 0%);
+}
+[data-theme="minecraft"] .btn:disabled { filter: grayscale(.7) brightness(.8); }
+[data-theme="minecraft"] .btn.primary, [data-theme="minecraft"] .btn.secondary, [data-theme="minecraft"] .btn.ghost { margin-bottom: 4px; }
+
 [data-theme="minecraft"] .track-btn,
 [data-theme="minecraft"] .chip,
 [data-theme="minecraft"] .chip-radio span,
@@ -102,140 +154,349 @@
 [data-theme="minecraft"] .theme-toggle,
 [data-theme="minecraft"] .nav-link,
 [data-theme="minecraft"] .milo-launch,
-[data-theme="minecraft"] .side-stats { border-radius: 2px; }
-[data-theme="minecraft"] .nav-link[aria-current="page"] { background: #3d5530; color: #b7f59a; box-shadow: inset 3px 0 0 var(--accent); }
-[data-theme="minecraft"] .lvl-badge { color: #ffe066; }
+[data-theme="minecraft"] .side-stats,
+[data-theme="minecraft"] .icon-btn,
+[data-theme="minecraft"] .track-badge,
+[data-theme="minecraft"] .cb-num,
+[data-theme="minecraft"] .node-bubble,
+[data-theme="minecraft"] .deskbar .hud { border-radius: 0; }
 
-/* Stigen: stationerna är block, linjen är en grusväg. */
-[data-theme="minecraft"] .station-btn { border-radius: 2px; }
-[data-theme="minecraft"] .station-node {
-  border-radius: 2px;
-  background: #5aa83b;
-  color: #0d1a07;
-  box-shadow: inset 0 -16px 0 #7a5230, inset 3px 3px 0 rgb(255 255 255 / 25%), inset -3px -3px 0 rgb(0 0 0 / 30%);
+/* Spårknappar och val: stenplattor som lyser upp när de väljs. */
+[data-theme="minecraft"] .track-btn,
+[data-theme="minecraft"] .choice,
+[data-theme="minecraft"] .theme-opt {
+  border: 3px solid var(--edge);
+  background: linear-gradient(rgb(44 44 38 / 92%), rgb(38 37 32 / 94%)), var(--tx-stone) 0 0 / 64px 64px;
+  box-shadow: var(--bevel), 0 3px 0 rgb(0 0 0 / 45%);
 }
-[data-theme="minecraft"] .station.s-done .station-node { background: #3fbf5a; box-shadow: inset 3px 3px 0 rgb(255 255 255 / 30%), inset -3px -3px 0 rgb(0 0 0 / 30%); color: #0b2410; }
-[data-theme="minecraft"] .station.s-skipped .station-node { background: #8fd49c; box-shadow: inset 3px 3px 0 rgb(255 255 255 / 30%), inset -3px -3px 0 rgb(0 0 0 / 30%); color: #0b2410; }
-[data-theme="minecraft"] .station.s-locked .station-node { background: #7c7c7c; box-shadow: inset 3px 3px 0 rgb(255 255 255 / 20%), inset -3px -3px 0 rgb(0 0 0 / 35%); color: #262626; }
-[data-theme="minecraft"] .path-bg { stroke: #6b5a3e; stroke-linecap: square; stroke-dasharray: 10 6; }
-[data-theme="minecraft"] .path-done { stroke: #3fbf5a; stroke-linecap: square; }
-[data-theme="minecraft"] .lesson-progress, [data-theme="minecraft"] .bar { border-radius: 0; border: 2px solid #0e140a; height: 14px; background: #3a3a3a; }
-[data-theme="minecraft"] .lesson-progress span, [data-theme="minecraft"] .bar span { border-radius: 0; background: repeating-linear-gradient(90deg, #7bd858 0 10px, #5aa83b 10px 12px); }
-[data-theme="minecraft"] .level-badge { border-radius: 2px; background: #3fbf5a; color: #0b2410; box-shadow: var(--bevel); }
+[data-theme="minecraft"] .track-btn[aria-pressed="true"],
+[data-theme="minecraft"] .choice:has(input:checked),
+[data-theme="minecraft"] .theme-opt:has(input:checked) {
+  border-color: var(--accent);
+  background: linear-gradient(rgb(47 68 36 / 92%), rgb(40 58 30 / 94%)), var(--tx-grass) 0 0 / 64px 64px;
+  box-shadow: var(--bevel), 0 0 0 2px var(--edge), 0 0 14px rgb(127 214 90 / 35%);
+  color: var(--text);
+}
+[data-theme="minecraft"] .track-btn[aria-pressed="true"] small { color: #d6f5c4; }
+@media (hover: hover) {
+  [data-theme="minecraft"] .track-btn:hover, [data-theme="minecraft"] .choice:hover { filter: brightness(1.12); }
+}
+[data-theme="minecraft"] .chip, [data-theme="minecraft"] .chip-radio span { border: 3px solid var(--edge); background: var(--surface); box-shadow: var(--bevel); }
+[data-theme="minecraft"] .chip[aria-pressed="true"], [data-theme="minecraft"] .chip-radio input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: #d6f5c4; }
 
-[data-theme="minecraft"] .feedback.good { background: var(--good-soft); color: #d9f8d4; }
+/* Sidomenyn: valt menyval får en gräskant. */
+[data-theme="minecraft"] .nav-link { border: 2px solid transparent; }
+[data-theme="minecraft"] .nav-link[aria-current="page"] {
+  background: linear-gradient(90deg, rgb(127 214 90 / 22%), rgb(127 214 90 / 6%));
+  color: #c8f7ae; border-color: rgb(0 0 0 / 45%);
+  box-shadow: inset 4px 0 0 var(--accent), var(--bevel);
+}
+@media (hover: hover) { [data-theme="minecraft"] .nav-link:hover { background: rgb(255 255 255 / 6%); } }
+[data-theme="minecraft"] .milo-launch { background: linear-gradient(rgb(36 64 40 / 88%), rgb(30 52 33 / 92%)), var(--tx-leaves) 0 0 / 48px 48px; border: 3px solid var(--edge); box-shadow: var(--bevel); }
+[data-theme="minecraft"] .side-stats { background: rgb(0 0 0 / 35%); border: 2px solid rgb(0 0 0 / 40%); box-shadow: inset 0 2px 0 rgb(0 0 0 / 40%); }
+[data-theme="minecraft"] .lvl-badge { color: #ffe066; text-shadow: 1px 1px 0 #000; }
+[data-theme="minecraft"] .theme-toggle { border: 2px solid rgb(0 0 0 / 45%); background: rgb(0 0 0 / 22%); }
+[data-theme="minecraft"] .theme-dot { border-radius: 0; background: var(--tx-moss) 0 0 / 100% 100%; box-shadow: 0 0 0 1px #000; }
+
+/* HUD: en skylt av plankor. */
+[data-theme="minecraft"] .deskbar .hud {
+  background: var(--plank-panel);
+  border: 3px solid var(--edge);
+  box-shadow: var(--bevel), 0 4px 0 rgb(0 0 0 / 45%);
+}
+[data-theme="minecraft"] .hud-item { text-shadow: 1px 1px 0 #000; }
+[data-theme="minecraft"] .hud-ico.xp { color: #ffd84a; }
+
+/* ---------- Lärstigen ---------- */
+[data-theme="minecraft"] .station-btn { border-radius: 0; }
+/* Stationerna och noderna är block: nästa är gräs, klart är guld, låst är sten. */
+[data-theme="minecraft"] .station-node,
+[data-theme="minecraft"] .node-btn {
+  border-radius: 0;
+  border: 3px solid var(--edge);
+  image-rendering: pixelated;
+  color: #fff;
+  filter: drop-shadow(0 0 0 transparent);
+}
+[data-theme="minecraft"] .station-node .ico, [data-theme="minecraft"] .node-btn .ico { filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 70%)); }
+[data-theme="minecraft"] .station-node {
+  background: var(--tx-moss) 0 0 / 100% 100%, #6d4a2c;
+  box-shadow: var(--bevel-strong), 0 4px 0 rgb(0 0 0 / 55%);
+}
+[data-theme="minecraft"] .station.s-done .station-node {
+  background: var(--tx-gold) 0 0 / 100% 100%, #e8a317; color: #3a2a00;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 25%), 0 4px 0 rgb(0 0 0 / 55%), 0 0 16px rgb(242 194 58 / 45%);
+}
+[data-theme="minecraft"] .station.s-done .station-node .ico { filter: drop-shadow(1px 1px 0 rgb(255 255 255 / 50%)); }
+[data-theme="minecraft"] .station.s-skipped .station-node { background: var(--tx-grass) 0 0 / 100% 100%, #8fd49c; color: #0b2410; box-shadow: var(--bevel-strong), 0 4px 0 rgb(0 0 0 / 55%); }
+[data-theme="minecraft"] .station.s-locked .station-node { background: var(--tx-stone) 0 0 / 100% 100%, #7c7c7c; color: #2a2a2a; box-shadow: var(--bevel-strong), 0 4px 0 rgb(0 0 0 / 55%); }
+[data-theme="minecraft"] .station.s-locked .station-node .ico { filter: drop-shadow(1px 1px 0 rgb(255 255 255 / 40%)); }
+[data-theme="minecraft"] .station.active .station-btn { border-color: var(--accent); box-shadow: var(--bevel), 0 0 0 2px var(--edge), 0 0 18px rgb(127 214 90 / 35%); }
+
+/* Vägen mellan stationerna: en jordstig med trampstenar. */
+[data-theme="minecraft"] .path-bg { stroke: #6b4a2c; stroke-linecap: butt; stroke-dasharray: 12 6; }
+[data-theme="minecraft"] .path-done { stroke: var(--gold); stroke-linecap: butt; stroke-dasharray: 12 6; }
+
+[data-theme="minecraft"] .node-btn { box-shadow: var(--bevel-strong), 0 5px 0 rgb(0 0 0 / 55%); background: var(--tx-stone) 0 0 / 100% 100%, #7c7c7c; color: #262626; }
+[data-theme="minecraft"] .n-next .node-btn { background: var(--tx-moss) 0 0 / 100% 100%, #6d4a2c; color: #fff; border-color: #fff8d0; }
+[data-theme="minecraft"] .n-done .node-btn { background: var(--tx-grass) 0 0 / 100% 100%, #3fbf5a; color: #fff; }
+[data-theme="minecraft"] .node.gold .node-btn, [data-theme="minecraft"] .n-done.gold .node-btn { background: var(--tx-gold) 0 0 / 100% 100%, #f2c94c; color: #3a2a00; }
+[data-theme="minecraft"] .n-locked .node-btn { background: var(--tx-stone) 0 0 / 100% 100%, #7c7c7c; color: #2a2a2a; }
+[data-theme="minecraft"] .node-title { text-shadow: 1px 1px 0 #000; }
+[data-theme="minecraft"] .node-bubble { border: 3px solid var(--edge); background: #f6f1e2; color: #1b1a14; box-shadow: 0 3px 0 rgb(0 0 0 / 50%); font-family: var(--pixel); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="minecraft"] .n-next .node-btn { animation: block-bob 1.6s steps(4, end) infinite; }
+  [data-theme="minecraft"] .station.s-open .station-node { animation: block-glint 3s steps(6, end) infinite; }
+}
+@keyframes block-bob {
+  0%, 100% { transform: translateY(0); box-shadow: var(--bevel-strong), 0 5px 0 rgb(0 0 0 / 55%), 0 0 0 4px rgb(255 248 208 / 25%); }
+  50% { transform: translateY(-4px); box-shadow: var(--bevel-strong), 0 9px 0 rgb(0 0 0 / 35%), 0 0 0 8px rgb(255 248 208 / 10%); }
+}
+@keyframes block-glint { 0%, 70%, 100% { filter: brightness(1); } 80% { filter: brightness(1.25); } }
+[data-theme="minecraft"] .board-line .bl-bg { stroke: #5a4128; stroke-dasharray: 10 6; stroke-linecap: butt; }
+[data-theme="minecraft"] .board-line .bl-done { stroke-linecap: butt; }
+
+/* ---------- Framstegsrader: pixelstaplar med glans ---------- */
+[data-theme="minecraft"] .lesson-progress,
+[data-theme="minecraft"] .bar {
+  border-radius: 0; border: 3px solid var(--edge); height: 16px; background: #26231d;
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 45%);
+}
+[data-theme="minecraft"] .lesson-progress span,
+[data-theme="minecraft"] .bar span {
+  border-radius: 0;
+  background: linear-gradient(rgb(255 255 255 / 35%) 0 3px, transparent 3px), repeating-linear-gradient(90deg, #7fd65a 0 10px, #5aa83b 10px 12px);
+}
+[data-theme="minecraft"] .board.gold .bar span { background: linear-gradient(rgb(255 255 255 / 40%) 0 3px, transparent 3px), repeating-linear-gradient(90deg, #f7cf4e 0 10px, #d9a72e 10px 12px); }
+[data-theme="minecraft"] .level-badge { border-radius: 0; background: var(--tx-gold) 0 0 / 48px 48px, #f2c23a; color: #2f2200; box-shadow: var(--bevel-strong), 0 3px 0 rgb(0 0 0 / 50%); border: 2px solid var(--edge); }
+
+/* ---------- Övningar och lektioner ---------- */
+[data-theme="minecraft"] .feedback.good { background: var(--good-soft); color: #d9f8d4; border: 3px solid #1d5a24; }
 [data-theme="minecraft"] .feedback.bad { background: var(--bad-soft); color: #ffe1dc; }
 [data-theme="minecraft"] .feedback.good .fb-icon { color: #0b2410; }
 [data-theme="minecraft"] .t-detail code { background: rgb(0 0 0 / 30%); }
-[data-theme="minecraft"] .blank { background: #eef7e3; color: #10160c; border-color: #7bd858; }
-[data-theme="minecraft"] .preview iframe { border: 3px solid #0e140a; }
-[data-theme="minecraft"] .output pre { background: #10160c; }
-[data-theme="minecraft"] .mp-head { background: #2f4a2a; }
-[data-theme="minecraft"] .milo-launch { background: #2f4a2a; }
+[data-theme="minecraft"] .blank { background: #eef7e3; color: #10160c; border-color: #7bd858; border-radius: 0; }
+[data-theme="minecraft"] .preview iframe { border: 3px solid var(--edge); }
+[data-theme="minecraft"] .code-block,
+[data-theme="minecraft"] .hero-code,
+[data-theme="minecraft"] .output pre {
+  background: #0f120d; border: 3px solid var(--edge); border-radius: 0;
+  box-shadow: inset 0 0 0 2px #23281e, inset 0 4px 0 rgb(0 0 0 / 40%);
+}
+[data-theme="minecraft"] .editor { border: 3px solid var(--edge); border-radius: 0; box-shadow: inset 0 0 0 2px #23281e; }
+[data-theme="minecraft"] .editor:focus-within { border-color: var(--focus); }
+[data-theme="minecraft"] .mp-head { background: var(--plank-panel); }
 [data-theme="minecraft"] .msg.user .bubble { color: #0d1a07; }
-[data-theme="minecraft"] .advice, [data-theme="minecraft"] .hints, [data-theme="minecraft"] .notice { color: #fff3c4; }
-[data-theme="minecraft"] .toast { background: #f3f1e6; color: #1b2416; }
-[data-theme="minecraft"] .toast-success { background: #3fbf5a; color: #0b2410; }
+[data-theme="minecraft"] .msg .bubble { border-radius: 0; }
+[data-theme="minecraft"] .advice, [data-theme="minecraft"] .hints, [data-theme="minecraft"] .notice { color: #fff3c4; border-radius: 0; }
+[data-theme="minecraft"] .toast { background: #f6f1e2; color: #1b1a14; border: 3px solid var(--edge); border-radius: 0; box-shadow: 0 4px 0 rgb(0 0 0 / 50%); }
+[data-theme="minecraft"] .toast-success { background: var(--tx-grass) 0 0 / 48px 48px, #3fbf5a; color: #0b2410; }
 [data-theme="minecraft"] .milestones li.ok span:first-child { color: #ffe066; }
 [data-theme="minecraft"] .levels tr.reached th { color: var(--good); }
-[data-theme="minecraft"] .dialog::backdrop { background: rgb(0 0 0 / 65%); }
+[data-theme="minecraft"] .dialog::backdrop { background: rgb(8 6 4 / 72%); }
+[data-theme="minecraft"] .milo-panel { border-radius: 0; }
 
-/* ---------- Världen ---------- */
-.world {
-  position: relative; height: 180px; margin: 0 0 1rem; overflow: hidden;
-  border: 3px solid #121a0e; box-shadow: var(--bevel);
+/* Segmenterad framstegsrad i lektionen. */
+[data-theme="minecraft"] .lesson .lesson-progress { border: 0; background: none; height: 16px; box-shadow: none; }
+[data-theme="minecraft"] .lesson-progress .seg { border-radius: 0; border: 2px solid var(--edge); background: #3a362d; box-shadow: inset 0 2px 0 rgb(0 0 0 / 40%); }
+[data-theme="minecraft"] .lesson-progress .seg.done { background: linear-gradient(rgb(255 255 255 / 35%) 0 3px, transparent 3px), var(--tx-grass) 0 0 / 32px 32px; box-shadow: none; }
+[data-theme="minecraft"] .lesson-progress .seg.cur { box-shadow: inset 0 0 0 2px #ffd34d; }
+[data-theme="minecraft"] .lesson-top { background: linear-gradient(rgb(21 17 12 / 94%), rgb(21 17 12 / 94%)), var(--tx-deep) 0 0 / 64px 64px; }
+[data-theme="minecraft"] .answer-bar { background: var(--stone-panel); border-top: 3px solid var(--edge); }
+[data-theme="minecraft"] .answer-bar.is-good { background: linear-gradient(rgb(30 58 24 / 92%), rgb(30 58 24 / 92%)), var(--tx-grass) 0 0 / 64px 64px; color: #c9f7b0; }
+[data-theme="minecraft"] .answer-bar.is-bad { background: #4a3a12; color: #ffe08a; }
+[data-theme="minecraft"] .exercise .feedback.bad { background: #4a3a12; color: #ffe08a; }
+
+/* Temaväljaren: en liten gräsruta. */
+.swatch.mc { border-radius: 0; background: var(--tx-moss) 0 0 / 100% 100%, linear-gradient(#5d9b3a 0 35%, #7a5230 35%); image-rendering: pixelated; box-shadow: inset 0 0 0 2px rgb(0 0 0 / 40%); }
+
+/* ---------- Firandet: block som regnar ---------- */
+.block-burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.block-burst i {
+  position: absolute; top: -16px; left: var(--x); width: var(--s); height: var(--s);
+  background: var(--b) 0 0 / 100% 100%; box-shadow: 0 0 0 1px rgb(0 0 0 / 40%);
+  animation: block-fall var(--t) cubic-bezier(.4, 0, .9, .6) var(--d) both;
   image-rendering: pixelated;
 }
-.world .sky { position: absolute; inset: 0; background: linear-gradient(#78c4f2, #c4e9ff); }
-.world.night .sky { background: linear-gradient(#0b1230, #263a6a); }
-.sun-moon { position: absolute; top: 18px; right: 12%; width: 34px; height: 34px; background: #ffe066; box-shadow: 0 0 0 4px #fff3a0; }
-.world.night .sun-moon { background: #e9eef7; box-shadow: 0 0 0 4px #c3cbe0, inset -8px -6px 0 #cfd6e6; }
-.cloud { position: absolute; height: 14px; background: #fff; opacity: .9; box-shadow: 14px -10px 0 #fff, 28px 0 0 #fff; }
-.world.night .cloud { opacity: .25; }
-.cloud.c1 { top: 30px; left: 10%; width: 48px; }
-.cloud.c2 { top: 60px; left: 55%; width: 36px; }
-.stars { position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px); background-size: 46px 38px; opacity: .7; }
-@media (prefers-reduced-motion: no-preference) {
-  .cloud { animation: drift 60s linear infinite; }
-  .cloud.c2 { animation-duration: 85s; }
+@keyframes block-fall {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(var(--fall, 260px)) rotate(var(--r)); opacity: 0; }
 }
-@keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(110vw); } }
-.ground {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
-  background:
-    linear-gradient(#5aa83b 0 12px, transparent 12px),
-    repeating-linear-gradient(90deg, #7a5230 0 8px, #6b4727 8px 16px, #85593a 16px 24px),
-    #7a5230;
-  border-top: 3px solid #3f7d26;
+
+/* ======================================================================
+   Världen på lärstigen
+   ====================================================================== */
+.world {
+  --wh: 230px;
+  position: relative; height: var(--wh); margin: 0 0 1.2rem;
+  border: 3px solid var(--edge, #0b0906);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 8%), 0 5px 0 rgb(0 0 0 / 50%);
+  image-rendering: pixelated;
+  isolation: isolate;
 }
-.tree { position: absolute; bottom: 44px; left: 6%; width: 96px; height: 96px; }
-.chest, .chicken { position: absolute; bottom: 44px; background: none; border: 0; padding: 4px; cursor: pointer; z-index: 2; transform-origin: 50% 100%; }
-.chest { left: 32%; width: 64px; height: 56px; }
-.chest svg, .chicken svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.chicken { left: 64%; width: 52px; height: 58px; }
+.world svg { display: block; overflow: visible; }
+
+/* Himlen i trappsteg, som pixelkonst, i fyra dygnslägen. */
+.world .sky { position: absolute; inset: 0; overflow: hidden; }
+.world.day .sky { background: linear-gradient(#4e9fe0 0 22%, #64afe8 22% 40%, #7dbff0 40% 56%, #9bd0f4 56% 70%, #c3e5fa 70%); }
+.world.dawn .sky { background: linear-gradient(#3a4a8c 0 20%, #6b5fa6 20% 36%, #c36f9a 36% 50%, #f09a78 50% 64%, #ffd29a 64%); }
+.world.dusk .sky { background: linear-gradient(#22285e 0 20%, #4b3a7e 20% 36%, #9a4e86 36% 50%, #e0705e 50% 64%, #f6a95c 64%); }
+.world.night .sky { background: linear-gradient(#050816 0 24%, #0a1030 24% 44%, #111a45 44% 62%, #1b2758 62% 78%, #24356b 78%); }
+
+.world .sun, .world .moon { position: absolute; top: 18px; right: 10%; width: 60px; height: 60px; }
+.world .moon { width: 46px; height: 46px; filter: drop-shadow(0 0 10px rgb(220 230 255 / 50%)); }
+.world.dawn .sun { top: 78px; right: 18%; }
+.world.dusk .sun { top: 82px; right: 72%; filter: saturate(1.3) hue-rotate(-14deg); }
+.world .cloud { position: absolute; width: 80px; height: 25px; opacity: .95; }
+.world .cloud.c1 { top: 22px; left: 8%; }
+.world .cloud.c2 { top: 56px; left: 48%; width: 56px; height: 18px; opacity: .85; }
+.world .cloud.c3 { top: 12px; left: 72%; width: 64px; height: 20px; opacity: .8; }
+.world.dawn .cloud, .world.dusk .cloud { filter: sepia(.5) saturate(2) hue-rotate(-20deg) brightness(.95); }
+.world.night .cloud { opacity: .18; }
+
+.world .star { position: absolute; width: 3px; height: 3px; background: #fff; box-shadow: 0 0 4px #cfe0ff; }
+.world .star:nth-child(3n) { width: 2px; height: 2px; }
+.world .shooting { position: absolute; top: 16px; left: 20%; width: 40px; height: 2px; background: linear-gradient(90deg, transparent, #fff); opacity: 0; }
+
+/* Berg och kullar i lager. */
+.world .far, .world .hills { position: absolute; left: 0; right: 0; background-repeat: repeat-x; background-position: 0 100%; image-rendering: pixelated; }
+.world .far { bottom: 64px; height: 80px; background-size: 192px 80px; opacity: .9; }
+.world .hills { bottom: 46px; height: 60px; background-size: 160px 60px; }
+.world.dawn .far, .world.dusk .far { filter: hue-rotate(40deg) brightness(.8) saturate(.8); }
+.world.dawn .hills, .world.dusk .hills { filter: brightness(.82) saturate(.9); }
+.world.night .far { filter: brightness(.38) saturate(.7); }
+.world.night .hills { filter: brightness(.42) saturate(.7); }
+
+/* Marken: mossa överst och jord under, ritad som block. */
+.world .ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 52px; overflow: hidden;
+  background: var(--tx-moss) 0 0 / 32px 32px repeat-x, var(--tx-dirt) 0 32px / 32px 32px repeat;
+  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 25%);
+}
+.world.night .ground { filter: brightness(.55) saturate(.8); }
+.world.dawn .ground, .world.dusk .ground { filter: brightness(.85); }
+.world .pond {
+  position: absolute; right: 3%; top: 0; width: 14%; min-width: 56px; height: 16px;
+  background: var(--tx-water) 0 0 / 32px 32px; border-left: 4px solid #e6d29a; border-right: 4px solid #e6d29a;
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 25%);
+}
+
+.world .props { position: absolute; inset: 0; pointer-events: none; }
+.world .props > * { position: absolute; bottom: 50px; }
+.world .tree { left: 2%; width: 98px; height: 105px; }
+.world.night .tree, .world.night .flower, .world.night .tuft { filter: brightness(.55); }
+.world .flower { width: 12px; height: 20px; }
+.world .flower.f1 { left: 20%; } .world .flower.f2 { left: 40%; } .world .flower.f3 { left: 61%; } .world .flower.f4 { left: 76%; }
+.world .tuft { width: 20px; height: 12px; }
+.world .tuft.t1 { left: 16%; } .world .tuft.t2 { left: 53%; } .world .tuft.t3 { left: 70%; }
+.world .lantern { left: 71%; width: 20px; height: 48px; bottom: 50px; }
+.world .lantern rect[fill="#f6c64a"], .world .lantern rect[fill="#fff3b0"] { filter: drop-shadow(0 0 6px #ffcf5a); }
+.world.night .lantern::after { content: ''; }
+.world .butterfly { left: 30%; bottom: 110px; width: 15px; height: 15px; }
+.world .firefly { width: 4px; height: 4px; background: #e8ff7a; box-shadow: 0 0 6px 2px rgb(220 255 120 / 70%); }
+.world .sign {
+  left: 75%; bottom: 52px; display: grid; justify-items: center; padding: .2rem .45rem .25rem;
+  background: var(--tx-planks) 0 0 / 32px 32px; border: 3px solid #2b1a0c; color: #fff; text-shadow: 1px 1px 0 #000;
+  font: 600 .82rem/1.1 var(--pixel, monospace); box-shadow: 0 3px 0 rgb(0 0 0 / 45%); white-space: nowrap;
+}
+.world .sign small { font-size: .7rem; opacity: .9; }
+.world .sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 14px; margin-left: -3px; background: #5c3d1f; border: 2px solid #2b1a0c; border-top: 0; }
+.world .lantern ~ .sign { left: 77%; }
+
+/* Figurerna man kan klicka på. */
+.world .chest, .world .chicken, .world .milo-w {
+  position: absolute; bottom: 47px; background: none; border: 0; padding: 4px; cursor: pointer; z-index: 2;
+  transform-origin: 50% 100%;
+}
+.world .chest { left: 26%; width: 70px; height: 76px; }
+.world .milo-w { left: 43%; width: 62px; height: 68px; }
+.world .chicken { left: 60%; width: 54px; height: 54px; }
+.world .chest svg, .world .chicken svg, .world .milo-w svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgb(0 0 0 / 30%)); }
+.world.night .chest svg, .world.night .chicken svg, .world.night .milo-w svg { filter: brightness(.8) drop-shadow(0 3px 0 rgb(0 0 0 / 30%)); }
 .chest-lid { transform-box: fill-box; transform-origin: 0% 100%; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
-.chest.open .chest-lid { transform: rotate(-24deg) translateY(-1px); }
-.chest.open svg { filter: drop-shadow(0 0 6px #ffe066); }
-.chest:focus-visible, .chicken:focus-visible { outline: 3px solid #ffd34d; outline-offset: 0; }
+.chest-glow { opacity: 0; transition: opacity .2s; }
+.chest.open .chest-lid { transform: rotate(-22deg) translateY(-1px); }
+.chest.open .chest-glow { opacity: 1; }
+.world .chest.open svg { filter: drop-shadow(0 0 8px #ffe066) drop-shadow(0 3px 0 rgb(0 0 0 / 30%)); }
+.world .chest:focus-visible, .world .chicken:focus-visible, .world .milo-w:focus-visible { outline: 3px solid #ffd34d; outline-offset: 0; }
 
 /* Pratbubblor: poppar fram från sin ägare och krymper bort. */
 .bubble-w {
-  position: absolute; z-index: 5; margin: 0; width: max-content; max-width: min(280px, calc(100% - 16px));
-  padding: .55rem .8rem; background: #f3f1e6; color: #1b2416; border: 3px solid #121a0e; font-size: .92rem; line-height: 1.4;
-  box-shadow: 0 4px 0 rgb(0 0 0 / 35%); transform-origin: var(--tail, 50%) 100%;
+  position: absolute; z-index: 5; margin: 0; width: max-content; max-width: min(290px, calc(100% - 16px));
+  padding: .6rem .85rem; background: #f6f1e2; color: #1b1a14; border: 3px solid #0b0906; font-size: .92rem; line-height: 1.4;
+  box-shadow: inset -3px -3px 0 #d8cfb6, 0 4px 0 rgb(0 0 0 / 40%); transform-origin: var(--tail, 50%) 100%;
 }
 .bubble-w::after {
   content: ''; position: absolute; top: 100%; left: calc(var(--tail, 50%) - 7px);
-  border: 7px solid transparent; border-top-color: #121a0e; border-bottom: 0;
+  border: 7px solid transparent; border-top-color: #0b0906; border-bottom: 0;
 }
-.world { overflow: visible; }
-.world .sky { overflow: hidden; }
-.world .ground { overflow: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .world .cloud { animation: drift 70s linear infinite; }
+  .world .cloud.c2 { animation-duration: 95s; animation-delay: -30s; }
+  .world .cloud.c3 { animation-duration: 120s; animation-delay: -70s; }
+  .world .star { animation: twinkle 3.2s steps(2, end) var(--d, 0s) infinite; }
+  .world .shooting { animation: shoot 9s linear 2s infinite; }
+  .world .pond { animation: ripple 2.4s steps(4, end) infinite; }
+  .world .tuft, .world .flower { transform-origin: 50% 100%; animation: sway 3.6s steps(3, end) infinite; }
+  .world .flower.f2, .world .tuft.t2 { animation-delay: -1.2s; }
+  .world .flower.f3, .world .tuft.t3 { animation-delay: -2.1s; }
+  .world .butterfly { animation: flutter 14s ease-in-out infinite, flap .3s steps(2, end) infinite; }
+  .world .firefly { animation: glow 2.6s ease-in-out var(--d, 0s) infinite; }
+  .world .milo-w { animation: breathe 2.4s steps(2, end) infinite; }
+  .world .lantern rect[fill="#fff3b0"] { animation: flicker 1.4s steps(3, end) infinite; }
   .bubble-w.in { animation: bubble-in .22s cubic-bezier(.3, 1.5, .5, 1); }
   .bubble-w.out { animation: bubble-out .18s ease-in forwards; }
-  .chest.pop { animation: chest-pop .4s ease-out; }
-  .chicken.hop { animation: hop .5s ease-out; }
-  .chest, .chicken { transition: transform .15s ease; }
+  .world .chest.pop { animation: chest-pop .4s ease-out; }
+  .world .chicken.hop { animation: hop .5s ease-out; }
+  .world .milo-w.jump { animation: jump .55s ease-out; }
+  .world .chest, .world .chicken, .world .milo-w { transition: transform .15s ease; }
   @media (hover: hover) {
-    .chest:hover, .chicken:hover { transform: scale(1.08); }
-    .chest:hover svg, .chicken:hover svg { filter: brightness(1.1); }
+    .world .chest:hover, .world .chicken:hover, .world .milo-w:hover { transform: scale(1.08); }
+    .world .chest:hover svg, .world .chicken:hover svg, .world .milo-w:hover svg { filter: brightness(1.12) drop-shadow(0 3px 0 rgb(0 0 0 / 30%)); }
   }
-  .chest:active, .chicken:active { transform: scale(.94); }
+  .world .chest:active, .world .chicken:active, .world .milo-w:active { transform: scale(.94); }
 }
+@keyframes drift { from { transform: translateX(-140px); } to { transform: translateX(110vw); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes shoot { 0%, 88% { opacity: 0; transform: translate(0, 0) rotate(18deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(260px, 84px) rotate(18deg); } }
+@keyframes ripple { from { background-position: 0 0; } to { background-position: 32px 0; } }
+@keyframes sway { 0%, 100% { transform: skewX(0); } 50% { transform: skewX(-8deg); } }
+@keyframes flutter { 0% { transform: translate(0, 0); } 25% { transform: translate(120px, -24px); } 50% { transform: translate(220px, 6px); } 75% { transform: translate(90px, -40px); } 100% { transform: translate(0, 0); } }
+@keyframes flap { 50% { scale: .4 1; } }
+@keyframes glow { 0%, 100% { opacity: .2; translate: 0 0; } 50% { opacity: 1; translate: 6px -10px; } }
+@keyframes breathe { 50% { transform: translateY(-2px); } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
 @keyframes bubble-in { from { opacity: 0; transform: scale(.5) translateY(8px); } 70% { opacity: 1; } to { transform: none; } }
 @keyframes bubble-out { to { opacity: 0; transform: scale(.6) translateY(6px); } }
 @keyframes chest-pop { 0% { transform: scale(1); } 30% { transform: scale(1.12, .9); } 60% { transform: scale(.96, 1.06) translateY(-3px); } 100% { transform: scale(1); } }
 @keyframes hop { 0% { transform: none; } 25% { transform: translateY(-18px) rotate(-8deg) scale(1.05); } 50% { transform: translateY(0) scale(1.08, .92); } 70% { transform: translateY(-5px) rotate(4deg); } 100% { transform: none; } }
+@keyframes jump { 0% { transform: none; } 30% { transform: translateY(-22px) scale(.95, 1.08); } 60% { transform: translateY(0) scale(1.1, .9); } 80% { transform: translateY(-4px); } 100% { transform: none; } }
 
 @media (max-width: 640px) {
-  .world { height: 150px; }
-  .tree { width: 72px; height: 72px; left: 2%; }
-  .chest { left: 36%; width: 52px; height: 46px; }
-  .chicken { left: 70%; width: 44px; height: 50px; }
+  .world { --wh: 190px; }
+  .world .far { bottom: 56px; height: 64px; background-size: 154px 64px; }
+  .world .hills { bottom: 44px; height: 48px; background-size: 128px 48px; }
+  .world .sun { width: 46px; height: 46px; right: 6%; }
+  .world .moon { width: 36px; height: 36px; right: 6%; }
+  .world .tree { width: 70px; height: 75px; left: -2%; }
+  .world .chest { left: 22%; width: 56px; height: 60px; }
+  .world .milo-w { left: 42%; width: 50px; height: 56px; }
+  .world .chicken { left: 62%; width: 44px; height: 44px; }
+  .world .sign, .world .flower.f3, .world .tuft.t2 { display: none; }
+  .world .lantern { left: 76%; }
+  .world .pond { width: 18%; }
 }
-[data-theme="minecraft"] .milo-panel { border-radius: 2px; }
 
-/* Segmenterad framstegsrad i lektionen (fas 10) */
-[data-theme="minecraft"] .lesson .lesson-progress { border: 0; background: none; height: 14px; }
-[data-theme="minecraft"] .lesson-progress .seg { border-radius: 0; border: 2px solid #0e140a; background: #3a3a3a; }
-[data-theme="minecraft"] .lesson-progress .seg.done { background: repeating-linear-gradient(90deg, #7bd858 0 10px, #5aa83b 10px 12px); }
-[data-theme="minecraft"] .lesson-progress .seg.cur { box-shadow: inset 0 0 0 2px #ffd34d; }
-[data-theme="minecraft"] .lesson-top { background: var(--bg); }
-[data-theme="minecraft"] .answer-bar { background: var(--surface); }
-[data-theme="minecraft"] .answer-bar.is-good { background: #24401c; color: #b6f09c; }
-[data-theme="minecraft"] .answer-bar.is-bad { background: #4a3a12; color: #ffe08a; }
-[data-theme="minecraft"] .exercise .feedback.bad { background: #4a3a12; color: #ffe08a; }
-
-/* Designsystemet i Minecraft-form (fas 11): kantiga block i stället för runda former. */
-[data-theme="minecraft"] .node-btn { border-radius: 0; border-width: 2px; border-color: #0e140a; box-shadow: var(--bevel), 0 4px 0 rgb(0 0 0 / 45%); }
-[data-theme="minecraft"] .n-next .node-btn { background: #7bd858; color: #11210a; }
-[data-theme="minecraft"] .n-done .node-btn { background: #3fbf5a; color: #0b2410; }
-[data-theme="minecraft"] .node.gold .node-btn, [data-theme="minecraft"] .n-done.gold .node-btn { background: #f2c94c; color: #3a2a00; }
-[data-theme="minecraft"] .n-locked .node-btn { background: #7c7c7c; color: #262626; }
-[data-theme="minecraft"] .track-badge, [data-theme="minecraft"] .cb-num, [data-theme="minecraft"] .node-bubble, [data-theme="minecraft"] .deskbar .hud { border-radius: 0; }
-[data-theme="minecraft"] .board { background: var(--surface); border-radius: 0; }
-[data-theme="minecraft"] .board-line .bl-bg { stroke: #6b5536; stroke-dasharray: none; }
-[data-theme="minecraft"] .h-display, [data-theme="minecraft"] .board-head h2 { font-family: var(--pixel); font-weight: 600; }
-[data-theme="minecraft"] .btn.primary, [data-theme="minecraft"] .btn.secondary, [data-theme="minecraft"] .btn.ghost { margin-bottom: 0; }
+/* Fält: insänkta stenrutor. */
+[data-theme="minecraft"] input[type="text"],
+[data-theme="minecraft"] input[type="email"],
+[data-theme="minecraft"] input[type="search"],
+[data-theme="minecraft"] input:not([type]),
+[data-theme="minecraft"] select,
+[data-theme="minecraft"] textarea:not(.editor-input) {
+  border-radius: 0; border: 3px solid var(--edge); background: #15130f; color: var(--text);
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 45%), 0 0 0 1px rgb(255 255 255 / 6%);
+}
+[data-theme="minecraft"] input[type="checkbox"] { accent-color: var(--accent); }
