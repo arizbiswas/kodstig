@@ -286,6 +286,13 @@ async function main() {
       await page.locator('.practice-done:has-text("mästat")').waitFor();
       await page.goto(`${BASE}#/ova`);
       await page.locator('.mastered').first().waitFor();
+      // Kunskapskartan: begreppen från lektionen syns, några är på väg.
+      await page.goto(`${BASE}#/utveckling`);
+      await page.locator('details[data-k="map"] summary').click();
+      await page.locator('.kmap .km-growing, .kmap .km-solid').first().waitFor();
+      assert(await page.locator('.kmap .km:has-text("while-loopar")').count(), 'while finns på kartan');
+      const mem = await page.evaluate(() => JSON.parse(localStorage.getItem('kodstig.guest.v1')).doc.memory);
+      assert(mem.while && mem.while.n >= 1, 'svaren sparas i minneskurvan');
       assert(!page.errors.length, page.errors.join('\n'));
       await context.close();
     });

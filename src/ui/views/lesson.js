@@ -5,6 +5,7 @@ import { LESSON_BY_ID, LESSONS, TIER_NAMES, trackById } from '../../content/inde
 import { saveLessonState, completeLesson, pref, setPref } from '../../state/model.js';
 import { streakInfo, milestoneReached } from '../../state/streak.js';
 import { buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
+import { recordAnswer } from '../../state/memory.js';
 import { hookFor } from '../../content/hooks.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
@@ -56,6 +57,7 @@ export function render(ctx, lessonId, params = {}) {
   }
 
   const total = lesson.exercises.length;
+  const attempted = new Set();
   // Steg k i lektionen visar övning seq[k - 1]. Svar sparas per övningsindex.
   const seq = lesson.sequence || lesson.exercises.map((_, i) => i);
   const saved = store.state.lessons[lesson.id] || {};
@@ -266,6 +268,8 @@ export function render(ctx, lessonId, params = {}) {
       soundOn: () => pref(store.state, 'sound'),
       onChange: (v) => { state.answers[i] = v; persist(); },
       onAttempt: (ok) => {
+        // Första försöket på övningen (den här gången) räknas för minne och nivå.
+        if (!attempted.has(i) && !state.solved[i]) { attempted.add(i); store.update((p) => recordAnswer(p, lesson, ex, ok)); }
         if (!ok && !state.missed.includes(i)) { state.missed.push(i); persist(); }
         if (!ok) setBar('bad', '<span class="ab-icon" aria-hidden="true">↻</span> Inte riktigt än. Läs ledtråden och försök igen.');
       },

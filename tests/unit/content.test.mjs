@@ -5,6 +5,8 @@ import { GLOSSARY } from '../../src/content/glossary.js';
 import { runCSharp } from '../../src/engine/csharp.js';
 import { runPython } from '../../src/engine/python.js';
 import { grade, fillCode, normalizeOutput, orderLines, shuffled, traceProbe } from '../../src/engine/grade.js';
+import { makeVariant, allPicks } from '../../src/engine/variants.js';
+import { lessonConcepts, CONCEPT_BY_ID } from '../../src/content/concepts.js';
 import { runPixel } from '../../src/engine/pixel/run.js';
 
 const pixelRunner = async (lang, code, level) => runPixel(lang, code, { level, runners: { python: runPython, csharp: runCSharp } });
@@ -16,10 +18,10 @@ const gameRunner = async (lang, code, s) => simulate(lang, code, { frames: s.fra
 
 const runner = async (lang, code, calls, opts = {}) => (lang === 'csharp' ? runCSharp : runPython)(code, { calls, ...opts });
 
-test('omfattning: 191 lektioner, 1276 övningar, 26 miniprojekt', () => {
-  assert.deepEqual(STATS, { lessons: 191, exercises: 1276, projects: 26 });
+test('omfattning: 191 lektioner, 1281 övningar, 26 miniprojekt', () => {
+  assert.deepEqual(STATS, { lessons: 191, exercises: 1281, projects: 26 });
   const per = Object.fromEntries(TRACKS.map((t) => [t.id, [LESSONS.filter((l) => l.trackId === t.id).length, LESSONS.filter((l) => l.trackId === t.id).reduce((n, l) => n + l.exercises.length, 0)]]));
-  assert.deepEqual(per, { csharp: [69, 466], python: [63, 416], web: [44, 282], git: [15, 112] });
+  assert.deepEqual(per, { csharp: [69, 468], python: [63, 419], web: [44, 282], git: [15, 112] });
   assert.deepEqual(Object.fromEntries(TRACKS.map((t) => [t.id, t.chapters.length])), { csharp: 14, python: 13, web: 11, git: 3 });
 });
 
@@ -105,6 +107,19 @@ for (const track of TRACKS.filter((t) => t.lang === 'python' || t.lang === 'csha
             const r = await runner(track.lang, src, [], {});
             const fails = !!r.error || normalizeOutput(r.output) !== c.expect;
             assert.equal(fails, k === ex.answer, `${tag}: testet "${c.call}" ${fails ? 'avslöjar' : 'avslöjar inte'} felet (${r.error ? r.error.message : normalizeOutput(r.output)})`);
+          }
+        }
+        if (ex.vary) {
+          // Varianter: varje kombination av värden ska gå att köra och ge en rimlig övning.
+          const run = (lang, code) => runner(lang, code, [], {});
+          for (const pick of allPicks(ex.vary).filter((p) => p.some((x) => x))) {
+            const v = await makeVariant(ex, track.lang, { pick, run });
+            assert.ok(v, `${tag}: varianten ${pick} går inte att göra`);
+            if (v.type === 'choice') {
+              assert.equal(new Set(v.options).size, v.options.length, `${tag}: varianten har dubbla alternativ`);
+              assert.ok(v.options.length >= 3, `${tag}: varianten har för få alternativ`);
+              assert.equal(normalizeOutput((await run(track.lang, v.code)).output), v.options[v.answer]);
+            } else assert.ok((await grade(v, v.rows, { lang: track.lang })).ok);
           }
         }
         if (ex.type === 'findline') {
@@ -204,5 +219,18 @@ test('innehållsförteckningen är aktuell och de lata spåren ger samma läropl
     assert.deepEqual(z.sequence, l.sequence, `${l.id}.sequence`);
     assert.equal(JSON.stringify(z.exercises, (k, v) => (v instanceof RegExp ? String(v) : v)), JSON.stringify(l.exercises, (k, v) => (v instanceof RegExp ? String(v) : v)), `${l.id}.exercises`);
     assert.equal(z.exerciseCount, l.exercises.length);
+  }
+});
+
+test('begrepp: varje lektion har begrepp, och förkunskaperna kommer före', () => {
+  for (const track of TRACKS.filter((t) => t.id !== 'git')) {
+    const seen = new Set();
+    for (const l of LESSONS.filter((x) => x.trackId === track.id && !x.pixel && !x.game)) {
+      const cs = lessonConcepts(l);
+      assert.ok(cs.length, `${l.id}: inga begrepp hittades`);
+      const now = new Set([...seen, ...cs]);
+      for (const c of cs) for (const r of CONCEPT_BY_ID.get(c).requires || []) assert.ok(now.has(r), `${l.id}: ${c} kräver ${r}, som inte har kommit än`);
+      cs.forEach((c) => seen.add(c));
+    }
   }
 });

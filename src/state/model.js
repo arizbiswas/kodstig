@@ -18,6 +18,9 @@ export function emptyProfile(epoch = 0, prefs = {}) {
     bonuses: {},
     review: {},
     skipped: {},
+    // Fas 14: minneskurva per begrepp och en skattad nivå per spår.
+    memory: {},
+    skill: {},
     levelSeen: 1,
   };
 }
@@ -42,6 +45,8 @@ export function normalize(raw) {
   p.bonuses = obj(raw.bonuses);
   p.review = obj(raw.review);
   p.skipped = obj(raw.skipped);
+  p.memory = obj(raw.memory);
+  p.skill = obj(raw.skill);
   p.levelSeen = Number.isInteger(raw.levelSeen) ? raw.levelSeen : 1;
   return p;
 }
@@ -65,6 +70,8 @@ export function merge(a, b) {
   for (const k of new Set([...Object.keys(a.lab), ...Object.keys(b.lab)])) out.lab[k] = newer(a.lab[k], b.lab[k]);
   for (const k of new Set([...Object.keys(a.review), ...Object.keys(b.review)])) out.review[k] = newer(a.review[k], b.review[k]);
   for (const k of new Set([...Object.keys(a.skipped), ...Object.keys(b.skipped)])) out.skipped[k] = earlier(a.skipped[k], b.skipped[k]);
+  for (const k of new Set([...Object.keys(a.memory), ...Object.keys(b.memory)])) out.memory[k] = newer(a.memory[k], b.memory[k]);
+  for (const k of new Set([...Object.keys(a.skill), ...Object.keys(b.skill)])) out.skill[k] = newer(a.skill[k], b.skill[k]);
   // Aktivitet sparas per enhet och dag; samma enhet tar max, olika enheter summeras vid visning.
   for (const dev of new Set([...Object.keys(a.activity), ...Object.keys(b.activity)])) {
     const da = a.activity[dev] || {}, db = b.activity[dev] || {};

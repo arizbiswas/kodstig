@@ -375,3 +375,17 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .why-ok > summary { cursor: pointer; }
 .why-ok[open] > summary { margin-bottom: var(--s-1); }
 .scenario { margin: .2rem 0 .4rem; color: var(--muted); font-style: italic; }
+
+/* ---------- Fas 14: kunskapskarta ---------- */
+.kmap { list-style: none; padding: 0; margin: var(--s-2) 0 var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.km { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border-radius: var(--radius-pill); font-weight: 700; font-size: .85rem; border: 2px solid var(--line); background: var(--surface); }
+.km::before { content: ''; width: .6rem; height: .6rem; border-radius: 50%; background: var(--line); flex: none; }
+.km-solid { border-color: var(--good); }
+.km-solid::before { background: var(--good); }
+.km-growing { border-color: var(--accent); }
+.km-growing::before { background: var(--accent); }
+.km-fading { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); }
+.km-fading::before { background: var(--gold); }
+.km-new { color: var(--muted); border-style: dashed; }
+.map-legend .km { font-size: .75rem; }
+:root[data-dark]:not([data-theme="minecraft"]) .km-fading { background: #3a2c05; color: #ffe2a0; }
