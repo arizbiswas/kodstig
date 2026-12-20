@@ -7,12 +7,13 @@ import { quizPool, TEST_OUT } from '../../state/placement.js';
 import { pref, setPref, claimBonus } from '../../state/model.js';
 import { isIosBrowserTab } from '../../state/persist.js';
 import { dueLessons, nextDue, reviewKey, SESSION_MAX } from '../../state/review.js';
-import { TIER_XP, DAILY_XP, REVIEW_XP, today, isUnlocked, availableLessons, nextStepAdvice, canClaimDaily, trackProgress, levelInfo } from '../../state/progression.js';
+import { DAILY_XP, today, isUnlocked, availableLessons, nextStepAdvice, canClaimDaily, trackProgress, levelInfo, lessonMinutes } from '../../state/progression.js';
+import { REMINDER_TIMES, buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
 import { currentTheme } from '../theme.js';
 import { renderWorld } from '../world.js';
 import { renderExercise } from '../exercise.js';
 import { miloSvg } from '../milo-moods.js';
-import { weekSummary } from '../../state/streak.js';
+import { weekSummary, streakInfo } from '../../state/streak.js';
 import { weekCard } from './progress.js';
 import { isMastered } from '../../state/practice.js';
 import { SCENARIOS } from '../../content/scenarios.js';
@@ -86,14 +87,17 @@ export function render(ctx, params = {}) {
     </header>
     <div class="world-slot"></div>
     <div class="resume-slot"></div>
-    <div class="track-switch" role="group" aria-label="Välj spår">
-      ${TRACKS.map((t) => `<button class="track-btn" type="button" data-track="${t.id}">${trackBadge(t.id)}<span class="tb-text"><span class="tb-name">${esc(t.name)}</span><small></small></span></button>`).join('')}
-    </div>
+    <details class="track-fold">
+      <summary><span class="tf-now"></span><span class="tf-change">Byt spår</span></summary>
+      <div class="track-switch" role="group" aria-label="Välj spår">
+        ${TRACKS.map((t) => `<button class="track-btn" type="button" data-track="${t.id}">${trackBadge(t.id)}<span class="tb-text"><span class="tb-name">${esc(t.name)}</span><small></small></span></button>`).join('')}
+      </div>
+    </details>
     <section class="board-wrap" aria-labelledby="board-h">
       <div class="board-slot"></div>
       <div class="board-side">
         <div class="next-slot"></div>
-        <div class="side-cards"><div class="review-slot"></div><div class="daily-slot"></div><div class="week-slot"></div></div>
+        <div class="side-cards"><div class="offer-slot"></div><div class="review-slot"></div><div class="daily-slot"></div><div class="week-slot"></div></div>
       </div>
     </section>
     <section class="path-wrap" aria-labelledby="path-h">
@@ -118,10 +122,18 @@ export function render(ctx, params = {}) {
   const renderGreeting = () => {
     const name = pref(store.state, 'name');
     const info = levelInfo(store.state);
-    el.querySelector('.greeting').textContent = `${name ? `Hej ${name}! ` : ''}Nivå ${info.level}, ${info.title} · ${info.xp} XP`;
+    el.querySelector('.greeting').textContent = beginner()
+      ? `${name ? `Hej ${name}! ` : ''}Börja med första lektionen. Du kan byta spår när du vill.`
+      : `${name ? `Hej ${name}! ` : ''}Nivå ${info.level}, ${info.title} · ${info.xp} XP`;
   };
 
+  // Ny användare (ingen lektion klar än): en enda huvudknapp. Uppdrag, utmaning,
+  // nivåtest och plan visas först efter första lektionen (expertgranskningen, etapp B).
+  // Den som redan har löst ett uppdrag räknas inte som ny.
+  const beginner = () => !Object.keys(store.state.completed).length && !Object.keys(store.state.bonuses || {}).some((k) => k.startsWith('mission:'));
+
   const renderTracks = () => {
+    el.querySelector('.tf-now').innerHTML = `${trackBadge(track.id)} <span>Spår: <strong>${esc(track.name)}</strong></span>`;
     el.querySelectorAll('.track-btn[data-track]').forEach((b) => {
       const t = trackById(b.dataset.track);
       const tp = trackProgress(store.state, t.id);
@@ -156,16 +168,16 @@ export function render(ctx, params = {}) {
     slot.innerHTML = `<article class="card next-card">
       <p class="eyebrow">${started ? 'Fortsätt där du var' : 'Nästa steg'} · ${esc(ch.title)}</p>
       <h2>${esc(next.title)}</h2>
-      <p class="muted">${esc(TIER_NAMES[next.tier])} · ${next.exerciseCount} övningar · ${TIER_XP[next.tier]} XP</p>
+      <p class="muted">${next.stepCount || next.exerciseCount} övningar · cirka ${lessonMinutes(next)} minuter</p>
       ${adviceHtml}
       <a class="btn primary" href="#/lektion/${next.id}">${ICONS.play}<span>${started ? 'Fortsätt' : 'Starta lektionen'}</span></a>
-      ${fresh ? `<p class="tiny placement-link">Kan du redan lite ${esc(track.name)}? <a href="#/nivatest/${track.id}">Gör nivåtestet</a> och börja på rätt ställe.</p>` : ''}
-      ${newcomer ? '<p class="tiny plan-link">Ny här? <a href="#/start">Gör din plan</a>. Tre frågor, en halv minut.</p>' : ''}
+      ${fresh && !beginner() ? `<p class="tiny placement-link">Kan du redan lite ${esc(track.name)}? <a href="#/nivatest/${track.id}">Gör nivåtestet</a> och börja på rätt ställe.</p>` : ''}
+      ${newcomer && !beginner() ? '<p class="tiny plan-link">Ny här? <a href="#/start">Gör din plan</a>. Tre frågor, en halv minut.</p>' : ''}
     </article>`;
     // Uppdrag (Masterplan V3): ett litet problem att laga, för den som vill.
     const mission = nextMission(store.state, track.id);
     const resume = resumeOf(store.state);
-    if (mission && !(resume && resume.href === `#/uppdrag/${mission.id}`)) {
+    if (mission && !beginner() && !(resume && resume.href === `#/uppdrag/${mission.id}`)) {
       slot.insertAdjacentHTML('beforeend', `<article class="card mission-card"><p class="eyebrow">Uppdrag · cirka ${mission.minutes} minuter</p>
         <h2>${esc(mission.title)}</h2><p class="muted">${esc(mission.teaser)}</p>
         <a class="btn secondary" href="#/uppdrag/${mission.id}">Öppna uppdraget</a></article>`);
@@ -206,6 +218,33 @@ export function render(ctx, params = {}) {
     }
   };
 
+  // Ett erbjudande i taget, och först när det passar: påminnelsen efter andra
+  // lektionen (aldrig i slutskärmen), räkningen av dagar i rad från tredje dagen.
+  const renderOffer = () => {
+    const slot = el.querySelector('.offer-slot');
+    const p = store.state;
+    const lessons = Object.keys(p.completed).length;
+    if (lessons >= 2 && !pref(p, 'reminderAsked')) {
+      slot.innerHTML = `<article class="card offer-card" data-remind-box aria-labelledby="offer-h">
+        <h2 id="offer-h">Vill du ha en påminnelse?</h2>
+        <p class="small">Vi lägger en daglig kodstund i din kalender. Du väljer tid och kan ta bort den när du vill. Inget skickas till oss.</p>
+        <div class="row wrap gap">${REMINDER_TIMES.map((t) => `<button class="btn secondary small" type="button" data-remind="${t.hour}">${esc(t.label)}</button>`).join('')}
+        <button class="btn ghost small" type="button" data-remind-no>Nej tack</button></div>
+      </article>`;
+      return;
+    }
+    if (streakInfo(p).daysCoded >= 3 && !pref(p, 'streakAsked') && !pref(p, 'streak')) {
+      slot.innerHTML = `<article class="card offer-card" data-streak-box aria-labelledby="offer-h">
+        <h2 id="offer-h">Du har kodat tre olika dagar</h2>
+        <p class="small">Vill du också se hur många dagar i rad du kodar? Det är frivilligt. Missar du en dag eller två i veckan fortsätter räkningen ändå.</p>
+        <div class="row wrap gap"><button class="btn secondary small" type="button" data-streak-yes>Ja, visa dagar i rad</button>
+        <button class="btn ghost small" type="button" data-streak-no>Nej tack</button></div>
+      </article>`;
+      return;
+    }
+    slot.replaceChildren();
+  };
+
   // På måndagar: en kort sammanfattning av förra veckan (om man övade då).
   const renderWeek = () => {
     const wk = weekSummary(store.state);
@@ -225,7 +264,7 @@ export function render(ctx, params = {}) {
     }
     if (!due.length) { slot.replaceChildren(); return; }
     const n = Math.min(due.length, SESSION_MAX);
-    slot.innerHTML = `<article class="card review-card"><p class="eyebrow">Dagens repetition${claimed ? '' : ` · +${REVIEW_XP} XP`}</p>
+    slot.innerHTML = `<article class="card review-card"><p class="eyebrow">Dagens repetition</p>
       <h2>${n} ${n === 1 ? 'fråga' : 'frågor'} att repetera</h2>
       <p class="muted">Några minuter med saker du redan har lärt dig, så att de fastnar på riktigt.</p>
       <a class="btn secondary" href="#/repetition">Starta repetitionen</a></article>`;
@@ -234,6 +273,7 @@ export function render(ctx, params = {}) {
   const renderDaily = () => {
     const slot = el.querySelector('.daily-slot');
     if (daily) { daily.destroy(); daily = null; }
+    if (beginner()) { slot.replaceChildren(); return; }
     const claim = canClaimDaily(store.state);
     const pick = dailyExercise(store.state, track);
     if (!claim.ok) {
@@ -249,7 +289,7 @@ export function render(ctx, params = {}) {
       return;
     }
     if (!pick) { slot.replaceChildren(); return; }
-    slot.innerHTML = `<article class="card daily-card"><p class="eyebrow">Dagens utmaning · +${DAILY_XP} XP</p>
+    slot.innerHTML = `<article class="card daily-card"><p class="eyebrow">Dagens utmaning</p>
       <details class="daily"><summary><span>En snabb fråga från ${esc(pick.lesson.title)}</span></summary><div class="daily-host"></div></details></article>`;
     daily = renderExercise(pick.ex, {
       lang: pick.lesson.lang,
@@ -293,7 +333,7 @@ export function render(ctx, params = {}) {
       return `<li class="node n-${state}${gold ? ' gold' : ''}" style="--k:${k}" data-lesson="${l.id}">
         ${open ? `<a class="node-btn" href="#/lektion/${l.id}" aria-label="${esc(label)}">${icon}</a>` : `<span class="node-btn" role="img" aria-label="${esc(label)}">${icon}</span>`}
         <span class="node-title" aria-hidden="true">${esc(l.title)}</span>
-        ${isNext ? `<span class="node-milo ${k > 0 ? 'left' : 'right'}">${miloSvg('wave', { decorative: true })}<a class="node-bubble" href="#/lektion/${l.id}">${'Starta'}</a></span>` : ''}
+        ${isNext ? `<span class="node-milo ${k > 0 ? 'left' : 'right'}">${miloSvg('wave', { decorative: true })}<span class="node-bubble" aria-hidden="true">${done ? 'Igen?' : 'Här'}</span></span>` : ''}
       </li>`;
     }).join('');
     boardSlot.innerHTML = `<div class="board${gold ? ' gold' : ''}" data-tc="${track.id}">
@@ -304,7 +344,7 @@ export function render(ctx, params = {}) {
           <h2 id="board-h">${esc(ch.title)}</h2>
           ${SCENARIOS[ch.id] ? `<p class="scenario small"><span aria-hidden="true">🎯</span> ${esc(SCENARIOS[ch.id])}</p>` : ''}
           <div class="bar board-bar" role="progressbar" aria-label="Lektioner klara i kapitlet" aria-valuemin="0" aria-valuemax="${ch.lessons.length}" aria-valuenow="${st.done}" aria-valuetext="${st.done} av ${ch.lessons.length} klara"><span style="width:${(st.done / ch.lessons.length) * 100}%"></span></div>
-          <p class="tiny muted">${st.done} av ${ch.lessons.length} lektioner klara${gold ? (isMastered(store.state, ch.id) ? ' · Mästat 👑' : ` · Kapitlet är guld! <a href="#/ova?lage=mastare&kapitel=${ch.id}">Ta Mästarutmaningen</a>`) : st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kapitelkoll</a>` : ''}</p>
+          <p class="tiny muted">${st.done} av ${ch.lessons.length} lektioner klara${gold ? (isMastered(store.state, ch.id) ? ' · Mästarutmaningen klar 👑' : ` · Kapitlet är guld! <a href="#/ova?lage=mastare&kapitel=${ch.id}">Ta Mästarutmaningen</a>`) : st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kolla kapitlet</a>` : ''}</p>
         </div>
       </header>
       <div class="board-path">
@@ -341,7 +381,7 @@ export function render(ctx, params = {}) {
         <button class="station-btn" type="button" aria-expanded="${openChapter === ch.id}" aria-controls="chapter-panel" data-chapter="${ch.id}">
           <span class="station-node" aria-hidden="true">${st.status === 'done' || st.status === 'skipped' ? ICONS.check : st.status === 'locked' ? ICONS.lock : `<b>${i + 1}</b>`}</span>
           <span class="station-text"><span class="station-num">Kapitel ${i + 1}</span><span class="station-title">${esc(ch.title)}</span>
-          <span class="station-meta">${st.done}/${ch.lessons.length}${isMastered(store.state, ch.id) ? ' <span class="mastered" aria-hidden="true">👑</span>' : ''}<span class="sr-only">, ${label}${isMastered(store.state, ch.id) ? ', mästat' : ''}</span></span></span>
+          <span class="station-meta">${st.done}/${ch.lessons.length}${isMastered(store.state, ch.id) ? ' <span class="mastered" aria-hidden="true">👑</span>' : ''}<span class="sr-only">, ${label}${isMastered(store.state, ch.id) ? ', mästarutmaningen klar' : ''}</span></span></span>
         </button>
       </li>`;
     }).join('');
@@ -391,7 +431,7 @@ export function render(ctx, params = {}) {
       return `<li class="lesson-item ${done ? 'done' : open ? 'open' : 'locked'}">
         <span class="li-icon" aria-hidden="true">${done ? ICONS.check : open ? ICONS.play : ICONS.lock}</span>
         <span class="li-text">${open ? `<a href="#/lektion/${l.id}">${esc(l.title)}</a>` : `<a class="li-jump" href="#/lektion/${l.id}">${esc(l.title)}</a>`}
-          <small>${esc(TIER_NAMES[l.tier])} · ${TIER_XP[l.tier]} XP${done ? ' · Klar' : ''}${!open && req ? ` · Låses upp efter ”${esc(req.title)}”` : ''}</small></span>
+          <small>${[l.tier === 5 ? 'Miniprojekt' : '', done ? 'Klar' : '', !open && req ? `Låses upp efter ”${esc(req.title)}”` : ''].filter(Boolean).join(' · ')}</small></span>
       </li>`;
     }).join('');
     chapterSlot.innerHTML = `<section id="chapter-panel" class="card chapter-panel s-${st.status}" aria-labelledby="chapter-h" tabindex="-1">
@@ -401,7 +441,7 @@ export function render(ctx, params = {}) {
         ${quizPool(ch).length >= TEST_OUT.questions ? `<p>Kan du det här redan? <a class="btn secondary small" href="#/testa/${ch.id}">Testa ut kapitlet</a></p>` : ''}</div>` : ''}
       ${st.status === 'skipped' ? '<p class="notice">Du testade ut det här kapitlet. Lektionerna finns kvar om du vill gå igenom dem och få XP.</p>' : ''}
       <ol class="lesson-list">${items}</ol>
-      ${ch.lessons.some((l) => !l.pixel && !l.game) ? `<p class="tiny chapter-links"><a href="#/fusklapp/${ch.id}">Fusklapp för kapitlet</a>${st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kapitelkoll</a>` : ''}${st.status === 'done' ? ` · <a href="#/ova?lage=mastare&kapitel=${ch.id}">Mästarutmaning</a>` : ''}</p>` : ''}
+      ${ch.lessons.some((l) => !l.pixel && !l.game) ? `<p class="tiny chapter-links"><a href="#/fusklapp/${ch.id}">Fusklapp för kapitlet</a>${st.done ? ` · <a href="#/ova?lage=koll&kapitel=${ch.id}">Kolla kapitlet</a>` : ''}${st.status === 'done' ? ` · <a href="#/ova?lage=mastare&kapitel=${ch.id}">Mästarutmaning</a>` : ''}</p>` : ''}
     </section>`;
     if (focus) {
       const panel = chapterSlot.querySelector('#chapter-panel');
@@ -414,7 +454,7 @@ export function render(ctx, params = {}) {
   const setUrl = () => history.replaceState(null, '', `#/lar${openChapter ? `?kapitel=${openChapter}` : ''}`);
 
   const renderAll = () => {
-    renderGreeting(); renderTracks(); renderBoard(); renderNext(); renderWeek(); renderReview(); renderDaily(); renderStations(); renderChapter();
+    renderGreeting(); renderTracks(); renderBoard(); renderNext(); renderOffer(); renderWeek(); renderReview(); renderDaily(); renderStations(); renderChapter();
   };
 
   const cleanups = [
@@ -424,6 +464,7 @@ export function render(ctx, params = {}) {
       openChapter = null; // byte av spår stänger öppet kapitel
       setUrl();
       store.update((p) => setPref(p, 'track', track.id));
+      el.querySelector('.track-fold').open = false;
       renderAll();
       announce(`Spår: ${track.name}`);
     }),
@@ -442,6 +483,21 @@ export function render(ctx, params = {}) {
       if (b) b.focus();
     }),
     on(el, 'click', '[data-daily-done]', () => renderDaily()),
+    on(el, 'click', '[data-remind], [data-remind-no]', (e, b) => {
+      const hour = b.dataset.remind ? Number(b.dataset.remind) : null;
+      store.update((p) => setPref(p, 'reminderAsked', true));
+      if (hour !== null) downloadIcs(buildIcs({ hour, url: appUrl(), minutes: pref(store.state, 'goal') }));
+      el.querySelector('[data-remind-box]').innerHTML = hour === null
+        ? '<p class="small muted">Okej! Du hittar påminnelsen under Inställningar om du ändrar dig.</p>'
+        : '<p class="small"><strong>Klart!</strong> Öppna filen som laddades ner så hamnar kodstunden i din kalender.</p>';
+    }),
+    on(el, 'click', '[data-streak-yes], [data-streak-no]', (e, b) => {
+      const yes = b.matches('[data-streak-yes]');
+      store.update((p) => { setPref(p, 'streakAsked', true); if (yes) setPref(p, 'streak', true); });
+      el.querySelector('[data-streak-box]').innerHTML = yes
+        ? '<p class="small"><strong>Klart!</strong> Dagar i rad syns nu överst. Du kan stänga av det under Inställningar.</p>'
+        : '<p class="small muted">Okej! Du kan slå på det under Inställningar om du ändrar dig.</p>';
+    }),
     on(el, 'click', '[data-home-tip-ok]', () => { store.update((p) => setPref(p, 'homeTipSeen', true)); el.querySelector('[data-home-tip]')?.remove(); }),
     on(el, 'click', '[data-resume-drop]', () => { store.update((p) => setResume(p, null)); renderNext(); }),
     on(el, 'keydown', '.chapter-panel', (e) => {
@@ -451,6 +507,10 @@ export function render(ctx, params = {}) {
 
   const onWin = () => { drawPath(); drawBoard(); };
   window.addEventListener('resize', onWin);
+  // Byt spår fälls ut och ihop: linjerna ritas om när sidan har lagt sig.
+  el.querySelector('.track-fold').addEventListener('toggle', () => requestAnimationFrame(onWin));
+  // Stationerna kan ändra storlek med en övergång (öppet kapitel): rita om efteråt.
+  stations.addEventListener('transitionend', drawPath);
   mountWorld();
   renderAll();
   if (openChapter) requestAnimationFrame(() => {

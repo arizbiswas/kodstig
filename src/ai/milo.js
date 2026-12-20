@@ -38,6 +38,28 @@ export function guardSolution(reply, solution) {
   return out;
 }
 
+// Kontroll före visning (etapp C). En liten modell kan läcka facit eller hitta på,
+// så ett svar visas bara om det är kort, inte innehåller kod att klistra in och
+// bara nämner namn som eleven redan har sett. Annars visas Kodstigs egen ledtråd.
+// Kontrollen är ett skydd, inte en garanti.
+export const REPLY_MAX_CHARS = 700;
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export function checkReply(reply, { solution = '', code = '', prompt = '' } = {}) {
+  const text = String(reply || '').trim();
+  if (!text) return { ok: false, why: 'tomt' };
+  if (text.length > REPLY_MAX_CHARS) return { ok: false, why: 'för långt' };
+  if (guardSolution(text, solution) !== text) return { ok: false, why: 'facit' };
+  // Kod att klistra in: ett kodblock med mer än en rad.
+  for (const m of text.matchAll(/```[^\n]*\n([\s\S]*?)(```|$)/g)) if (m[1].trim().split('\n').length > 1) return { ok: false, why: 'kod' };
+  // Namn i `backticks` som finns i facit men inte i elevens kod eller uppgiften.
+  const seen = `${code}\n${prompt}`;
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const name = m[1].trim();
+    if (IDENT.test(name) && name.length > 1 && new RegExp(`\\b${name}\\b`).test(solution) && !new RegExp(`\\b${name}\\b`).test(seen)) return { ok: false, why: 'namn' };
+  }
+  return { ok: true };
+}
+
 export const MODEL_F16 = 'Qwen3-1.7B-q4f16_1-MLC';
 export const MODEL_F32 = 'Qwen3-1.7B-q4f32_1-MLC';
 export const CONTEXT_TOKENS = 4096;
@@ -194,6 +216,7 @@ export class Milo {
     if (attached && attached.length > MAX_CODE_CHARS) attached = attached.slice(0, MAX_CODE_CHARS) + '\n… (resten av koden togs inte med)';
     const ctx = context ? { prompt: String(context.prompt || '').slice(0, 800), result: String(context.result || '').slice(0, 900) } : null;
     const solution = context && context.solution ? String(context.solution).slice(0, 2000) : '';
+    const fallback = context && context.hint ? String(context.hint) : 'Läs uppgiften en gång till och jämför med exemplet i teorin. Ändra en sak i taget och kontrollera igen.';
     const user = { role: 'user', content: userContent(text.trim(), attached, lang, ctx), shown: text.trim(), code: attached || ctx ? true : undefined };
     this.messages.push(user);
     const reply = { role: 'assistant', content: '', pending: true };
@@ -220,10 +243,16 @@ export class Milo {
       for await (const delta of stream) {
         if (gen !== this.genToken) break;
         raw += delta;
-        reply.content = solution ? guardSolution(stripThinking(raw), solution) : stripThinking(raw);
-        this.emit();
+        // Med facit visas inget förrän svaret är kontrollerat (bara "skriver"-prickarna).
+        if (!solution) { reply.content = stripThinking(raw); this.emit(); }
       }
       if (gen !== this.genToken) return { stale: true };
+      if (solution) {
+        const answer = stripThinking(raw);
+        const verdict = checkReply(answer, { solution, code: attached || '', prompt: ctx ? ctx.prompt : '' });
+        reply.content = verdict.ok ? answer : `${fallback}\n\n(Det här är Kodstigs egen ledtråd. Milos svar visades inte, eftersom det kunde avslöja för mycket.)`;
+        reply.checked = verdict.ok ? 'ok' : verdict.why;
+      }
       reply.pending = false;
       if (!reply.content.trim()) { reply.role = 'error'; reply.content = 'Milo gav inget svar. Prova att formulera om dig.'; }
     } catch (e) {

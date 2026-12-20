@@ -77,8 +77,10 @@ export function render(ctx) {
 
     <section class="card stack">
       <h2>Visa på skärmen</h2>
-      <label class="switch"><input type="checkbox" data-hud ${pref(p, 'hud') ? 'checked' : ''}><span>Svit, dagsmål och XP överst på sidan</span></label>
+      <label class="switch"><input type="checkbox" data-hud ${pref(p, 'hud') ? 'checked' : ''}><span>Dagar, dagsmål och XP överst på sidan</span></label>
       <p class="tiny muted">Stänger du av dem finns de kvar under Min utveckling. Lektioner och uppdrag fungerar precis likadant.</p>
+      <label class="switch"><input type="checkbox" data-streak ${pref(p, 'streak') ? 'checked' : ''}><span>Räkna dagar i rad</span></label>
+      <p class="tiny muted">Visar hur många dagar i rad du har kodat. Missar du en dag eller två i veckan fortsätter räkningen ändå. Dagarna du har kodat räknas alltid och kan bara bli fler.</p>
     </section>
 
     <section class="card stack danger-zone">
@@ -131,6 +133,7 @@ export function render(ctx) {
     on(el, 'click', '[data-logout]', () => app.logout()),
     on(el, 'click', '[data-reset]', () => confirmReset(ctx)),
     on(el, 'change', '[data-hud]', (e, b) => { store.update((q) => setPref(q, 'hud', b.checked)); app.renderSidebarStats(); }),
+    on(el, 'change', '[data-streak]', (e, b) => { store.update((q) => { setPref(q, 'streak', b.checked); setPref(q, 'streakAsked', true); }); app.renderSidebarStats(); }),
     on(el, 'click', '[data-export]', () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([exportProfile(store.state)], { type: 'application/json;charset=utf-8' }));

@@ -89,7 +89,7 @@ test('Statiska sidor: en sida per begrepp, interna länkar fungerar och inget h�
   const files = buildStaticPages();
   assert.equal(Object.keys(files).filter((f) => f.startsWith('begrepp/')).length, GLOSSARY.length + 1);
   assert.equal(new Set(GLOSSARY.map((g) => slug(g.term))).size, GLOSSARY.length, 'unika adresser');
-  for (const f of ['innehall.html', 'om.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'begrepp/index.html']) assert.ok(files[f], f);
+  for (const f of ['innehall.html', 'om.html', 'skola.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'begrepp/index.html']) assert.ok(files[f], f);
   const known = new Set([...Object.keys(files), 'index.html', 'companions/milo.svg']);
   for (const [path, html] of Object.entries(files)) {
     if (!path.endsWith('.html')) continue;
@@ -120,4 +120,16 @@ test('Varje begrepp i ordlistan pekar på en lektion i sitt eget spår om en så
   assert.ok(missing.length <= 2, `utan lektion: ${missing.join(', ')}`);
   assert.equal(firstLesson(GLOSSARY.find((g) => g.term === 'Flexbox')).track.id, 'web');
   assert.equal(firstLesson(GLOSSARY.find((g) => g.term === 'Variabel')).id, 'py-var');
+});
+
+test('fakta för skolor och kartan mot Lgr22', () => {
+  const files = buildStaticPages();
+  const skola = files['skola.html'];
+  for (const w of ['Inget konto behövs', 'Inga elevdata lämnar enheten', 'cookie-ruta', 'dataskyddsombudet', 'picsum.photos', 'Starta Milo']) assert.ok(skola.includes(w), w);
+  assert.ok(!/<script/i.test(skola), 'inga skript');
+  const inn = files['innehall.html'];
+  assert.ok(inn.includes('id="laroplan"'));
+  // Citaten ur Lgr22, ordagrant (kontrollerade mot Skolverket 20 dec 2026).
+  for (const q of ['Hur algoritmer skapas, testas och förbättras vid programmering.', 'Programmering i visuella programmeringsmiljöer.', 'Styrning av egna konstruktioner eller andra föremål med programmering.']) assert.ok(inn.includes(q), q);
+  assert.ok(files['sitemap.xml'].includes('skola.html'));
 });

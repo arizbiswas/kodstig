@@ -579,7 +579,7 @@ legend { padding: 0; margin-bottom: .4em; font-weight: 600; }
   .toasts { bottom: calc(var(--bottom-h) + 12px); }
   .learn-grid, .lab-grid, .two-col { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; gap: 1rem; padding-top: .5rem; }
-  .hero-art { order: -1; }
+  /* Rubriken och knappen först på mobil, frågan efter (expertgranskningen). */
   .hero-milo { width: 140px; }
   .method-steps { grid-template-columns: 1fr; }
 }

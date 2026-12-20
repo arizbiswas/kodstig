@@ -23,6 +23,7 @@ export function render(ctx) {
   const demo = demoTrack(safeStorage('localStorage'));
   let track = suggestTrack(p0, answers.aim, demo);
   let trackChosen = false;
+  let picking = false; // spårvalet i planen är ihopfällt tills man trycker Byt
 
   const el = h(`<div class="welcome onboarding">
     <header class="welcome-top">
@@ -62,12 +63,14 @@ export function render(ctx) {
       return `<div class="ob-milo">${miloSvg('cheer')}<p>Här är din plan. Den är din, och du kan ändra den när du vill.</p></div>
         <h2>Din plan</h2>
         ${demoNote ? `<p class="notice success">${esc(demoNote)}</p>` : ''}
-        <fieldset class="goal-pick ob-track"><legend>Ditt spår</legend>
+        <p class="ob-track-now"><strong>Ditt spår:</strong> <span class="track-badge" data-tc="${t.id}" aria-hidden="true">${esc(TRACK_BADGE[t.id] || t.name[0])}</span> ${esc(t.name)}
+          <button class="btn ghost small" type="button" data-change-track aria-expanded="${picking}" aria-controls="ob-track-pick">Byt</button></p>
+        <fieldset class="goal-pick ob-track" id="ob-track-pick" ${picking ? '' : 'hidden'}><legend>Välj ett annat spår</legend>
           ${TRACKS.map((x) => `<label class="chip-radio"><input type="radio" name="ob-track" value="${x.id}" ${x.id === track ? 'checked' : ''}><span><span class="track-badge" data-tc="${x.id}" aria-hidden="true">${esc(TRACK_BADGE[x.id] || x.name[0])}</span>&nbsp;${esc(x.name)}</span></label>`).join('')}
         </fieldset>
-        <p><strong>Dagsmål:</strong> ${answers.goal} minuter om dagen. En lektion eller dagens repetition räcker för att hålla din svit vid liv.</p>
+        <p><strong>Dagsmål:</strong> ${answers.goal} minuter om dagen. Varje dag du kodar räknas, och dagarna kan bara bli fler.</p>
         <ol class="ob-week">${weekPlan(answers.goal).map((w) => `<li><span class="ob-day">${esc(w.day)}</span><span>${esc(w.text)}</span></li>`).join('')}</ol>
-        <p class="muted small">Missar du en dag? Två frysdagar i veckan skyddar din svit automatiskt.</p>
+        <p class="muted small">Missar du en dag? Det gör inget. Allt finns kvar när du kommer tillbaka.</p>
         ${placement ? `<div class="notice info"><p><strong>Du har kodat förut.</strong> Gör nivåtestet för ${esc(t.name)} så hoppar du över det du redan kan. Det tar några minuter.</p><a class="btn secondary" href="#/nivatest/${t.id}" data-finish>Gör nivåtestet</a></div>` : ''}
         <div class="stack">
           ${next ? `<a class="btn primary big" href="#/lektion/${next.id}" data-finish data-focus>Börja: ${esc(next.title)}</a>` : ''}
@@ -107,6 +110,13 @@ export function render(ctx) {
     on(el, 'click', '[data-exp]', (e, b) => pick('exp', b.dataset.exp)),
     on(el, 'click', '[data-goal]', (e, b) => pick('goal', Number(b.dataset.goal))),
     on(el, 'click', '[data-next]', () => show(step + 1)),
+    on(el, 'click', '[data-change-track]', (e, b) => {
+      picking = !picking;
+      b.setAttribute('aria-expanded', String(picking));
+      const f = stage.querySelector('#ob-track-pick');
+      f.hidden = !picking;
+      if (picking) f.querySelector('input:checked')?.focus();
+    }),
     on(el, 'change', 'input[name="ob-track"]', (e, i) => {
       track = i.value;
       trackChosen = true;

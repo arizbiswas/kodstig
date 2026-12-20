@@ -1,7 +1,7 @@
 // Milo med en låtsasmotor. Detta testar logiken runt modellen, inte modellen själv.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Milo, buildMessages, stripThinking, MAX_INPUT_CHARS, CONTEXT_TOKENS, RESPONSE_TOKENS, estimateTokens, MILO_SYSTEM, guardSolution } from '../../src/ai/milo.js';
+import { Milo, buildMessages, stripThinking, MAX_INPUT_CHARS, CONTEXT_TOKENS, RESPONSE_TOKENS, estimateTokens, MILO_SYSTEM, guardSolution, checkReply } from '../../src/ai/milo.js';
 import { memoryStorage, manualTimers } from './helpers.mjs';
 
 function fakeEngine({ reply = 'Hej! Jag är Milo, en AI.', gate = null } = {}) {
@@ -171,7 +171,7 @@ test('med en övning får Milo uppgift, testresultat och facit, men facit visas 
   assert.ok(!user.includes('return x * 2'), 'facit ligger inte i elevens meddelande');
   const shown = m.messages.at(-1).content;
   assert.ok(!shown.includes('return x * 2'), 'facit filtreras bort ur svaret');
-  assert.match(shown, /tog bort/);
+  assert.match(shown, /Kodstigs egen ledtråd/, 'svaret stoppas och ersätts av en ledtråd');
   assert.ok(!JSON.stringify(m.messages).includes('return x * 2'), 'facit sparas inte i samtalet');
   // Första frågan om övningen: Milo frågar tillbaka. Andra gången: en ledtråd.
   assert.match(system.content, /Ställ i stället en enda kort fråga/);
@@ -189,4 +189,15 @@ test('ledtrådar som bara liknar facit får vara kvar', () => {
   const hint = 'Titta på loopen:\n```python\nfor x in [1, 2]:\n    print(x)\n```';
   assert.equal(guardSolution(hint, sol), hint);
   assert.match(guardSolution('```python\nsumma = 0\nfor tal in lista:\n    summa += tal\n```', sol), /tog bort/);
+});
+
+test('kontroll före visning: kända läckor stoppas, en vanlig ledtråd går igenom', () => {
+  const solution = 'summa = 0\nfor tal in lista:\n    summa += tal\nprint(summa)';
+  const opts = { solution, code: 'for x in lista:\n    print(x)', prompt: 'Räkna ihop talen i lista.' };
+  assert.equal(checkReply('Titta på raden med `print(x)`. Vad skrivs ut varje varv? Behöver du en variabel som sparar något mellan varven?', opts).ok, true);
+  assert.equal(checkReply('```python\nsumma = 0\nfor tal in lista:\n    summa += tal\n```', opts).why, 'facit');
+  assert.equal(checkReply('Prova så här:\n```python\ntotal = 0\nfor x in lista:\n    total = total + x\n```', opts).why, 'kod');
+  assert.equal(checkReply('Skapa variabeln `summa` före loopen.', opts).why, 'namn');
+  assert.equal(checkReply('x'.repeat(800), opts).why, 'för långt');
+  assert.equal(checkReply('', opts).ok, false);
 });

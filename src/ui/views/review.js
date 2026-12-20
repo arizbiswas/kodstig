@@ -6,7 +6,6 @@ import { claimBonus, pref } from '../../state/model.js';
 import { REVIEW_XP, today } from '../../state/progression.js';
 import { sessionFor, recordReview, nextDue, reviewKey } from '../../state/review.js';
 import { renderExercise } from '../exercise.js';
-import { streakInfo, milestoneReached } from '../../state/streak.js';
 import { recordAnswer } from '../../state/memory.js';
 import { makeVariant } from '../../engine/variants.js';
 import { runCode } from '../../engine/runner.js';
@@ -30,13 +29,9 @@ export function render(ctx) {
   const done = () => {
     if (current) { current.destroy(); current = null; }
     let xpLine = '';
-    let milestone = 0;
     if (items.length) {
       const had = !!store.state.bonuses[reviewKey(day)];
-      const before = streakInfo(store.state).streak;
       store.update((p) => { claimBonus(p, reviewKey(day), { n: items.length }); });
-      const after = streakInfo(store.state).streak;
-      if (milestoneReached(after) > milestoneReached(before)) milestone = milestoneReached(after);
       xpLine = had ? '' : `+${REVIEW_XP} XP för dagens repetition. `;
     }
     const next = nextDue(store.state, day);
@@ -44,7 +39,6 @@ export function render(ctx) {
       <h2>${items.length ? 'Klart för i dag!' : 'Inget att repetera just nu'}</h2>
       ${items.length ? `<p>Du hade rätt direkt på ${right} av ${items.length}. ${right < items.length ? 'Det som gick fel kommer tillbaka i morgon.' : 'Snyggt!'}</p>` : '<p>Klara en lektion så dyker den upp här dagen efter.</p>'}
       ${xpLine ? `<p class="xp-line">${esc(xpLine)}</p>` : ''}
-      ${milestone ? `<p class="milestone-banner" role="status"><span aria-hidden="true">🏅</span> <strong>Milstolpe: ${milestone} dagar i rad!</strong></p>` : ''}
       ${next ? `<p class="muted">Nästa repetition: ${esc(fmtDay(next))}.</p>` : ''}
       <a class="btn primary" href="#/lar">Till lärstigen</a>
     </article>`;

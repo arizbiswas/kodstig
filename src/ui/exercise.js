@@ -25,6 +25,9 @@ const kindLabel = (ex) => {
 
 // Lösningsförslaget låses upp efter så här många misslyckade försök.
 const SOLUTION_AFTER = 2;
+// Ledtrådarna kommer i lugn takt (etapp C): nästa öppnas efter ett nytt försök,
+// eller när man har tänkt en stund.
+const HINT_WAIT_MS = 15000;
 
 export function renderExercise(ex, { lang, saved, solved = false, onChange, onSolved, onAttempt, onAskWhy = null, soundOn = () => true, idPrefix = 'ex', example = '' }) {
   const isCode = ex.type === 'code' || ex.type === 'debug';
@@ -60,6 +63,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   let attempts = 0;
   let lastRes = null;
   let ladder = null; // { steps, shown, sol }
+  let sawSolution = false; // eleven har öppnat lösningsförslaget i trappan
   let exTrace = null;
   const closeTrace = () => { if (exTrace) { exTrace.destroy(); exTrace = null; } };
   let getAnswer;
@@ -201,17 +205,18 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
 
   const setFeedback = (res) => {
     fb.className = `feedback ${res.ok ? 'good' : 'bad'}`;
-    let html = `<p class="fb-title"><span class="fb-icon" aria-hidden="true">${res.ok ? '✓' : '↻'}</span><strong>${esc(res.title)}</strong></p>`;
-    // Småfel först: ett kort, direkt besked när det bara är en liten miss.
+    // Ett fel är ett block (expertgranskningen, etapp C): en mening om felet, raden och
+    // en ledtråd. Datorns egen text ligger bakom "Visa datorns meddelande".
     const small = !res.ok && (isCode || isWorld || isGame) && textLang ? quickFix(lang, getAnswer(), res) : null;
-    if (small) html += `<p class="fb-small"><span class="fb-small-tag">Småfel</span> ${prompt(small)}</p>`;
-    if (res.error) {
-      html += `<div class="err"><p><strong>${esc(res.error.kind)}${res.error.line ? ` på rad ${res.error.line}` : ''}:</strong> ${esc(res.error.message)}</p></div>`;
-    }
+    const errBlock = !res.ok && res.error;
+    const where = errBlock && res.error.line ? ` på rad ${res.error.line}` : '';
+    let html = `<p class="fb-title"><span class="fb-icon" aria-hidden="true">${res.ok ? '✓' : '↻'}</span><strong>${errBlock ? `Koden stannade${where}.` : esc(res.title)}</strong></p>`;
+    if (small) html += `<p class="fb-small"><span class="fb-small-tag">Liten miss</span> ${prompt(small)}</p>`;
     if (res.tests && res.tests.length) {
       html += `<ul class="tests">${res.tests.map((t) => `<li class="${t.ok ? 'pass' : 'fail'}"><span class="t-icon" aria-hidden="true">${t.ok ? '✓' : '✗'}</span><span class="sr-only">${t.ok ? 'Klar:' : 'Inte klar:'}</span> ${esc(t.label)}${!t.ok && t.expected !== undefined ? `<div class="t-detail"><span>Förväntat: <code>${esc(t.expected)}</code></span><span>Ditt resultat: <code>${esc(t.got === '' ? '(tomt)' : t.got)}</code></span>${t.edge ? `<span class="edge">Gränsfall: ${esc(t.edge)}</span>` : ''}</div>` : ''}</li>`).join('')}</ul>`;
     }
-    const detail = res.ok ? res.detail : firstHint(res);
+    // Med en liten miss räcker den: ingen extra ledtråd under.
+    const detail = res.ok ? res.detail : small ? null : firstHint(res);
     // Snabba frågor: "Varför?" efter rätt svar. Eleven tänker först och öppnar sedan förklaringen.
     const askWhy = res.ok && detail && ['choice', 'fill', 'order', 'findline', 'trace'].includes(ex.type);
     if (askWhy) html += `<details class="why-ok"><summary><strong>Varför stämmer det?</strong> Säg det med egna ord först, öppna sedan.</summary><p class="fb-detail">${prompt(detail)}</p></details>`;
@@ -222,6 +227,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
         <p class="tiny muted">Din lösning fungerar. Så här skrev vi. Leta efter skillnader: finns det något du vill ta med dig?</p>
         <pre class="code-block small"><code>${esc(ex.solution)}</code></pre></details>`;
     }
+    if (errBlock) html += `<details class="raw-err"><summary>Visa datorns meddelande</summary><p class="err"><code>${esc(res.error.kind)}${where}: ${esc(res.error.message)}</code></p></details>`;
     if (!res.ok && onAskWhy && (isCode || isWorld || isGame) && textLang) html += '<p class="fb-why"><button class="btn ghost small" type="button" data-ask-why>Varför blev det fel? Fråga Milo</button></p>';
     fb.innerHTML = html;
     // Starta om in-animationen även när samma typ av svar kommer igen.
@@ -241,13 +247,15 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     out.innerHTML = sqlTableHtml('', run.columns, run.rows, 50) + (run.total > run.rows.length ? `<p class="tiny muted">Visar ${run.rows.length} av ${run.total} rader.</p>` : '');
   };
 
-  const showOutput = (run) => {
+  // quiet: felet står i återkopplingen, så utskriftsrutan säger bara var koden stannade.
+  const showOutput = (run, { quiet = false } = {}) => {
     const out = el.querySelector('.output');
     if (!out) return;
     out.hidden = false;
     const pre = out.querySelector('pre');
     pre.textContent = run.output ? run.output.replace(/\n$/, '') : (run.error ? '' : '(ingen utskrift)');
-    if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
+    if (run.error && quiet) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">(Koden stannade${run.error.line ? ` på rad ${run.error.line}` : ''}. Se nedan.)</span>`);
+    else if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
     markErrorLine(run.error);
   };
 
@@ -272,8 +280,8 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     // Först svarspanelen (den kan bli högre), sedan scrollas återkopplingen fram.
     if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok, res);
     if (isSql) showSql(res.run || null);
-    else if (res.run && isWorld) { if (res.run.output) showOutput(res.run); stage.load(res.run); }
-    else if (res.run) showOutput(res.run);
+    else if (res.run && isWorld) { if (res.run.output) showOutput(res.run, { quiet: !res.ok }); stage.load(res.run); }
+    else if (res.run) showOutput(res.run, { quiet: !res.ok && !!res.error });
     // Förutsäg, kör, undersök: efter svaret kan eleven se koden köras.
     // För pussel och luckor bara när svaret är rätt, annars skulle uppspelningen avslöja lösningen.
     if (stage && !isWorld && (ex.type === 'choice' || res.ok)) { const see = el.querySelector('[data-px-see]'); if (see) see.hidden = false; }
@@ -289,6 +297,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       if (soundOn()) { playCorrect(); buzz(true); }
       btn.hidden = true;
       el.classList.add('solved');
+      if (ladder) clearTimeout(ladder.timer);
       ladder = null;
       renderLadder();
       onSolved && onSolved();
@@ -296,7 +305,8 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       if (soundOn()) { playWrong(); buzz(false); }
       attempts++;
       const steps = ladderSteps(res, answer);
-      ladder = { steps, shown: ladder ? Math.min(ladder.shown, steps.length) : 0, sol: ladder ? ladder.sol : null };
+      if (ladder) clearTimeout(ladder.timer);
+      ladder = { steps, shown: ladder ? Math.min(ladder.shown, steps.length) : 0, sol: ladder ? ladder.sol : null, waited: false, timer: null };
       renderLadder();
     }
   }
@@ -381,11 +391,17 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     const { steps, shown } = ladder;
     const next = steps[shown];
     const locked = next && next.solution && attempts < SOLUTION_AFTER;
+    // Första ledtråden i trappan efter två försök, sedan en per nytt försök eller efter en stund.
+    const early = attempts < 2 && !shown; // ledtråd 1 står redan i återkopplingen
+    const paced = !early && !locked && next && shown >= attempts - 1 && !ladder.waited;
+    if (paced && !ladder.timer) ladder.timer = setTimeout(() => { if (ladder) { ladder.waited = true; ladder.timer = null; renderLadder(); } }, HINT_WAIT_MS);
     slot.innerHTML = `<section class="ladder" aria-label="Fler ledtrådar">
       ${shown ? `<ol class="ladder-steps" start="2">${steps.slice(0, shown).map((s) => `<li class="${s.solution ? 'is-solution' : ''}"><strong>${esc(s.title)}:</strong> ${s.text ? prompt(s.text) : ''}${s.stepwise ? solutionHtml(s.code) : s.code ? `<pre class="code-block small"><code>${esc(s.code)}</code></pre>` : ''}</li>`).join('')}</ol>` : ''}
-      ${next ? (locked
+      ${next && !early ? (locked
         ? '<p class="tiny muted">Försök en gång till, så kan du sedan se ett lösningsförslag.</p>'
-        : `<button class="btn ghost small" type="button" data-ladder-more>${next.solution ? 'Visa ett lösningsförslag' : `Visa nästa ledtråd (${shown + 2} av ${steps.length + 1})`}</button>`) : ''}
+        : paced ? '<p class="tiny muted">Prova en gång till. Nästa ledtråd kommer efter ditt nästa försök, eller om en liten stund.</p>'
+          : !shown && !next.solution ? '<p class="ladder-offer">Vill du ha en ledtråd? <button class="btn secondary small" type="button" data-ladder-more>Ja, visa en ledtråd</button></p>'
+            : `<button class="btn ghost small" type="button" data-ladder-more>${next.solution ? 'Visa ett lösningsförslag' : `Visa nästa ledtråd (${shown + 2} av ${steps.length + 1})`}</button>`) : ''}
       <p class="tiny"><a href="#/fastnat">Fastnat? Så här kan du ta dig vidare</a></p>
     </section>`;
   }
@@ -449,7 +465,8 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       slot.innerHTML = `<div class="output"><span class="output-label">Så här blev det när koden kördes</span><pre></pre></div>`;
       const pre = slot.querySelector('pre');
       pre.textContent = run.output ? run.output.replace(/\n$/, '') : (run.error ? '' : '(ingen utskrift)');
-      if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
+      if (run.error && quiet) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">(Koden stannade${run.error.line ? ` på rad ${run.error.line}` : ''}. Se nedan.)</span>`);
+    else if (run.error) pre.insertAdjacentHTML('beforeend', `${run.output ? '\n' : ''}<span class="err-inline">${esc(run.error.kind)}${run.error.line ? ` (rad ${run.error.line})` : ''}: ${esc(run.error.message)}</span>`);
       reveal(slot);
     }),
     on(el, 'click', '[data-ex-trace]', async (e, b) => {
@@ -466,6 +483,9 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     on(el, 'click', '[data-ladder-more]', () => {
       if (!ladder) return;
       ladder.shown = Math.min(ladder.shown + 1, ladder.steps.length);
+      if (ladder.steps[ladder.shown - 1]?.solution) sawSolution = true;
+      ladder.waited = false;
+      clearTimeout(ladder.timer); ladder.timer = null;
       renderLadder();
       const items = el.querySelectorAll('.ladder-steps li');
       const last = items[items.length - 1];
@@ -505,8 +525,9 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     },
     code: () => (editor ? editor.value : null),
     // Det Milo får veta om övningen när eleven själv väljer att ta med den.
-    context: () => ({ prompt: ex.prompt, solution: solutionText(ex), result: summarize(lastRes, getAnswer(), ex) }),
-    destroy() { clearTimeout(pt); closeTrace(); if (stage) stage.destroy(); if (game) game.destroy(); cleanups.forEach((f) => f()); },
+    sawSolution: () => sawSolution,
+    context: () => ({ prompt: ex.prompt, solution: solutionText(ex), result: summarize(lastRes, getAnswer(), ex), hint: ex.hint || '' }),
+    destroy() { clearTimeout(pt); if (ladder) clearTimeout(ladder.timer); closeTrace(); if (stage) stage.destroy(); if (game) game.destroy(); cleanups.forEach((f) => f()); },
   };
 }
 

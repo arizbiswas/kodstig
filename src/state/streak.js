@@ -69,6 +69,8 @@ export function streakInfo(profile, now = new Date()) {
     return { key, name: DAY_NAMES[d.getDay()], ok: counts(key), frozen: frozen.has(key), earned: earnedUsed.has(key), secs: act[key] || 0, isToday: key === t };
   });
   return {
+    // Huvudmåttet: hur många olika dagar man har kodat. Det kan bara växa.
+    daysCoded: countDays.length ? new Set(countDays).size : 0,
     streak: run,
     longest,
     todayDone: counts(t),

@@ -14,7 +14,7 @@ import { missionState } from '../../state/missions.js';
 const MODES = {
   fel: 'Mina fel',
   blandat: 'Blandat',
-  koll: 'Kapitelkoll',
+  koll: 'Kolla kapitlet',
   mastare: 'Mästarutmaning',
 };
 
@@ -64,16 +64,16 @@ export function render(ctx, params = {}) {
       </section>
       <section class="card practice-chapters" aria-labelledby="pc-h">
         <h2 id="pc-h">Välj kapitel</h2>
-        ${byTrack.length ? `<p class="muted small">Kapitelkoll: ${CHECK.size} blandade frågor, hälften från tidigare kapitel. När kapitlet är klart kan du ta Mästarutmaningen: ${MASTER.size} svårare uppgifter, alla rätt direkt, så blir kapitlet mästat 👑.</p>
+        ${byTrack.length ? `<p class="muted small">Kolla kapitlet: ${CHECK.size} blandade frågor, hälften från tidigare kapitel. När kapitlet är klart kan du ta Mästarutmaningen: ${MASTER.size} svårare uppgifter, alla rätt direkt ger kapitlet en krona 👑.</p>
           ${byTrack.map(({ t, chs }) => `<h3 class="pc-track">${trackBadge(t.id)} ${esc(t.name)}</h3>
             <ul class="pc-list">${chs.map((c) => {
               const full = chapterDone(p, c);
               const m = isMastered(p, c.id);
-              return `<li><span class="pc-name">${esc(c.title)}${m ? ' <span class="mastered" title="Mästat">👑 Mästat</span>' : ''}</span>
-                <span class="row gap wrap"><a class="btn ghost small" href="#/ova?lage=koll&kapitel=${c.id}">Kapitelkoll</a>
+              return `<li><span class="pc-name">${esc(c.title)}${m ? ' <span class="mastered" title="Mästarutmaningen klar">👑 Klar</span>' : ''}</span>
+                <span class="row gap wrap"><a class="btn ghost small" href="#/ova?lage=koll&kapitel=${c.id}">Kolla kapitlet</a>
                 ${full ? `<a class="btn ${m ? 'ghost' : 'secondary'} small" href="#/ova?lage=mastare&kapitel=${c.id}">${m ? 'Mästarutmaning igen' : 'Mästarutmaning'}</a>` : ''}</span></li>`;
             }).join('')}</ul>`).join('')}`
-        : '<p>När du har klarat en lektion kan du göra en kapitelkoll här.</p>'}
+        : '<p>När du har klarat en lektion kan du kolla kapitlet här.</p>'}
       </section>`;
   };
 
@@ -137,8 +137,8 @@ export function render(ctx, params = {}) {
     stage.innerHTML = '<article class="card"><h2>Kapitlet finns inte</h2><a class="btn primary" href="#/ova">Tillbaka till Öva</a></article>';
   } else if (mode === 'koll') {
     session = runSession(chapterCheck(chapter, store.state), {
-      intro: `Kapitelkoll för ${esc(chapter.title)}. Några frågor kommer från tidigare kapitel. Inget betyg, det är bara en koll.`,
-      finish: (r, n) => doneCard(`Kapitelkoll: ${esc(chapter.title)}`, `<p>Du hade rätt direkt på ${r} av ${n}. ${r >= n - 1 ? 'Det här sitter bra!' : 'Titta gärna igen på lektionerna där det tog emot. Det som gick fel kommer tillbaka i repetitionen.'}</p>
+      intro: `Kolla kapitlet ${esc(chapter.title)}. Några frågor kommer från tidigare kapitel. Inget betyg, det är bara en koll.`,
+      finish: (r, n) => doneCard(`Kolla kapitlet: ${esc(chapter.title)}`, `<p>Du hade rätt direkt på ${r} av ${n}. ${r >= n - 1 ? 'Det här sitter bra!' : 'Titta gärna igen på lektionerna där det tog emot. Det som gick fel kommer tillbaka i repetitionen.'}</p>
         ${chapterDone(store.state, chapter) && !isMastered(store.state, chapter.id) ? `<p><a class="btn secondary" href="#/ova?lage=mastare&kapitel=${chapter.id}">Ta Mästarutmaningen</a></p>` : ''}`, r >= n - 1 ? 'cheer' : 'nod'),
     });
   } else if (mode === 'mastare') {
@@ -147,12 +147,12 @@ export function render(ctx, params = {}) {
     } else {
       const items = masterChallenge(chapter);
       session = runSession(items, {
-        intro: `${MASTER.size} svårare uppgifter. Alla rätt på första försöket gör kapitlet mästat. Du kan försöka hur många gånger du vill.`,
+        intro: `${MASTER.size} svårare uppgifter. Alla rätt på första försöket ger kapitlet en krona. Du kan försöka hur många gånger du vill.`,
         finish: (r, n) => {
           const ok = r >= Math.min(MASTER.need, n);
           if (ok) store.update((p) => claimBonus(p, masterKey(chapter.id), { n }));
           return ok
-            ? doneCard('👑 Kapitlet är mästat!', `<p>Alla ${n} rätt på första försöket. ${esc(chapter.title)} har nu en krona på lärstigen.</p>`, 'cheer')
+            ? doneCard('👑 Mästarutmaningen är klar!', `<p>Alla ${n} rätt på första försöket. ${esc(chapter.title)} har nu en krona på lärstigen.</p>`, 'cheer')
             : doneCard('Nästan!', `<p>Du hade rätt direkt på ${r} av ${n}. Försök igen när du vill. Uppgifterna blandas om varje gång.</p>`, 'comfort');
         },
       });
