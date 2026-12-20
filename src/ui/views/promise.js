@@ -44,6 +44,13 @@ export function render(ctx, { bare = false } = {}) {
     </section>
 
     <section class="card stack">
+      <h2>Delad dator eller ny dator</h2>
+      <p>Utan konto sparas allt i den här webbläsaren. Den som använder samma webbläsare efter dig kan alltså se dina framsteg och din kod.</p>
+      <p>På en delad dator, till exempel i skolan: gå till Inställningar, välj "Ladda ner en kopia" om du vill ha kvar det du gjort, och sedan "Lämna profilen" eller "Nollställ framsteg". På din nästa dator väljer du "Läs in en kopia".</p>
+      <p>"Sparat på den här enheten" visas bara när det verkligen är sparat. Om webbläsaren inte tillåter att Kodstig sparar, till exempel i vissa privata lägen, säger Kodstig det och låter dig ladda ner en kopia.</p>
+    </section>
+
+    <section class="card stack">
       <h2>Under 13 år?</h2>
       <p>Kodstig fungerar helt utan konto, och då lämnar inget du gör din enhet. Det är det enklaste för dig som är under 13. Vill du ändå skapa ett konto, fråga en vuxen först.</p>
       <p>När du delar kod med en länk ligger koden bara i länken. Skriv aldrig ditt namn, din adress eller annat om dig själv i kod som du delar.</p>

@@ -208,7 +208,11 @@ export class Milo {
       // Första frågan om just den här övningen: Milo frågar tillbaka först.
       // Bara ett kort fingeravtryck av facit sparas i samtalet, aldrig facit självt.
       const mark = solution ? fingerprint(solution) : null;
-      const firstAsk = !this.messages.slice(0, -2).some((m) => m.role === 'assistant' && m.task === mark);
+      // Den som uttryckligen ber om en ledtråd får den direkt (Masterplan V3): en
+      // tvingande motfråga är ett hinder för den som redan är frustrerad.
+      const lastUser = [...this.messages].reverse().find((m) => m.role === 'user');
+      const wantsHint = /ledtråd|direkt|tips|hint/i.test(lastUser ? lastUser.content : '');
+      const firstAsk = !wantsHint && !this.messages.slice(0, -2).some((m) => m.role === 'assistant' && m.task === mark);
       if (mark) reply.task = mark;
       let system = solution ? MILO_SYSTEM + solutionRules(solution, { firstAsk }) : MILO_SYSTEM;
       if (usesPixel(attached) || usesPixel(solution)) system += `\n\n${PIXEL_API[lang === 'csharp' ? 'csharp' : 'python']}`;

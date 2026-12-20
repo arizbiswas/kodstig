@@ -34,6 +34,7 @@ import * as styleGuide from './ui/views/style.js';
 import * as onboarding from './ui/views/onboarding.js';
 import * as practice from './ui/views/practice.js';
 import * as cheatsheet from './ui/views/cheatsheet.js';
+import * as mission from './ui/views/mission.js';
 import { practiceTracks } from './state/practice.js';
 
 const local = safeStorage('localStorage');
@@ -51,7 +52,6 @@ const STATUS_TEXT = {
   saving: 'Sparar…',
   pending: 'Sparar…',
   offline: 'Offline – sparas när du är online igen',
-  error: 'Kunde inte spara – försöker igen',
 };
 
 export class App {
@@ -287,6 +287,8 @@ export class App {
       if (path === '/prova') return this.renderBare(welcome.demo(this.ctx(), params));
       if (path === '/delat') return this.renderBare(shared.render(this.ctx(), params, { bare: true }));
       if (path === '/lofte') return this.renderBare(promise.render(this.ctx(), { bare: true }));
+      // Ett uppdrag går att öppna direkt, utan konto: framstegen sparas i webbläsaren.
+      if (path.startsWith('/uppdrag/')) { this.continueAsGuest(path); return undefined; }
       if (path !== '/' && !path.startsWith('/intro')) { history.replaceState(null, '', '#/'); }
       return this.renderBare(welcome.intro(this.ctx()));
     }
@@ -307,6 +309,7 @@ export class App {
     else if (path === '/delat') view = shared.render(this.ctx(), params);
     else if ((m2 = path.match(/^\/testa\/([\w-]+)$/))) view = quiz.testOut(this.ctx(), m2[1]);
     else if ((m2 = path.match(/^\/fusklapp\/([\w-]+)$/))) view = cheatsheet.render(this.ctx(), m2[1]);
+    else if ((m2 = path.match(/^\/uppdrag\/([\w-]+)$/))) view = mission.render(this.ctx(), m2[1], params);
     else if ((m2 = path.match(/^\/nivatest\/([\w-]+)$/))) view = quiz.placement(this.ctx(), m2[1]);
     else {
       const item = NAV.find((n) => n.path === path) || NAV[0];
@@ -401,7 +404,8 @@ export class App {
     const info = levelInfo(this.store.state);
     const el = this.shell.querySelector('.side-stats');
     el.innerHTML = `<span class="lvl-badge">Nivå ${info.level}</span><span class="side-title">${esc(info.title)}</span><span class="side-xp">${info.xp} XP</span>`;
-    const hud = hudHtml(this.store.state);
+    // Toppfältet går att stänga av under Inställningar (Masterplan V3).
+    const hud = pref(this.store.state, 'hud') ? hudHtml(this.store.state) : '';
     this.shell.querySelectorAll('.hud').forEach((x) => { x.innerHTML = hud; });
   }
 
@@ -410,7 +414,11 @@ export class App {
     const el = this.shell.querySelector('.save-status');
     const s = this.store.status;
     const text = STATUS_TEXT[s] || '';
-    el.textContent = this.user.guest && !text ? 'Sparas i den här webbläsaren' : text;
+    // "Sparat" visas bara när det faktiskt är sparat. Går det inte att spara här
+    // (till exempel privat läge eller full lagring) sägs det rakt ut, med en väg att
+    // ta med en kopia.
+    if (s === 'error') el.innerHTML = 'Kan inte spara i den här webbläsaren. <a href="#/installningar">Spara en kopia</a>';
+    else el.textContent = text || (s === 'saved' ? (this.user.guest ? 'Sparat på den här enheten' : 'Sparat') : '');
     el.dataset.state = s;
   }
 

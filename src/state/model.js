@@ -3,7 +3,7 @@
 // mängder med nyckel, så två enheter kan aldrig ge dubbla XP-belöningar.
 
 export const MODEL_VERSION = 1;
-export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: true };
+export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: false, hud: true };
 const MAX_DRAFT = 20000;
 
 export function emptyProfile(epoch = 0, prefs = {}) {
@@ -21,6 +21,9 @@ export function emptyProfile(epoch = 0, prefs = {}) {
     // Fas 14: minneskurva per begrepp och en skattad nivå per spår.
     memory: {},
     skill: {},
+    // Masterplan V3: uppdrag (utkast, provade värden, belägg) och "Fortsätt där du var".
+    missions: {},
+    resume: null,
     levelSeen: 1,
   };
 }
@@ -47,6 +50,8 @@ export function normalize(raw) {
   p.skipped = obj(raw.skipped);
   p.memory = obj(raw.memory);
   p.skill = obj(raw.skill);
+  p.missions = obj(raw.missions);
+  p.resume = raw.resume && typeof raw.resume === 'object' && !Array.isArray(raw.resume) ? raw.resume : null;
   p.levelSeen = Number.isInteger(raw.levelSeen) ? raw.levelSeen : 1;
   return p;
 }
@@ -57,6 +62,18 @@ const earlier = (a, b) => {
   if (!b) return a;
   return (b.at || '') < (a.at || '') ? b : a;
 };
+
+// Ett uppdrag: det senaste arbetsläget vinner, men belägg från båda enheterna behålls
+// (det tidigaste datumet för varje).
+function mergeMission(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const base = { ...newer(a, b) };
+  const pa = a.proofs || {}, pb = b.proofs || {};
+  base.proofs = {};
+  for (const k of new Set([...Object.keys(pa), ...Object.keys(pb)])) base.proofs[k] = earlier(pa[k], pb[k]);
+  return base;
+}
 
 /** Slår ihop två profiler med samma epoch. Resultatet är oberoende av ordningen. */
 export function merge(a, b) {
@@ -72,6 +89,8 @@ export function merge(a, b) {
   for (const k of new Set([...Object.keys(a.skipped), ...Object.keys(b.skipped)])) out.skipped[k] = earlier(a.skipped[k], b.skipped[k]);
   for (const k of new Set([...Object.keys(a.memory), ...Object.keys(b.memory)])) out.memory[k] = newer(a.memory[k], b.memory[k]);
   for (const k of new Set([...Object.keys(a.skill), ...Object.keys(b.skill)])) out.skill[k] = newer(a.skill[k], b.skill[k]);
+  for (const k of new Set([...Object.keys(a.missions), ...Object.keys(b.missions)])) out.missions[k] = mergeMission(a.missions[k], b.missions[k]);
+  out.resume = a.resume || b.resume ? newer(a.resume, b.resume) : null;
   // Aktivitet sparas per enhet och dag; samma enhet tar max, olika enheter summeras vid visning.
   for (const dev of new Set([...Object.keys(a.activity), ...Object.keys(b.activity)])) {
     const da = a.activity[dev] || {}, db = b.activity[dev] || {};
@@ -135,7 +154,7 @@ export function setLab(p, lang, code, ts = Date.now()) {
 }
 
 export function hasProgress(p) {
-  return Object.keys(p.completed || {}).length > 0 || Object.keys(p.lessons || {}).length > 0 || Object.keys(p.bonuses || {}).length > 0 || Object.keys(p.review || {}).length > 0 || Object.keys(p.skipped || {}).length > 0;
+  return Object.keys(p.completed || {}).length > 0 || Object.keys(p.lessons || {}).length > 0 || Object.keys(p.bonuses || {}).length > 0 || Object.keys(p.review || {}).length > 0 || Object.keys(p.skipped || {}).length > 0 || Object.keys(p.missions || {}).length > 0;
 }
 
 /** Ny profil efter nollställning: framsteg bort, inställningar kvar. */

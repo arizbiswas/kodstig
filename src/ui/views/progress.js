@@ -179,7 +179,7 @@ export function render(ctx) {
           <p class="tiny muted">${st.streak === 0 && st.everActive ? 'Välkommen tillbaka! En kort stund i dag räcker för att komma igång igen.' : !st.todayDone && st.streak > 0 ? 'En lektion eller dagens repetition räcker för att hålla rytmen i dag.' : 'Pauser är okej. Det viktiga är att du kommer tillbaka.'}</p>
           ${st.longest > st.streak ? `<p class="tiny muted">Ditt rekord: ${st.longest} dagar i rad.</p>` : ''}
           ${nextMilestone(st.streak)}
-          <p class="tiny muted freezes">❄ ${st.freezesLeft} av 2 frysningar kvar den här veckan${st.earnedFreezes ? `, plus ${st.earnedFreezes} ${st.earnedFreezes === 1 ? 'förtjänad' : 'förtjänade'}` : ''}. En missad dag fryses automatiskt, så sviten håller. Dagens repetition ger en extra frysning (högst två sparade).</p>
+          <p class="tiny muted freezes">❄ Missar du en dag eller två i veckan håller sviten ändå. Det du har lärt dig försvinner aldrig, oavsett sviten.</p>
         </article>
       </div>
 

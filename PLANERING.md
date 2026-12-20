@@ -150,11 +150,29 @@ Masterplanen (`research/masterplan.md` i projektmappen) slår ihop lärdomarna f
 
 **Masterplanen (fas 9–16) är klar** 20 december 2026.
 
+## Masterplan V3: fas 17 (från 20 december 2026)
+zira lät ChatGPT granska masterplanen (60 förslag, 110 källor, en testfallsfil). Granskningen, motsägelserna och den nya planen finns i `docs/masterplan-v3.md`. Den viktigaste ändringen: mindre fokus på räknare, mer på att eleven själv hittar felet, förstår det och kan komma tillbaka efter en paus.
+
+### Fas 17: Från första felet till egen kod
+- [x] **Rättning av villkor** (`src/engine/rule.js`): elevens villkor körs i Kodstigs egen Python-tolk för varje heltal i uppgiftens intervall. Alla rätta sätt godkänns (`antal > 2` är samma sak som `antal >= 3`), och varje fel visas med ett motexempel. Testfallsfilen från granskningen ligger i `src/content/rule-tasks.json` och körs vid varje bygge: alla 42 exempel ger rätt svar.
+- [x] **Uppdrag** (`#/uppdrag/<id>`): Laga porten, Hissens regel, Ryms gruppen?, Matchrapporten, Varningslampan, Ingen vinnare och Biljettkontrollen. Välj själv ett värde att prova, följ jämförelsen (`3 > 3` blir `False`), laga, se skillnaden före och efter, gör en egen version, ta med koden som en Python-fil med tester. Öppnas direkt från första sidan utan konto. Spela om från Öva.
+- [x] **Belägg i stället för bara poäng:** "Du hittade själv värdet som avslöjade felet", "Du löste det med ett exempel", "Du skrev hela villkoret själv", "Du löste det igen en annan dag".
+- [x] **Fortsätt där du var:** nästa steg sparas som en mening ("Vid 5 personer säger koden för många, men målet är får plats.") och visas överst på lärstigen, både för uppdrag och lektioner. Välkommen tillbaka börjar med nästa steg, repetitionen är ett val.
+- [x] **Jag vill ha hjälp** i lektionerna: eleven väljer vilken hjälp som passar (var börjar jag, vad händer, hur skrivs det, mitt svar ser rätt ut, lösningsförslag, ont om tid). Slutskärmen säger ärligt om hjälp användes.
+- [x] **Jag tror att mitt svar fungerar:** visar vilket test som skiljer sig och låter eleven kopiera en anonym rapport. Inget skickas.
+- [x] **Ta med dina framsteg:** ladda ner en kopia och läs in den i en annan webbläsare (Inställningar). Inläsningen lägger ihop, skriver aldrig över, och en trasig fil ändrar ingenting.
+- [x] **Ärligt sparande:** "Sparat på den här enheten" visas först när det är sparat. Går det inte att spara sägs det, med en väg att spara en kopia.
+- [x] **Ärligare löften:** "Gratis" i stället för "Gratis för alltid". Milo "ger ledtrådar en i taget", inte "aldrig svaret". Milo sover inte efter en paus. Frysningar beskrivs utan räknare. Toppfältet går att stänga av.
+- [x] **Ljud av från början** för nya besökare (zira, 20 december 2026).
+- [x] **Milo** ger ledtråden direkt när man ber om en, i stället för att alltid fråga tillbaka först.
+- [x] **Python-tolken:** `assert` finns, och `len` och index räknar tecken (`len('🌱')` är 1). ChatGPT:s tolv referensprogram från CPython ligger som test.
+- [ ] Senare: samma mönster i C#, webb och Git, Tänd hamnen (`range`), kunskapskartan med datum, lärarhandledning för Porten (när zira vill), tillfälligt pass för delade datorer.
+
 ## Beslut för zira
 - [x] Målgrupp (11): **alla åldrar** (zira, 20 oktober 2026). Det betyder: enkelt språk som fungerar för både tonåringar och vuxna, projekt som lockar båda (spel och praktiska verktyg), och teman som Minecraft som ett val, inte appens grundidentitet. Allt som rör konton och delning ska fungera för elever under 13 år (GDPR), till exempel utan krav på att visa namn eller e-post för andra.
 - [x] Standardtema: **Klassisk** för nya besökare (zira, 21 oktober 2026). Minecraft finns kvar som val i sidomenyn och under Inställningar, och den som redan valt ett tema behåller det.
 - [x] Anonym statistik (14): **nej, inte nu** (zira, 21 oktober 2026).
-- [x] Masterplanens frågor (zira, 19 december 2026, "kör på rekommendationerna"): steg 1 och 2 först, sedan utseendelyftet, sedan resten i ordning. Ljud på för nya besökare, lågt, med tydlig av/på-knapp. SQL-spår ja, men sist. Ingen Pyodide nu. Inget eget domännamn nu. Sidor för föräldrar och lärare senare. Påminnelser avstängda från början och erbjuds först efter första klara lektionen.
+- [x] Masterplanens frågor (zira, 19 december 2026, "kör på rekommendationerna"): steg 1 och 2 först, sedan utseendelyftet, sedan resten i ordning. Ljud på för nya besökare, lågt, med tydlig av/på-knapp (ändrat 20 december 2026: ljud av från början). SQL-spår ja, men sist. Ingen Pyodide nu. Inget eget domännamn nu. Sidor för föräldrar och lärare senare. Påminnelser avstängda från början och erbjuds först efter första klara lektionen.
 
 ## Behålls hela tiden
 Inga hjärtan eller energi, ingen betalvägg, inga globala topplistor, lokalt först utan spårning, svenska felmeddelanden och testrättning med gränsfall.

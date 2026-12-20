@@ -28,6 +28,7 @@ export function intro(ctx) {
             <a class="btn primary big" href="#/prova">Börja direkt, inget konto behövs</a>
             ${ctx.user ? '<a class="btn secondary big" href="#/lar">Tillbaka till din lärstig</a>' : '<button class="btn secondary big" data-guest type="button">Hoppa till lärstigen</button>'}
           </div>
+          <p class="small mission-link">Eller börja med ett litet problem: <a href="#/uppdrag/porten">laga en port som fastnar</a>, cirka två minuter.</p>
           ${authConfigured && !ctx.user ? '<p class="tiny">Har du redan ett konto? <button class="linklike" data-login type="button">Logga in</button></p>' : ''}
           <ul class="trust-badges" aria-label="Vårt löfte i korthet">${PROMISES.map((p) => `<li>${p}</li>`).join('')}</ul>
         </div>

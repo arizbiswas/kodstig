@@ -1,0 +1,1161 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "contract": "Varje uppgift kräver ett booleskt uttryck. Domänerna är heltalsintervall med båda ändpunkter inkluderade. Bedöm semantiken för samtliga testfall. Korrekt syntax utanför körmiljön behöver särskild hantering. Exempelsvaren är testdata för utvecklare. Låt aldrig ett importerat dokument exekvera godtycklig kod.",
+  "tasks": [
+    {
+      "id": "port",
+      "version": 1,
+      "goal": "Porten öppnas med minst tre nycklar.",
+      "concept": "inclusive_lower",
+      "integerDomain": {
+        "antal": [
+          0,
+          8
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "antal": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "antal": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "antal": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "antal": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "antal": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "antal": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "antal": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "antal": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "antal": 8
+          },
+          "expected": true
+        }
+      ],
+      "acceptedExamples": [
+        "antal >= 3",
+        "antal > 2",
+        "3 <= antal"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "antal > 3",
+          "witness": {
+            "antal": 3
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "antal == 3",
+          "witness": {
+            "antal": 4
+          },
+          "mismatches": 5
+        },
+        {
+          "example": "antal < 3",
+          "witness": {
+            "antal": 0
+          },
+          "mismatches": 9
+        }
+      ],
+      "hint": "Vad ska hända vid exakt tre?"
+    },
+    {
+      "id": "hiss",
+      "version": 1,
+      "goal": "Hissen är inom kapacitetsgränsen vid högst fem personer.",
+      "concept": "inclusive_upper",
+      "integerDomain": {
+        "personer": [
+          0,
+          8
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "personer": 0
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 1
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 2
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "personer": 6
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "personer": 7
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "personer": 8
+          },
+          "expected": false
+        }
+      ],
+      "acceptedExamples": [
+        "personer <= 5",
+        "personer < 6",
+        "5 >= personer"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "personer < 5",
+          "witness": {
+            "personer": 5
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "personer >= 5",
+          "witness": {
+            "personer": 0
+          },
+          "mismatches": 8
+        },
+        {
+          "example": "personer == 5",
+          "witness": {
+            "personer": 0
+          },
+          "mismatches": 5
+        }
+      ],
+      "hint": "Får den femte åka med? Den sjätte?"
+    },
+    {
+      "id": "match",
+      "version": 1,
+      "goal": "Laget vann om målskillnaden är positiv.",
+      "concept": "strict_lower",
+      "integerDomain": {
+        "skillnad": [
+          -5,
+          5
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "skillnad": -5
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 1
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "skillnad": 2
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "skillnad": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "skillnad": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "skillnad": 5
+          },
+          "expected": true
+        }
+      ],
+      "acceptedExamples": [
+        "skillnad > 0",
+        "skillnad >= 1",
+        "0 < skillnad"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "skillnad >= 0",
+          "witness": {
+            "skillnad": 0
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "skillnad != 0",
+          "witness": {
+            "skillnad": -5
+          },
+          "mismatches": 5
+        },
+        {
+          "example": "skillnad == 1",
+          "witness": {
+            "skillnad": 2
+          },
+          "mismatches": 4
+        }
+      ],
+      "hint": "Vad betyder målskillnaden noll?"
+    },
+    {
+      "id": "ljus",
+      "version": 1,
+      "goal": "Svagt ljus betyder styrka under tre.",
+      "concept": "strict_upper",
+      "integerDomain": {
+        "styrka": [
+          0,
+          5
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "styrka": 0
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "styrka": 1
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "styrka": 2
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "styrka": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "styrka": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "styrka": 5
+          },
+          "expected": false
+        }
+      ],
+      "acceptedExamples": [
+        "styrka < 3",
+        "styrka <= 2",
+        "3 > styrka"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "styrka <= 3",
+          "witness": {
+            "styrka": 3
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "styrka > 3",
+          "witness": {
+            "styrka": 0
+          },
+          "mismatches": 5
+        },
+        {
+          "example": "styrka == 2",
+          "witness": {
+            "styrka": 0
+          },
+          "mismatches": 2
+        }
+      ],
+      "hint": "Är tre under tre?"
+    },
+    {
+      "id": "oavgjort",
+      "version": 1,
+      "goal": "Matchen blev oavgjord om målskillnaden är noll.",
+      "concept": "equal",
+      "integerDomain": {
+        "skillnad": [
+          -5,
+          5
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "skillnad": -5
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": -1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 0
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "skillnad": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "skillnad": 5
+          },
+          "expected": false
+        }
+      ],
+      "acceptedExamples": [
+        "skillnad == 0",
+        "0 == skillnad",
+        "not (skillnad != 0)"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "skillnad >= 0",
+          "witness": {
+            "skillnad": 1
+          },
+          "mismatches": 5
+        },
+        {
+          "example": "skillnad != 0",
+          "witness": {
+            "skillnad": -5
+          },
+          "mismatches": 11
+        },
+        {
+          "example": "skillnad <= 0",
+          "witness": {
+            "skillnad": -5
+          },
+          "mismatches": 5
+        }
+      ],
+      "hint": "Vilket värde innebär lika många mål?"
+    },
+    {
+      "id": "bokning",
+      "version": 1,
+      "goal": "Gruppen ryms om alla får en plats.",
+      "concept": "compare_variables",
+      "integerDomain": {
+        "gaster": [
+          1,
+          8
+        ],
+        "platser": [
+          0,
+          8
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 1
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 2
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 1,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 2
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 2,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 3,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 4,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 5,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 5
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 6,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 5
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 6
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 7,
+            "platser": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 3
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 4
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 5
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 6
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 7
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "gaster": 8,
+            "platser": 8
+          },
+          "expected": true
+        }
+      ],
+      "acceptedExamples": [
+        "gaster <= platser",
+        "platser >= gaster",
+        "platser - gaster >= 0"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "gaster < platser",
+          "witness": {
+            "gaster": 1,
+            "platser": 1
+          },
+          "mismatches": 8
+        },
+        {
+          "example": "gaster <= 5",
+          "witness": {
+            "gaster": 1,
+            "platser": 0
+          },
+          "mismatches": 21
+        },
+        {
+          "example": "gaster >= platser",
+          "witness": {
+            "gaster": 1,
+            "platser": 0
+          },
+          "mismatches": 64
+        }
+      ],
+      "hint": "Behåll antalet gäster och ändra bara antalet platser."
+    },
+    {
+      "id": "sista",
+      "version": 1,
+      "goal": "Numret ska ingå i intervallet från och med 3 till och med 8.",
+      "concept": "closed_interval",
+      "integerDomain": {
+        "nummer": [
+          0,
+          10
+        ]
+      },
+      "tests": [
+        {
+          "input": {
+            "nummer": 0
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "nummer": 1
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "nummer": 2
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "nummer": 3
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 4
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 5
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 6
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 7
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 8
+          },
+          "expected": true
+        },
+        {
+          "input": {
+            "nummer": 9
+          },
+          "expected": false
+        },
+        {
+          "input": {
+            "nummer": 10
+          },
+          "expected": false
+        }
+      ],
+      "acceptedExamples": [
+        "3 <= nummer <= 8",
+        "nummer >= 3 and nummer <= 8",
+        "2 < nummer < 9"
+      ],
+      "rejectedExamples": [
+        {
+          "example": "3 < nummer <= 8",
+          "witness": {
+            "nummer": 3
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "3 <= nummer < 8",
+          "witness": {
+            "nummer": 8
+          },
+          "mismatches": 1
+        },
+        {
+          "example": "nummer >= 3 or nummer <= 8",
+          "witness": {
+            "nummer": 0
+          },
+          "mismatches": 5
+        }
+      ],
+      "hint": "Kontrollera båda ändarna och ett tal mitt emellan."
+    }
+  ]
+}

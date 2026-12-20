@@ -173,3 +173,21 @@ test('c#: char++ ger nästa tecken, och avrundning till jämnt tal', () => {
   assert.equal(runCSharp("char c = 'A'; c++; Console.WriteLine(c); c += 2; Console.WriteLine(c);").output, 'B\nD\n');
   assert.equal(runCSharp('Console.WriteLine(Convert.ToInt32(2.5) + " " + Convert.ToInt32(3.5) + " " + Math.Round(2.5) + " " + Math.Round(0.125, 2) + " " + Math.Round(2.675, 2));').output, '2 4 2 0.12 2.68\n');
 });
+
+// Masterplan V3: ChatGPT:s tolv referensprogram (CPython 3.12) och assert.
+test('python: referensprogram från granskningen ger samma svar som CPython', () => {
+  const cases = [
+    ['print(0 == False)', 'True'], ['print(-3 // 2, -3 % 2)', '-2 1'], ['print(2 ** 3 ** 2)', '512'],
+    ['print(False and 1/0)', 'False'], ['print(1 < 3 < 2)', 'False'], ["print(len('🌱'))", '1'],
+    ['print(list(range(3,0,-1)))', '[3, 2, 1]'], ["print('3' + 1)", 'TypeError'], ["print(['a'][1])", 'IndexError'],
+    ['print(milo)', 'NameError'], ['if 1 = 1:\n    print(42)', 'SyntaxError'], ['Print("hej")', 'NameError'],
+    ['print(len("a🌱b"), "a🌱b"[1], "a🌱b"[-1], "a🌱b"[::-1])', '3 🌱 b b🌱a'],
+    ['assert 2 + 2 == 4\nprint("ok")', 'ok'], ['assert 1 > 2, "fel"', 'AssertionError'],
+    ['try:\n    assert False, "x"\nexcept AssertionError as e:\n    print("fångad", e)', 'fångad x'],
+  ];
+  for (const [code, want] of cases) {
+    const r = runPython(code);
+    const got = r.error ? r.error.kind : r.output.replace(/\n$/, '');
+    assert.equal(got, want, code);
+  }
+});

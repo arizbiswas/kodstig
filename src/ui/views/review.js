@@ -37,7 +37,7 @@ export function render(ctx) {
       store.update((p) => { claimBonus(p, reviewKey(day), { n: items.length }); });
       const after = streakInfo(store.state).streak;
       if (milestoneReached(after) > milestoneReached(before)) milestone = milestoneReached(after);
-      xpLine = had ? '' : `+${REVIEW_XP} XP för dagens repetition. Repetitionen ger också en extra frysning till din svit (högst två sparade).`;
+      xpLine = had ? '' : `+${REVIEW_XP} XP för dagens repetition. `;
     }
     const next = nextDue(store.state, day);
     stage.innerHTML = `<article class="card review-done">

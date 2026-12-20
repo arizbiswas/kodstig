@@ -6,7 +6,7 @@ import { CodeError, StepLimit, MAX_STEPS, MAX_OUTPUT, inputLines, makeRng } from
 import { pythonPixel } from './pixel/py-bind.js';
 
 const KEYWORDS = new Set(['if', 'elif', 'else', 'while', 'for', 'in', 'def', 'return', 'pass', 'break', 'continue',
-  'and', 'or', 'not', 'True', 'False', 'None', 'is', 'global', 'nonlocal', 'lambda', 'import', 'from', 'class', 'try', 'except', 'finally', 'raise', 'with', 'yield', 'async', 'await', 'del', 'as']);
+  'and', 'or', 'not', 'True', 'False', 'None', 'is', 'global', 'nonlocal', 'lambda', 'import', 'from', 'class', 'try', 'except', 'finally', 'raise', 'assert', 'with', 'yield', 'async', 'await', 'del', 'as']);
 const OPS = ['**=', '//=', '**', '//', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '%=', '->',
   '+', '-', '*', '/', '%', '<', '>', '=', '|', '&', '(', ')', '[', ']', '{', '}', ',', ':', '.', ';'];
 
@@ -258,6 +258,13 @@ class Parser {
         this.next();
         const value = this.is('NEWLINE') || this.isOp(';') || this.is('EOF') ? null : this.exprList();
         return { k: 'Return', value, line: c.line };
+      }
+      if (c.v === 'assert') {
+        // assert villkor[, meddelande]: stoppar programmet med AssertionError om villkoret är falskt.
+        this.next();
+        const test = this.expr();
+        const msg = this.isOp(',') ? (this.next(), this.expr()) : null;
+        return { k: 'Assert', test, msg, line: c.line };
       }
       if (c.v === 'raise') {
         this.next();
@@ -732,9 +739,12 @@ function findTopColon(s) {
   return -1;
 }
 
-const EXC_NAMES = ['Exception', 'ArithmeticError', 'ValueError', 'TypeError', 'ZeroDivisionError', 'KeyError', 'IndexError', 'NameError', 'AttributeError', 'RuntimeError', 'NotImplementedError'];
+const EXC_NAMES = ['Exception', 'ArithmeticError', 'ValueError', 'TypeError', 'ZeroDivisionError', 'KeyError', 'IndexError', 'NameError', 'AttributeError', 'RuntimeError', 'NotImplementedError', 'AssertionError'];
 
 // ---------- Värden ----------
+const hasSurrogates = (s) => /[\uD800-\uDFFF]/.test(s);
+const strLen = (s) => (hasSurrogates(s) ? [...s].length : s.length);
+
 export class PyFloat { constructor(v) { this.v = v; } }
 class Tuple { constructor(items) { this.items = items; } }
 class Range { constructor(start, stop, step) { this.start = start; this.stop = stop; this.step = step; } }
@@ -1215,7 +1225,9 @@ class Interp {
     def('len', (args, kw, line) => {
       argc('len', args, 1, 1, line);
       const v = args[0];
-      if (typeof v === 'string' || Array.isArray(v)) return v.length;
+      // Python räknar tecken (kodpunkter), inte UTF-16-enheter: len('🌱') är 1.
+      if (typeof v === 'string') return strLen(v);
+      if (Array.isArray(v)) return v.length;
       if (v instanceof Tuple) return v.items.length;
       if (v instanceof PyDict) return v.map.size;
       if (v instanceof Range) return rangeLen(v);
@@ -1455,6 +1467,11 @@ class Interp {
         this.setVar(s.name, cls, scope);
         return;
       }
+      case 'Assert': {
+        if (truthy(this.eval(s.test, scope))) return;
+        const msg = s.msg ? pyStr(this.eval(s.msg, scope)) : '';
+        throw new CodeError('AssertionError', msg || `Påståendet på rad ${s.line} stämde inte.`, s.line, 'assert');
+      }
       case 'Raise': {
         if (!s.exc) {
           if (!this.handling.length) throw new CodeError('RuntimeError', 'Ett ensamt raise fungerar bara inuti ett except-block.', s.line, 'raise');
@@ -1664,7 +1681,11 @@ class Interp {
         }
         const idx = this.eval(e.index, scope);
         if (Array.isArray(obj)) return obj[normIndex(idx, obj.length, e.line, 'listan')];
-        if (typeof obj === 'string') return obj[normIndex(idx, obj.length, e.line, 'texten')];
+        if (typeof obj === 'string') {
+          if (!hasSurrogates(obj)) return obj[normIndex(idx, obj.length, e.line, 'texten')];
+          const chars = [...obj];
+          return chars[normIndex(idx, chars.length, e.line, 'texten')];
+        }
         if (obj instanceof Tuple) return obj.items[normIndex(idx, obj.items.length, e.line, 'tupeln')];
         if (obj instanceof PyDict) {
           const got = obj.get(idx, e.line);
