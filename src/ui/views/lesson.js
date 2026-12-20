@@ -9,8 +9,8 @@ import { recordAnswer } from '../../state/memory.js';
 import { hookFor } from '../../content/hooks.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
-import { renderExercise } from '../exercise.js';
-import { runCode, runPixelCode, traceCode, previewFor } from '../../engine/runner.js';
+import { renderExercise, sqlTableHtml } from '../exercise.js';
+import { runCode, runPixelCode, traceCode, previewFor, runSql, sqlTables } from '../../engine/runner.js';
 import { mountTracer } from '../tracer.js';
 import { linkTerms, bindTerms } from '../terms.js';
 import { createStage } from '../pixel-stage.js';
@@ -149,7 +149,8 @@ export function render(ctx, lessonId, params = {}) {
   let exTrace = null;
   let exTimer = null;
   const runnable = !lesson.pixel && (lesson.lang === 'python' || lesson.lang === 'csharp');
-  const editable = runnable || (!lesson.pixel && lesson.lang === 'web');
+  const isSqlLesson = lesson.lang === 'sql';
+  const editable = runnable || (!lesson.pixel && (lesson.lang === 'web' || isSqlLesson));
   const closeExTrace = () => { if (exTrace) { exTrace.destroy(); exTrace = null; } };
 
   const showRead = () => {
@@ -159,7 +160,7 @@ export function render(ctx, lessonId, params = {}) {
     theory.hidden = true;
     el.querySelector('.lesson-body').classList.remove('practicing');
     const isWeb = lesson.lang === 'web';
-    const tips = lesson.tryIt || (editable ? [isWeb ? 'Ändra något i exemplet, till exempel en text eller en färg, och se vad som händer i förhandsvisningen.' : 'Ändra något i exemplet, till exempel ett tal eller en text, och kör igen. Stämde det du trodde?'] : []);
+    const tips = lesson.tryIt || (editable ? [isWeb ? 'Ändra något i exemplet, till exempel en text eller en färg, och se vad som händer i förhandsvisningen.' : isSqlLesson ? 'Ändra frågan, till exempel en kolumn, ett villkor eller sorteringen, och kör igen. Blev resultatet som du trodde?' : 'Ändra något i exemplet, till exempel ett tal eller en text, och kör igen. Stämde det du trodde?'] : []);
     const warmHtml = warm ? `<article class="card warmup" aria-labelledby="warm-h">
       <h2 class="step-label" id="warm-h">Gissa först</h2>
       <p>Innan du läser: vad tror du att koden gör? Det gör inget om du gissar fel, det räknas inte.</p>
@@ -181,8 +182,14 @@ export function render(ctx, lessonId, params = {}) {
       ${runnable ? '<p class="predict-nudge">Innan du kör: läs exemplet rad för rad och gissa vad som skrivs ut. Kör sedan och jämför.</p>' : ''}
       ${editable ? '<div class="example-editor"></div>' : `<pre class="code-block"><code>${esc(lesson.example)}</code></pre>`}
       ${lesson.exampleInput ? `<p class="tiny muted">Indata när exemplet körs, en rad per läsning: <code>${esc(lesson.exampleInput.replace(/\n$/, '').split('\n').join(' ⏎ '))}</code></p>` : ''}
-      ${lesson.pixel ? '<div class="read-stage"></div><div class="row"><button class="btn secondary small" type="button" data-run-pixel>Kör exemplet</button></div>' : lesson.lang === 'text' ? '<p class="tiny muted">Kodstig kan inte köra en riktig terminal. Öva kommandona här och prova dem sedan på din egen dator.</p>' : isWeb ? `<div class="preview"><span class="output-label">Så här ser det ut</span><iframe title="Exemplets resultat" sandbox="" referrerpolicy="no-referrer"></iframe></div>
+      ${lesson.pixel ? '<div class="read-stage"></div><div class="row"><button class="btn secondary small" type="button" data-run-pixel>Kör exemplet</button></div>' : lesson.lang === 'text' ? (lesson.trackId === 'git' ? '<p class="tiny muted">Kodstig kan inte köra en riktig terminal. Öva kommandona här och prova dem sedan på din egen dator.</p>' : '') : isWeb ? `<div class="preview"><span class="output-label">Så här ser det ut</span><iframe title="Exemplets resultat" sandbox="" referrerpolicy="no-referrer"></iframe></div>
         <div class="row gap wrap"><button class="btn ghost small" type="button" data-reset-example hidden>Återställ exemplet</button></div>`
+        : isSqlLesson ? `<div class="row gap wrap">
+            <button class="btn secondary small" type="button" data-run-sql>Kör exemplet</button>
+            <button class="btn ghost small" type="button" data-reset-example hidden>Återställ exemplet</button>
+          </div>
+          <div class="sql-result output" hidden><span class="output-label">Resultat</span><div class="sql-out"></div></div>
+          ${lesson.setup ? '<details class="sql-tables"><summary>Tabellerna</summary><div class="sql-tables-body"></div></details>' : ''}`
         : `<div class="row gap wrap">
             <button class="btn secondary small" type="button" data-run-example>Kör exemplet</button>
             <button class="btn ghost small" type="button" data-trace-example>Kör steg för steg</button>
@@ -198,6 +205,14 @@ export function render(ctx, lessonId, params = {}) {
       <div class="row end"><button class="btn primary" type="button" data-start>${Object.keys(state.solved).length ? 'Fortsätt öva' : 'Börja öva'}</button></div>
     </article>`;
     const ifr = stage.querySelector('iframe');
+    // SQL: tabellerna laddas första gången de fälls ut (toggle bubblar inte, så lyssna direkt).
+    const tablesBox = stage.querySelector('details.sql-tables');
+    if (tablesBox) tablesBox.addEventListener('toggle', async () => {
+      if (!tablesBox.open || tablesBox.dataset.loaded) return;
+      tablesBox.dataset.loaded = '1';
+      const tables = await sqlTables(lesson.setup || '');
+      tablesBox.querySelector('.sql-tables-body').innerHTML = tables.map((t) => sqlTableHtml(t.name, t.columns, t.rows, 12)).join('');
+    });
     const showPreview = () => { if (!ifr) return; const pv = previewFor(exEditor ? exEditor.value : lesson.example, true); ifr.setAttribute('sandbox', pv.sandbox); ifr.srcdoc = pv.srcdoc; };
     exEditor = null;
     if (editable) {
@@ -428,6 +443,16 @@ export function render(ctx, lessonId, params = {}) {
       exEditor.textarea.focus();
     }),
     bindTerms(el),
+    // SQL: exemplet körs mot lektionens tabeller, och resultatet visas som en tabell.
+    on(el, 'click', '[data-run-sql]', async (e, b) => {
+      b.disabled = true;
+      const run = await runSql(lesson.setup || '', exEditor ? exEditor.value : lesson.example);
+      b.disabled = false;
+      const box = stage.querySelector('.sql-result');
+      box.hidden = false;
+      box.querySelector('.sql-out').innerHTML = run.error ? `<p class="err-inline">${esc(run.error.kind)}: ${esc(run.error.message)}</p>`
+        : run.columns.length ? sqlTableHtml('', run.columns, run.rows, 50) : '<p class="tiny muted">Frågan kördes men gav ingen tabell.</p>';
+    }),
     on(el, 'click', '[data-run-example]', async (e, b) => {
       b.disabled = true;
       closeExTrace();

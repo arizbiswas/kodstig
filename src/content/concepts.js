@@ -41,10 +41,22 @@ export const CONCEPTS = [
   { id: 'responsive', name: 'Responsiv design', langs: ['web'], re: { web: /@media\b/ }, requires: ['css'] },
   { id: 'form', name: 'Formulär', langs: ['web'], re: { web: /<(form|input|label|button|select|textarea)\b/ }, requires: ['html'] },
   { id: 'js', name: 'JavaScript', langs: ['web'], re: { web: /<script\b/ }, requires: ['html'] },
+  // SQL (fas 16)
+  { id: 'select', name: 'SELECT och FROM', langs: ['sql'], re: { sql: /\bselect\b[\s\S]*\bfrom\b/i } },
+  { id: 'where', name: 'WHERE', langs: ['sql'], re: { sql: /\bwhere\b/i } },
+  { id: 'sqllogic', name: 'AND, OR och NOT', langs: ['sql'], re: { sql: /\bwhere\b[\s\S]*\b(and|or|not)\b/i }, requires: ['where'] },
+  { id: 'orderby', name: 'Sortera', langs: ['sql'], re: { sql: /\border\s+by\b|\blimit\b/i }, requires: ['select'] },
+  { id: 'aggregate', name: 'Räknefunktioner', langs: ['sql'], re: { sql: /\b(count|sum|avg|min|max)\s*\(/i }, requires: ['select'] },
+  { id: 'groupby', name: 'GROUP BY och HAVING', langs: ['sql'], re: { sql: /\bgroup\s+by\b/i }, requires: ['aggregate'] },
+  { id: 'pattern', name: 'LIKE, IN och BETWEEN', langs: ['sql'], re: { sql: /\b(like|between)\b|\bin\s*\(/i }, requires: ['where'] },
+  { id: 'null', name: 'NULL', langs: ['sql'], re: { sql: /\bis\s+(not\s+)?null\b/i }, requires: ['where'] },
+  { id: 'join', name: 'JOIN', langs: ['sql'], re: { sql: /\bjoin\b/i }, requires: ['select'] },
+  { id: 'create', name: 'Skapa tabeller', langs: ['sql'], re: { sql: /\bcreate\s+table\b/i } },
+  { id: 'change', name: 'Ändra data', langs: ['sql'], re: { sql: /\binsert\s+into\b|\bupdate\s+\w+\s+set\b|\bdelete\s+from\b/i } },
 ];
 export const CONCEPT_BY_ID = new Map(CONCEPTS.map((c) => [c.id, c]));
 
-const strip = (code, lang) => (lang === 'python' ? code.replace(/#.*$/gm, '') : lang === 'csharp' ? code.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '') : code.replace(/<!--[\s\S]*?-->/g, ''));
+const strip = (code, lang) => (lang === 'python' ? code.replace(/#.*$/gm, '') : lang === 'sql' ? code.replace(/--.*$/gm, '') : lang === 'csharp' ? code.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '') : code.replace(/<!--[\s\S]*?-->/g, ''));
 
 /** Koden som hör till en övning (det eleven läser eller skriver). */
 export function exerciseCode(ex) {

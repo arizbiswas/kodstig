@@ -3,7 +3,7 @@
 // begreppet, vad som kan ändras, ett liknande exempel och sist ett lösningsförslag.
 import { h, esc, on, codeEditor, announce, reveal } from './dom.js';
 import { grade, show, orderLines, shuffled, worldTarget, traceDisplay, traceRows } from '../engine/grade.js';
-import { runCode, runPixelCode, runGameSim, checkWeb, previewFor, traceCode } from '../engine/runner.js';
+import { runCode, runPixelCode, runGameSim, checkWeb, previewFor, traceCode, runSql, sqlTables } from '../engine/runner.js';
 import { mountTracer } from './tracer.js';
 import { quickFix } from '../engine/quickfix.js';
 import { createGameStage } from './game-stage.js';
@@ -11,7 +11,7 @@ import { createStage } from './pixel-stage.js';
 import { getHints } from '../engine/hints.js';
 import { playCorrect, playWrong, buzz } from './media.js';
 
-const TYPE_LABEL = { choice: 'Flerval', fill: 'Fyll i', code: 'Skriv kod', debug: 'Hitta felet', web: 'Bygg', order: 'Ordna raderna', findline: 'Hitta raden', trace: 'Spåra', world: 'Styr hjälten', game: 'Bygg spelet' };
+const TYPE_LABEL = { choice: 'Flerval', fill: 'Fyll i', code: 'Skriv kod', debug: 'Hitta felet', web: 'Bygg', order: 'Ordna raderna', findline: 'Hitta raden', trace: 'Spåra', sql: 'Skriv en fråga', world: 'Styr hjälten', game: 'Bygg spelet' };
 const pixelRunner = (lang, code, level) => runPixelCode(lang, code, { level });
 // Övningar i Pixelvärlden har en bana (level) eller ritar (draw / pixel).
 const isPixel = (ex) => ex.type === 'world' || !!ex.level || (!!ex.pixel && ex.type !== 'game' && !ex.game);
@@ -30,6 +30,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
   const isCode = ex.type === 'code' || ex.type === 'debug';
   const isWorld = ex.type === 'world';
   const isGame = ex.type === 'game';
+  const isSql = ex.type === 'sql';
   const textLang = lang === 'python' || lang === 'csharp';
   // Förutsäg och kör: efter svaret kan eleven köra koden och se vad som verkligen händer.
   const canSeeRun = ex.type === 'choice' && !!ex.code && !!ex.out && textLang && !isPixel(ex);
@@ -45,7 +46,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     ${isPixel(ex) || isGame ? '<div class="ex-stage"></div>' : ''}
     <div class="feedback" role="status" aria-live="polite"></div>
     <div class="ex-actions row gap wrap">
-      ${isCode || isWorld || isGame ? `<button class="btn secondary" type="button" data-run>${isGame ? 'Spela' : 'Kör'}</button>` : ''}
+      ${isCode || isWorld || isGame || isSql ? `<button class="btn secondary" type="button" data-run>${isGame ? 'Spela' : isSql ? 'Kör frågan' : 'Kör'}</button>` : ''}
       ${isPixel(ex) && !isWorld ? '<button class="btn secondary" type="button" data-px-see hidden>Kör och se</button>' : ''}
       ${canTrace ? '<button class="btn ghost" type="button" data-ex-trace>Kör steg för steg</button>' : ''}
       ${canSeeRun ? '<button class="btn secondary" type="button" data-see-run hidden>Kör koden och se</button>' : ''}
@@ -106,6 +107,17 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     input.append(editor.el);
     if (!isWorld && !isGame) input.insertAdjacentHTML('beforeend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
     else el.querySelector('.ex-stage').insertAdjacentHTML('afterend', '<div class="output" hidden><span class="output-label">Utskrift</span><pre></pre></div>');
+    getAnswer = () => editor.value;
+  } else if (isSql) {
+    // SQL: tabellerna överst, sedan frågan och resultatet som en tabell.
+    input.innerHTML = '<details class="sql-tables" open><summary>Tabellerna</summary><div class="sql-tables-body"><p class="tiny muted">Laddar tabellerna…</p></div></details>';
+    editor = codeEditor({ value: typeof saved === 'string' ? saved : ex.starter || '', lang: 'sql', label: 'Din SQL-fråga', rows: Math.min(12, Math.max(4, (ex.starter || '').split('\n').length + 2)), onInput: (v) => { onChange && onChange(v); } });
+    input.append(editor.el);
+    input.insertAdjacentHTML('beforeend', '<div class="sql-result output" hidden><span class="output-label">Resultat</span><div class="sql-out"></div></div>');
+    sqlTables(ex.setup).then((tables) => {
+      const body = input.querySelector('.sql-tables-body');
+      if (body) body.innerHTML = tables.map((t) => sqlTableHtml(t.name, t.columns, t.rows, 8)).join('') || '<p class="tiny muted">Inga tabeller än.</p>';
+    });
     getAnswer = () => editor.value;
   } else if (ex.type === 'order') {
     // Raderna blandas likadant varje gång, men aldrig i rätt ordning från början.
@@ -204,7 +216,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     if (askWhy) html += `<details class="why-ok"><summary><strong>Varför stämmer det?</strong> Säg det med egna ord först, öppna sedan.</summary><p class="fb-detail">${prompt(detail)}</p></details>`;
     else if (detail) html += `<p class="fb-detail">${res.ok ? '<strong>Därför fungerar det:</strong> ' : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
     // Rätt med egen kod: visa vårt förslag också, för det finns ofta flera bra sätt.
-    if (res.ok && (isCode || ex.type === 'web') && ex.solution && editor && norm(editor.value) !== norm(ex.solution)) {
+    if (res.ok && (isCode || isSql || ex.type === 'web') && ex.solution && editor && norm(editor.value) !== norm(ex.solution)) {
       html += `<details class="compare"><summary>Jämför med vårt förslag</summary>
         <p class="tiny muted">Din lösning fungerar. Så här skrev vi. Leta efter skillnader: finns det något du vill ta med dig?</p>
         <pre class="code-block small"><code>${esc(ex.solution)}</code></pre></details>`;
@@ -215,6 +227,17 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     fb.style.animation = 'none';
     void fb.offsetWidth;
     fb.style.animation = '';
+  };
+
+  // SQL-resultatet som en tabell, eller felet.
+  const showSql = (run) => {
+    const box = el.querySelector('.sql-result');
+    if (!box || !run) return;
+    box.hidden = false;
+    const out = box.querySelector('.sql-out');
+    if (run.error) { out.innerHTML = `<p class="err-inline">${esc(run.error.kind)}: ${esc(run.error.message)}</p>`; return; }
+    if (!run.columns.length) { out.innerHTML = `<p class="tiny muted">Frågan kördes${run.changes ? `, ${run.changes} ${run.changes === 1 ? 'rad ändrades' : 'rader ändrades'}` : ''}. Den gav ingen tabell.</p>`; return; }
+    out.innerHTML = sqlTableHtml('', run.columns, run.rows, 50) + (run.total > run.rows.length ? `<p class="tiny muted">Visar ${run.rows.length} av ${run.total} rader.</p>` : '');
   };
 
   const showOutput = (run) => {
@@ -242,12 +265,13 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     btn.disabled = true;
     let res;
     try {
-      res = await grade(ex, answer, { lang, runner: runCode, webChecker: checkWeb, pixelRunner, gameRunner: runGameSim });
+      res = await grade(ex, answer, { lang, runner: runCode, webChecker: checkWeb, pixelRunner, gameRunner: runGameSim, sqlRunner: runSql });
     } finally { btn.disabled = false; }
     lastRes = res;
     // Först svarspanelen (den kan bli högre), sedan scrollas återkopplingen fram.
     if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok);
-    if (res.run && isWorld) { if (res.run.output) showOutput(res.run); stage.load(res.run); }
+    if (isSql) showSql(res.run || null);
+    else if (res.run && isWorld) { if (res.run.output) showOutput(res.run); stage.load(res.run); }
     else if (res.run) showOutput(res.run);
     // Förutsäg, kör, undersök: efter svaret kan eleven se koden köras.
     // För pussel och luckor bara när svaret är rätt, annars skulle uppspelningen avslöja lösningen.
@@ -320,6 +344,10 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     } else if (isWorld) {
       add('Följ hjälten', ex.draw ? 'Kör med Steg för steg och titta var din bild börjar skilja sig från den bleka målbilden.' : 'Kör med Steg för steg i scenen. Var tar hjälten slut, och var borde den ha varit? Vilken rad flyttade den fel?');
       if (ex.hint && ex.hint !== res.detail) add('Vad du kan ändra', ex.hint);
+      exampleStep();
+    } else if (isSql) {
+      if (res.error) add('Läs felet', 'Felet berättar ofta exakt vad SQL inte förstod. Jämför namnen i din fråga med tabellerna ovanför. Text ska stå inom \'enkla citattecken\'.');
+      else add('Jämför resultaten', 'Kör frågan och titta på resultatet. Vilka rader är med som inte borde vara det, eller saknas? Vilken del av frågan styr just det?');
       exampleStep();
     } else if (ex.type === 'fill') {
       if (ex.hint && ex.hint !== res.detail) add('Vad du kan ändra', ex.hint);
@@ -445,6 +473,10 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     on(el, 'click', '[data-run]', async (e, b) => {
       if (isGame) { game.start(lang, editor.value); return; }
       b.disabled = true;
+      if (isSql) {
+        try { showSql(await runSql(ex.setup, editor.value, ex.check)); } finally { b.disabled = false; }
+        return;
+      }
       if (isWorld) {
         try {
           const r = await pixelRunner(lang, editor.value, ex.level || null);
@@ -506,6 +538,15 @@ function inputNote(ex) {
   const shown = runs.filter((r) => r.input).map((r) => `<code>${esc(r.input.replace(/\n$/, '').split('\n').join(' ⏎ '))}</code>`);
   if (!shown.length) return '';
   return `<p class="input-note tiny">${shown.length === 1 ? 'Indata, en rad per läsning:' : 'Koden körs flera gånger med olika indata:'} ${shown.join(' · ')}</p>`;
+}
+
+/** En tabell: namn, kolumner och rader. Visar högst max rader. */
+export function sqlTableHtml(name, columns, rows, max = 50) {
+  const cell = (v) => (v === null ? '<span class="muted">NULL</span>' : esc(String(v)));
+  return `<div class="table-wrap sql-table">${name ? `<p class="sql-name"><code>${esc(name)}</code> <span class="tiny muted">${rows.length} ${rows.length === 1 ? 'rad' : 'rader'}</span></p>` : ''}
+    <table><thead><tr>${columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.slice(0, max).map((r) => `<tr>${r.map((v) => `<td>${cell(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${Math.max(1, columns.length)}" class="muted">Inga rader</td></tr>`}</tbody></table>
+    ${rows.length > max ? `<p class="tiny muted">och ${rows.length - max} rader till</p>` : ''}</div>`;
 }
 
 function setFrame(iframe, { srcdoc, sandbox }) {

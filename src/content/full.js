@@ -5,6 +5,8 @@ import csharp from './csharp.js';
 import python from './python.js';
 import web from './web.js';
 import git from './git.js';
+import sql from './sql.js';
+import ai from './ai.js';
 import csharpExtra from './csharp-extra.js';
 import pythonExtra from './python-extra.js';
 import webExtra from './web-extra.js';
@@ -26,7 +28,7 @@ const ORDER = { ...csharpOrder, ...pythonOrder, ...webOrder };
 const PRACTICE = { ...csharpPractice, ...pythonPractice };
 
 // Kopior, så att källfilerna aldrig ändras (spårens innehållsfiler läser samma objekt).
-export const TRACKS = [csharp, python, web, git].map((t) => ({
+export const TRACKS = [csharp, python, web, git, sql, ai].map((t) => ({
   ...t,
   chapters: t.chapters.map((ch) => ({ ...ch, lessons: ch.lessons.map((l) => ({ ...l, ...lessonBody(l, EXTRA, ORDER, TRY_IT, PRACTICE) })) })),
 }));

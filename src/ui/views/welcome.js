@@ -23,7 +23,7 @@ export function intro(ctx) {
       <section class="hero">
         <div class="hero-text">
           <h1>Din första kodrad.<br><span>Början på något mer.</span></h1>
-          <p class="lead">Lär dig Python, C#, HTML/CSS och Git med korta lektioner på svenska. Ingen förkunskap behövs.</p>
+          <p class="lead">Lär dig Python, C#, HTML/CSS, Git och SQL med korta lektioner på svenska. Ingen förkunskap behövs.</p>
           <div class="row gap wrap">
             <a class="btn primary big" href="#/prova">Börja direkt, inget konto behövs</a>
             ${ctx.user ? '<a class="btn secondary big" href="#/lar">Tillbaka till din lärstig</a>' : '<button class="btn secondary big" data-guest type="button">Hoppa till lärstigen</button>'}

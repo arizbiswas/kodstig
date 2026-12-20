@@ -25,6 +25,8 @@ const LOADERS = {
   python: () => import('./body-python.js'),
   web: () => import('./body-web.js'),
   git: () => import('./body-git.js'),
+  sql: () => import('./body-sql.js'),
+  ai: () => import('./body-ai.js'),
 };
 const pending = new Map();
 const ready = new Set();

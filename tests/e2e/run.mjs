@@ -211,6 +211,46 @@ async function main() {
       await page.close();
     });
 
+    await check('SQL: exemplet körs i riktig SQLite, tabellerna syns och en hel lektion går att klara', async () => {
+      const { context, page } = await newGuest(browser);
+      await page.goto(`${BASE}#/lektion/sql-intro`);
+      await page.locator('[data-run-sql]').waitFor();
+      await page.locator('[data-run-sql]').click();
+      await page.locator('.sql-result table').first().waitFor({ timeout: 15000 });
+      eq(await page.locator('.sql-result table').first().locator('tbody tr').count(), 8);
+      await page.locator('details.sql-tables summary').click();
+      await page.locator('.sql-tables-body .sql-table').first().waitFor();
+      // Fel fråga först: tydligt besked om antal rader.
+      await startPractice(page);
+      const lw = LESSON_BY_ID.get('sql-intro');
+      let sawSql = false;
+      for (let n = 0; n < lw.sequence.length; n++) {
+        if (await page.locator('dialog.celebrate').isVisible()) break;
+        const i = Number(await page.locator('.exercise-card').getAttribute('data-i'));
+        const ex = lw.exercises[i];
+        if (ex.type === 'sql' && !sawSql) {
+          sawSql = true;
+          await page.locator('.exercise-card .sql-tables-body table').first().waitFor();
+          await page.locator('.exercise-card textarea').fill('SELECT * FROM djur WHERE alder < 3');
+          await page.locator('.exercise-card [data-run]').click();
+          await page.locator('.exercise-card .sql-result table').waitFor();
+          await page.locator('.exercise-card [data-check]').click();
+          await page.locator('.exercise-card .feedback.bad:has-text("3 rader, men det ska bli 8")').waitFor();
+          await page.locator('.exercise-card textarea').fill('SELECT * FROM djur WHERE art = katt');
+          await page.locator('.exercise-card [data-check]').click();
+          await page.locator('.exercise-card .feedback.bad:has-text("citattecken")').waitFor();
+        }
+        if (!(await page.locator('.exercise-card .feedback.good').isVisible())) await solveExercise(page, ex);
+        await page.locator('[data-next]').click();
+      }
+      await page.locator('dialog.celebrate').waitFor();
+      assert(sawSql, 'lektionen hade en SQL-övning');
+      // Så fungerar AI: en lektion utan kod går att klara.
+      await finishLesson(page, 'ai-what');
+      eq(page.errors.length, 0, page.errors.join('\n'));
+      await context.close();
+    });
+
     await check('Visa vad du kan: mina projekt, diplom, märken och året i kod', async () => {
       const { context, page } = await newGuest(browser, { acceptDownloads: true });
       const budget = LESSON_BY_ID.get('py-budget');
@@ -351,8 +391,8 @@ async function main() {
       await page.goto(`${BASE}#/lektion/git-terminal`);
       await page.locator('[data-start]').waitFor();
       assert(got.includes('body-git'), 'Git-spåret laddas när en Git-lektion öppnas');
-      for (let i = 0; i < 40 && new Set(got.filter((x) => x.startsWith('body-'))).size < 4; i++) await page.waitForTimeout(500);
-      eq(new Set(got.filter((x) => x.startsWith('body-'))).size, 4, 'resten hämtas i bakgrunden');
+      for (let i = 0; i < 40 && new Set(got.filter((x) => x.startsWith('body-'))).size < TRACKS.length; i++) await page.waitForTimeout(500);
+      eq(new Set(got.filter((x) => x.startsWith('body-'))).size, TRACKS.length, 'resten hämtas i bakgrunden');
       assert(!page.errors || !page.errors.length);
       await context.close();
     });
@@ -545,7 +585,7 @@ async function main() {
         await page.locator('[data-check]').click();
         await page.locator('.answer-bar.is-bad').waitFor();
         await scan('lektion, fel svar');
-        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
+        for (const r of ['labb', 'installningar', 'stil', 'lofte', 'utveckling', 'ordlista', 'fastnat', 'ova', 'fusklapp/py1', 'lektion/sql-intro', 'lektion/ai-what']) { await page.goto(`${BASE}#/${r}`); await page.locator('#main h1').waitFor(); await scan(r); }
         await page.goto(`${BASE}#/start`);
         await page.locator('[data-aim]').first().waitFor();
         await scan('kom igång');
@@ -768,6 +808,8 @@ async function main() {
           // Fel svar i kapitel 2: tom ordning, fel lucka eller fel alternativ.
           if (ex.type === 'choice') await card.locator(`.choice input[value="${ex.answer === 0 ? 1 : 0}"]`).check();
           else if (ex.type === 'fill') await card.locator('.blank').first().fill('zzz');
+          else if (ex.type === 'findline') await card.locator(`.line-opt input[value="${ex.line === 1 ? 2 : 1}"]`).check({ force: true });
+          else if (ex.type === 'trace') await card.locator('.trace-cell').first().fill('zzz');
           else await card.evaluate((c) => [...c.querySelectorAll('.order-pick')].reverse().forEach((b) => b.click()));
           await card.locator('[data-check]').click();
         }

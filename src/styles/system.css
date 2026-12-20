@@ -67,6 +67,8 @@ h3 { font-size: var(--fs-3); }
 .track-btn[data-track="csharp"] { --track: var(--track-csharp); }
 .track-btn[data-track="web"] { --track: var(--track-web); }
 .track-btn[data-track="git"] { --track: var(--track-git); }
+.track-btn[data-track="sql"] { --track: var(--track-sql); }
+.track-btn[data-track="ai"] { --track: var(--track-ai); }
 
 /* ---------- Toppfält: svit, dagsmål, XP ---------- */
 .deskbar { display: none; }
@@ -102,6 +104,8 @@ h3 { font-size: var(--fs-3); }
 [data-tc="csharp"] { --track: var(--track-csharp); }
 [data-tc="web"] { --track: var(--track-web); }
 [data-tc="git"] { --track: var(--track-git); }
+[data-tc="sql"] { --track: var(--track-sql); }
+[data-tc="ai"] { --track: var(--track-ai); }
 .board.gold { background: linear-gradient(180deg, var(--gold-soft) 0, var(--surface) 180px); border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); }
 .board-head { display: flex; gap: .9rem; align-items: center; margin-bottom: .6rem; }
 .board-head h2 { margin: 0 0 .3rem; }
@@ -252,6 +256,8 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
   --track-csharp: #3fb950;
   --track-web: #f0784f;
   --track-git: #f08040;
+  --track-sql: #2dd4bf;
+  --track-ai: #e879f9;
   color-scheme: dark;
 }
 :root[data-dark]:not([data-theme="minecraft"]) .feedback.bad,

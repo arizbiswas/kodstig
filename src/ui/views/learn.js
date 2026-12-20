@@ -18,7 +18,7 @@ import { SCENARIOS } from '../../content/scenarios.js';
 import { activityByDay } from '../../state/model.js';
 
 // Ett litet märke per spår: färg och kort tecken, aldrig bara färg.
-export const TRACK_BADGE = { python: 'Py', csharp: 'C#', web: '</>', git: 'git' };
+export const TRACK_BADGE = { python: 'Py', csharp: 'C#', web: '</>', git: 'git', sql: 'SQL', ai: 'AI' };
 export const trackBadge = (id, cls = '') => `<span class="track-badge ${cls}" data-tc="${esc(id)}" aria-hidden="true">${esc(TRACK_BADGE[id] || id.slice(0, 2))}</span>`;
 
 // Sicksack för noderna på spelbrädet: -1 till 1, multipliceras med en bredd i CSS.

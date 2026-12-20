@@ -2477,5 +2477,305 @@ export default [
     ]
    }
   ]
+ },
+ {
+  "id": "sql",
+  "name": "SQL och databaser",
+  "lang": "sql",
+  "chapters": [
+   {
+    "id": "sql1",
+    "title": "Hämta och filtrera",
+    "lessons": [
+     {
+      "id": "sql-intro",
+      "title": "Vad är en databas?",
+      "tier": 1,
+      "requires": [],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-columns",
+      "title": "Välj kolumner",
+      "tier": 1,
+      "requires": [
+       "sql-intro"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-where",
+      "title": "Filtrera med WHERE",
+      "tier": 1,
+      "requires": [
+       "sql-columns"
+      ],
+      "exerciseCount": 7,
+      "reviewable": true
+     },
+     {
+      "id": "sql-andor",
+      "title": "AND, OR och NOT",
+      "tier": 2,
+      "requires": [
+       "sql-where"
+      ],
+      "exerciseCount": 7,
+      "reviewable": true
+     },
+     {
+      "id": "sql-order",
+      "title": "Sortera med ORDER BY och LIMIT",
+      "tier": 2,
+      "requires": [
+       "sql-andor"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-mini1",
+      "title": "Miniprojekt: filmkvällen",
+      "tier": 5,
+      "requires": [
+       "sql-order"
+      ],
+      "exerciseCount": 3,
+      "reviewable": false
+     }
+    ]
+   },
+   {
+    "id": "sql2",
+    "title": "Räkna och gruppera",
+    "lessons": [
+     {
+      "id": "sql-count",
+      "title": "COUNT, SUM och AVG",
+      "tier": 1,
+      "requires": [
+       "sql-mini1"
+      ],
+      "exerciseCount": 7,
+      "reviewable": true
+     },
+     {
+      "id": "sql-group",
+      "title": "GROUP BY",
+      "tier": 2,
+      "requires": [
+       "sql-count"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-having",
+      "title": "HAVING: filtrera grupper",
+      "tier": 2,
+      "requires": [
+       "sql-group"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "sql-like",
+      "title": "LIKE, IN och BETWEEN",
+      "tier": 2,
+      "requires": [
+       "sql-having"
+      ],
+      "exerciseCount": 7,
+      "reviewable": true
+     },
+     {
+      "id": "sql-null",
+      "title": "NULL: när ett värde saknas",
+      "tier": 2,
+      "requires": [
+       "sql-like"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-mini2",
+      "title": "Miniprojekt: butikens rapport",
+      "tier": 5,
+      "requires": [
+       "sql-null"
+      ],
+      "exerciseCount": 4,
+      "reviewable": false
+     }
+    ]
+   },
+   {
+    "id": "sql3",
+    "title": "Flera tabeller",
+    "lessons": [
+     {
+      "id": "sql-keys",
+      "title": "Nycklar som kopplar ihop",
+      "tier": 1,
+      "requires": [
+       "sql-mini2"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-join",
+      "title": "JOIN: slå ihop tabeller",
+      "tier": 2,
+      "requires": [
+       "sql-keys"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-leftjoin",
+      "title": "LEFT JOIN och gruppering över tabeller",
+      "tier": 2,
+      "requires": [
+       "sql-join"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-mini3",
+      "title": "Miniprojekt: vem köpte vad?",
+      "tier": 5,
+      "requires": [
+       "sql-leftjoin"
+      ],
+      "exerciseCount": 3,
+      "reviewable": false
+     }
+    ]
+   },
+   {
+    "id": "sql4",
+    "title": "Ändra data",
+    "lessons": [
+     {
+      "id": "sql-create",
+      "title": "Skapa en tabell",
+      "tier": 1,
+      "requires": [
+       "sql-mini3"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "sql-insert",
+      "title": "Lägg till rader med INSERT",
+      "tier": 1,
+      "requires": [
+       "sql-create"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "sql-update",
+      "title": "UPDATE och DELETE",
+      "tier": 2,
+      "requires": [
+       "sql-insert"
+      ],
+      "exerciseCount": 6,
+      "reviewable": true
+     },
+     {
+      "id": "sql-mini4",
+      "title": "Miniprojekt: ett eget bibliotek",
+      "tier": 5,
+      "requires": [
+       "sql-update"
+      ],
+      "exerciseCount": 3,
+      "reviewable": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ai",
+  "name": "Så fungerar AI",
+  "lang": "text",
+  "chapters": [
+   {
+    "id": "ai1",
+    "title": "Så fungerar AI",
+    "lessons": [
+     {
+      "id": "ai-what",
+      "title": "Vad är AI, egentligen?",
+      "tier": 1,
+      "requires": [],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "ai-next",
+      "title": "Gissa nästa ord",
+      "tier": 1,
+      "requires": [
+       "ai-what"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "ai-train",
+      "title": "Hur en modell lär sig",
+      "tier": 2,
+      "requires": [
+       "ai-next"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "ai-wrong",
+      "title": "När AI har fel",
+      "tier": 2,
+      "requires": [
+       "ai-train"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "ai-milo",
+      "title": "Milo: en AI på din egen dator",
+      "tier": 2,
+      "requires": [
+       "ai-wrong"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     },
+     {
+      "id": "ai-use",
+      "title": "Använd AI klokt när du lär dig",
+      "tier": 4,
+      "requires": [
+       "ai-milo"
+      ],
+      "exerciseCount": 5,
+      "reviewable": true
+     }
+    ]
+   }
+  ]
  }
 ];

@@ -17,7 +17,8 @@
     "@fontsource-variable/nunito": "5.3.1",
     "@fontsource-variable/pixelify-sans": "5.3.1",
     "@mlc-ai/web-llm": "0.2.85",
-    "@supabase/supabase-js": "2.118.0"
+    "@supabase/supabase-js": "2.118.0",
+    "sql.js": "1.13.0"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

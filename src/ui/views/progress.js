@@ -74,7 +74,7 @@ function badgesHtml(list, openAttr) {
 const MAP_LABEL = { solid: 'Sitter', growing: 'På väg', fading: 'Repetera', new: 'Inte än' };
 // Kunskapskartan: varje begrepp i spåret som sitter, är på väg, behöver repeteras eller inte är börjat.
 function mapHtml(p, openAttr) {
-  const tracks = TRACKS.filter((t) => t.id !== 'git' && trackLoaded(t.id) && LESSONS.some((l) => l.trackId === t.id && p.completed[l.id]));
+  const tracks = TRACKS.filter((t) => t.lang !== 'text' && trackLoaded(t.id) && LESSONS.some((l) => l.trackId === t.id && p.completed[l.id]));
   if (!tracks.length) return '';
   return `<details class="card fold" data-k="map" ${openAttr}><summary><h2>Kunskapskarta</h2></summary>
     <p class="small muted">Varje begrepp du har övat på. Det som sitter kommer tillbaka mer sällan i repetitionen, och det som håller på att glömmas kommer först.</p>
