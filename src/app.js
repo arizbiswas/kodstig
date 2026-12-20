@@ -4,6 +4,7 @@ import { Store, safeStorage, storageCache } from './state/store.js';
 import { localBackend, supabaseBackend } from './state/backends.js';
 import { watchAuth, signOut, supabase } from './state/auth.js';
 import { startActivity, deviceId } from './state/activity.js';
+import { requestPersist } from './state/persist.js';
 import { addActivity, hasProgress, merge, normalize, pref, setPref } from './state/model.js';
 import { levelInfo } from './state/progression.js';
 import { sessionTracks } from './state/review.js';
@@ -140,7 +141,10 @@ export class App {
     });
     forgetDemo(local);
     const name = { python: 'Python', web: 'webb', csharp: 'C#' }[track];
-    if (n) toast(`Det du gjorde i demon följer med. ${n === 1 ? 'Ett steg' : `${n} steg`} i de första ${name}-lektionerna är redan klara.`, 'success');
+    if (!n) return;
+    const note = `Det du gjorde i demon följer med. ${n === 1 ? 'Ett steg' : `${n} steg`} i de första ${name}-lektionerna är redan klara.`;
+    // I Kom igång visas beskedet i planen i stället, så att inget täcker knapparna.
+    if (location.hash.startsWith('#/start')) { try { session.setItem('kodstig.demoNote', note); } catch { /* inget */ } } else toast(note, 'success');
   }
 
   async endSession({ keepMode = false } = {}) {
@@ -203,6 +207,8 @@ export class App {
     if (type === 'status') this.renderStatus();
     if (type === 'change' || type === 'replaced') {
       this.renderSidebarStats();
+      // Be webbläsaren att inte radera framstegen (Safari gör det annars efter en veckas paus).
+      if (!this.persistAsked && hasProgress(this.store.state)) { this.persistAsked = true; requestPersist(); }
       const info = levelInfo(this.store.state);
       if (info.level > (this.store.state.levelSeen || 1)) {
         const lvl = info.level;

@@ -240,6 +240,7 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
   --accent-soft: #2f2750;
   --accent-press: #6f58c9;
   --good: #6fdc9a;
+  --good-text: #6fdc9a;
   --good-soft: #193526;
   --bad: #ff8f84;
   --bad-soft: #43201d;
@@ -320,7 +321,7 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .wk-stats strong { font-family: var(--heading-font); font-size: 1.6rem; line-height: 1.1; }
 .wk-label { font-size: .85rem; color: var(--muted); }
 .trend { font-size: .8rem; font-weight: 700; color: var(--muted); }
-.trend.up { color: var(--good); }
+.trend.up { color: var(--good-text, var(--good)); }
 .week-card.compact .wk-stats { grid-template-columns: 1fr; }
 .week-card.compact .wk-stats li { flex-direction: row; align-items: baseline; gap: var(--s-2); }
 .week-card.compact .wk-stats strong { font-size: 1.1rem; }
@@ -417,6 +418,7 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 .rule-keys { grid-column: auto; grid-row: auto; display: flex; flex-wrap: wrap; gap: .35rem; position: static; padding: 0; border: 0; background: none; overflow: visible; }
 .rule-keys .key { background: var(--surface); color: var(--text); border: 2px solid var(--line); }
 .rule-keys .key { min-width: 44px; min-height: 44px; }
+.rule-keys .key[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 800; }
 .rule-changed { color: #7a4f00; font-weight: 600; margin: 0; }
 .variant .rule-line { margin: .3rem 0; }
 

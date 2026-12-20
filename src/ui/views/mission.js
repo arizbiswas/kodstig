@@ -16,6 +16,15 @@ import { miloSvg } from '../milo-moods.js';
 
 const runPy = (code) => runCode('python', code);
 
+// Jämförelsetecknen i ett villkor, med position. Längsta först, så att >= inte läses som >.
+const CMP_OPS = ['===', '!==', '>=', '<=', '==', '!=', '>', '<'];
+const cmpOps = (text) => {
+  const out = [];
+  const re = /===|!==|>=|<=|==|!=|=>|=<|>|</g;
+  for (let m; (m = re.exec(text));) out.push({ op: m[0], start: m.index, end: m.index + m[0].length });
+  return out;
+};
+
 // Hur uppdraget ser ut i varje språk. Rättningen är densamma: alla värden testas.
 const LANGS = {
   python: { name: 'Python', pre: 'if', post: ':', body: (a) => `    ${a}`, ops: ['>', '<', '>=', '<=', '==', '!=', 'and', 'or'], t: 'True', f: 'False', file: 'Python-fil' },
@@ -112,7 +121,7 @@ export function render(ctx, id, params = {}) {
 
     <section class="card stack mission-probe" aria-labelledby="ms-probe-h">
       <h2 id="ms-probe-h">${L.git ? (m.starter ? 'Vilken fil är smartast att prova?' : 'Vad ska hända med filerna?') : m.starter ? 'Vilket värde är smartast att prova?' : 'Vad ska hända vid gränsen?'}</h2>
-      <p class="muted small">${L.git ? (m.starter ? 'Välj en fil. Det gör inget om den blir rätt, då vet du mer om var felet inte är.' : 'Prova en fil för att se målet, före eller efter att du skrivit raden.') : m.starter ? 'Välj ett värde. Det gör inget om det fungerar, då vet du mer om var felet inte är.' : 'Prova ett värde för att se målet, före eller efter att du skrivit villkoret.'}</p>
+      <p class="muted small">${L.git ? (m.starter ? 'Prova en fil. Även om den blir rätt lär du dig något.' : 'Prova en fil för att se målet, före eller efter att du skrivit raden.') : m.starter ? 'Prova ett värde. Även om det fungerar lär du dig något.' : 'Prova ett värde för att se målet, före eller efter att du skrivit villkoret.'}</p>
       <div class="row gap wrap probe-picks">
         ${m.probes.map((p, k) => `<button class="btn secondary small" type="button" data-probe="${k}">${esc(valueText(m, task, asInput(task, p)))}</button>`).join('')}
         <button class="btn ghost small" type="button" data-run-all>${W.all}</button>
@@ -146,6 +155,12 @@ export function render(ctx, id, params = {}) {
   const sceneNow = el.querySelector('.scene-now');
   const done = el.querySelector('.mission-done');
   input.value = s.draft;
+  // Visa vilket jämförelsetecken som står i villkoret just nu.
+  const markOps = () => {
+    const found = cmpOps(input.value).map((f) => f.op);
+    el.querySelectorAll('[data-op]').forEach((k) => { if (CMP_OPS.includes(k.dataset.op)) k.setAttribute('aria-pressed', String(found.includes(k.dataset.op))); });
+  };
+  markOps();
 
   let saveTimer = null;
   const persist = (patch = {}, now = false) => {
@@ -338,6 +353,7 @@ export function render(ctx, id, params = {}) {
   const offs = [
     on(el, 'submit', '.rule-form', (e) => { e.preventDefault(); runAll(); }),
     on(el, 'input', '#ms-rule', () => {
+      markOps();
       s.draft = input.value;
       if (s.runDraft !== null) changed.hidden = norm(input.value) === s.runDraft;
       persist();
@@ -347,6 +363,20 @@ export function render(ctx, id, params = {}) {
       const word = /^[a-z]+$/.test(op) || op === '&&' || op === '||';
       const st = input.selectionStart ?? input.value.length;
       const en = input.selectionEnd ?? st;
+      // En jämförelse byter den som redan står där (vid markören, eller den enda
+      // i villkoret), så att > blir >= i stället för > >=.
+      if (!L.git && CMP_OPS.includes(op) && st === en) {
+        const found = cmpOps(input.value);
+        const near = found.find((f) => st >= f.start && st <= f.end) || (found.length === 1 ? found[0] : null);
+        if (near) {
+          input.setRangeText(op, near.start, near.end, 'end');
+          // Markören hamnar sist, så att nästa tryck (till exempel and) läggs till efter villkoret.
+          input.setSelectionRange(input.value.length, input.value.length);
+          input.focus({ preventScroll: true });
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+      }
       const before = input.value.slice(0, st);
       const text = word ? `${/\s$/.test(before) || !before ? '' : ' '}${op} ` : op;
       input.setRangeText(text, st, en, 'end');

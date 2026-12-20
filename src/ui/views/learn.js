@@ -5,6 +5,7 @@ import { ICONS } from '../icons.js';
 import { TRACKS, LESSONS, TIER_NAMES, trackById, trackLoaded, loadTrack } from '../../content/index.js';
 import { quizPool, TEST_OUT } from '../../state/placement.js';
 import { pref, setPref, claimBonus } from '../../state/model.js';
+import { isIosBrowserTab } from '../../state/persist.js';
 import { dueLessons, nextDue, reviewKey, SESSION_MAX } from '../../state/review.js';
 import { TIER_XP, DAILY_XP, REVIEW_XP, today, isUnlocked, availableLessons, nextStepAdvice, canClaimDaily, trackProgress, levelInfo } from '../../state/progression.js';
 import { currentTheme } from '../theme.js';
@@ -186,12 +187,22 @@ export function render(ctx, params = {}) {
     const away = daysAway(store.state);
     if (away >= 7) {
       const due = dueLessons(store.state).length;
-      slot.insertAdjacentHTML('afterbegin', `<article class="card back-card" data-back>
+      // Överst, före spårvalet, och i stället för Nästa steg: en knapp för samma lektion räcker.
+      slot.querySelector('.next-card')?.remove();
+      resumeSlot.innerHTML = `<article class="card back-card" data-back>
         <div class="back-milo">${miloSvg('wave', { decorative: true })}</div>
         <div><p class="eyebrow">Välkommen tillbaka!</p><h2>Skönt att se dig igen</h2>
         <p>Allt du har gjort finns kvar. Börja där du var, eller värm upp med några snabba frågor om du vill.</p>
         <div class="row gap wrap"><a class="btn primary" href="${resume ? esc(resume.href) : `#/lektion/${next.id}`}">${resume ? 'Fortsätt där du var' : 'Starta nästa lektion'}</a>${due ? '<a class="btn ghost" href="#/repetition">Värm upp först</a>' : ''}</div></div>
-      </article>`);
+      </article>`;
+    }
+    // Safari på iPhone kan radera framstegen efter en veckas paus, om Kodstig inte
+    // ligger på hemskärmen. Sägs en gång, efter första lektionen.
+    if (Object.keys(store.state.completed).length && !pref(store.state, 'homeTipSeen') && isIosBrowserTab()) {
+      resumeSlot.insertAdjacentHTML('beforeend', `<aside class="notice info home-tip" data-home-tip>
+        <p><strong>Spara säkrare på iPhone och iPad.</strong> Safari kan radera dina framsteg om du inte har öppnat Kodstig på en vecka. Lägg Kodstig på hemskärmen (Dela, sedan Lägg till på hemskärmen), eller <a href="#/installningar#ta-med">spara en kopia</a>.</p>
+        <button class="btn ghost small" type="button" data-home-tip-ok>Okej</button>
+      </aside>`);
     }
   };
 
@@ -431,6 +442,7 @@ export function render(ctx, params = {}) {
       if (b) b.focus();
     }),
     on(el, 'click', '[data-daily-done]', () => renderDaily()),
+    on(el, 'click', '[data-home-tip-ok]', () => { store.update((p) => setPref(p, 'homeTipSeen', true)); el.querySelector('[data-home-tip]')?.remove(); }),
     on(el, 'click', '[data-resume-drop]', () => { store.update((p) => setResume(p, null)); renderNext(); }),
     on(el, 'keydown', '.chapter-panel', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); el.querySelector('[data-close-chapter]').click(); }

@@ -425,6 +425,7 @@ class Parser {
   }
   argList() {
     this.next();
+    const open = this.p;
     const args = [];
     while (!this.isOp(')')) {
       if (this.cur.t === 'EOF' || this.isOp(';')) throw cErr('CS1026', 'Det saknas en avslutande parentes ).', this.prevLine(), 'parens');
@@ -436,6 +437,12 @@ class Parser {
       } else args.push(this.expr());
       if (!this.isOp(',')) break;
       this.next();
+    }
+    // Text utan citattecken, som Console.WriteLine(Hej då): två ord i rad.
+    if ((this.cur.t === 'ID' || this.cur.t === 'NUM') && args.length && args[args.length - 1].k === 'Name') {
+      const words = [];
+      for (let i = open; i < this.toks.length && ['ID', 'NUM', 'KW'].includes(this.toks[i].t) && this.toks[i].line === this.cur.line; i++) words.push(this.toks[i].v);
+      throw cErr('CS1026', `Det ser ut som text utan citattecken. Text ska stå inom citattecken: "${words.join(' ')}".`, this.cur.line, 'missing-quotes');
     }
     this.expectOp(')', 'CS1026', 'Det saknas en avslutande parentes ) eller ett komma mellan argumenten.', 'parens');
     return args;

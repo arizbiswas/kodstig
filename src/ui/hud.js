@@ -17,7 +17,7 @@ export function goalRing(frac, { size = 36 } = {}) {
 export function hudHtml(profile, now = new Date()) {
   const s = streakInfo(profile, now);
   const info = levelInfo(profile);
-  const mins = Math.floor(s.todaySecs / 60);
+  const mins = Math.round(s.todaySecs / 60);
   const goal = Math.round(s.goalSecs / 60);
   const frac = s.goalSecs ? s.todaySecs / s.goalSecs : 0;
   const streakLabel = `Svit: ${s.streak} ${s.streak === 1 ? 'dag' : 'dagar'} i rad${s.todayDone ? ', i dag är klar' : ''}`;

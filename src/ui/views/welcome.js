@@ -77,7 +77,7 @@ print(steg + 2)</code></pre>
       fb.className = `hero-fb ${right ? 'good' : 'soft'}`;
       fb.innerHTML = right
         ? '<strong>Rätt!</strong> steg är 1, och 1 + 2 blir 3. Du tänker redan som en programmerare. <a href="#/prova">Fortsätt med ditt första steg →</a>'
-        : `<strong>Bra gissning!</strong> ${b.dataset.heroPick === '1' ? 'Utan citattecken är steg + 2 en uträkning, inte text.' : 'steg är ett tal, så 1 och 2 räknas ihop i stället för att sättas ihop.'} Prova igen.`;
+        : `<strong>Inte riktigt, men bra tänkt.</strong> ${b.dataset.heroPick === '1' ? 'Utan citattecken är steg + 2 en uträkning, inte text.' : 'steg är ett tal, så 1 och 2 räknas ihop i stället för att sättas ihop.'} Prova igen.`;
       if (right) playCorrect();
     }),
     on(el, 'click', '[data-login]', () => ctx.login()),

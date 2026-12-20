@@ -134,7 +134,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     const draw = (focusSel) => {
       const rest = pool.map((l, j) => j).filter((j) => !picked.includes(j));
       input.innerHTML = `<div class="order">
-        <p class="order-label" id="${idPrefix}-ans">Ditt program</p>
+        <div class="row between order-head"><p class="order-label" id="${idPrefix}-ans">Ditt program</p>${picked.length > 1 ? '<button class="btn ghost small" type="button" data-order-clear>Börja om</button>' : ''}</div>
         <ol class="order-answer" aria-labelledby="${idPrefix}-ans">${picked.length ? picked.map((j, k) => `<li>
           <span class="order-line">${lineHtml(pool[j])}</span>
           <span class="order-tools">
@@ -156,6 +156,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
       if (!b || b.disabled || el.classList.contains('solved')) return;
       const d = b.dataset;
       if (d.pick !== undefined) { picked.push(Number(d.pick)); change('.order-pick'); }
+      else if (d.orderClear !== undefined) { picked = []; change('.order-pick'); }
       else if (d.remove !== undefined) { picked.splice(Number(d.remove), 1); change(`[data-remove="${Math.min(Number(d.remove), picked.length - 1)}"]`); }
       else if (d.up !== undefined) { const k = Number(d.up); [picked[k - 1], picked[k]] = [picked[k], picked[k - 1]]; change(`[data-up="${k - 1}"]`); }
       else if (d.down !== undefined) { const k = Number(d.down); [picked[k + 1], picked[k]] = [picked[k], picked[k + 1]]; change(`[data-down="${k + 1}"]`); }

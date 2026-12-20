@@ -47,6 +47,7 @@ export function render(ctx, { bare = false } = {}) {
       <h2>Delad dator eller ny dator</h2>
       <p>Utan konto sparas allt i den här webbläsaren. Den som använder samma webbläsare efter dig kan alltså se dina framsteg och din kod.</p>
       <p>På en delad dator, till exempel i skolan: gå till Inställningar, välj "Ladda ner en kopia" om du vill ha kvar det du gjort, och sedan "Lämna profilen" eller "Nollställ framsteg". På din nästa dator väljer du "Läs in en kopia".</p>
+      <p>På iPhone och iPad kan Safari radera allt som en webbplats har sparat om du inte har öppnat den på sju dagar. Kodstig ber webbläsaren att låta bli, men det går inte att lova. Lägg Kodstig på hemskärmen (Dela, sedan Lägg till på hemskärmen), så gäller inte den regeln. Spara gärna en kopia ibland ändå.</p>
       <p>"Sparat på den här enheten" visas bara när det verkligen är sparat. Om webbläsaren inte tillåter att Kodstig sparar, till exempel i vissa privata lägen, säger Kodstig det och låter dig ladda ner en kopia.</p>
     </section>
 
