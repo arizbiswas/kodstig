@@ -1,6 +1,7 @@
 // Inställningar: namn, dagsmål, ljud, tema, konto och nollställning.
 import { h, esc, on, openDialog, toast, announce } from '../dom.js';
 import { pref, setPref } from '../../state/model.js';
+import { exportProfile, exportName, parseImport, applyImport, summarize } from '../../state/transfer.js';
 import { currentTheme, setTheme, currentScheme, setScheme } from '../theme.js';
 import { playSample, startLoop, stopLoop } from '../media.js';
 import { authConfigured } from '../../state/auth.js';
@@ -63,6 +64,23 @@ export function render(ctx) {
            <div class="row gap"><button class="btn secondary" type="button" data-logout>Logga ut</button></div>`}
     </section>
 
+    <section class="card stack" id="ta-med" aria-labelledby="tm-h">
+      <h2 id="tm-h">Ta med dina framsteg</h2>
+      <p>Spara en kopia av allt du har gjort som en fil. Läs in den i en annan webbläsare eller på en annan dator. ${user.guest ? 'Utan konto är det här enda sättet att flytta dina framsteg.' : 'Med konto flyttas allt ändå, men en kopia skadar aldrig.'}</p>
+      <div class="row gap wrap">
+        <button class="btn secondary" type="button" data-export>Ladda ner en kopia</button>
+        <label class="btn ghost file-btn"><input type="file" accept=".json,application/json" data-import class="sr-only-input"><span>Läs in en kopia…</span></label>
+      </div>
+      <p class="tiny muted">Filen ligger bara hos dig. Den innehåller dina framsteg, utkast och kod, så dela den inte med andra. En inläst fil läggs ihop med det som finns här, inget skrivs över.</p>
+      <div class="import-preview" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card stack">
+      <h2>Visa på skärmen</h2>
+      <label class="switch"><input type="checkbox" data-hud ${pref(p, 'hud') ? 'checked' : ''}><span>Svit, dagsmål och XP överst på sidan</span></label>
+      <p class="tiny muted">Stänger du av dem finns de kvar under Min utveckling. Lektioner och uppdrag fungerar precis likadant.</p>
+    </section>
+
     <section class="card stack danger-zone">
       <h2>Börja om</h2>
       <p>Tar bort alla avklarade lektioner, XP, bonusar, utkast och kod i Kodlabbet${user.guest ? ' i den här webbläsaren' : ' på kontot, på alla enheter'}. Namn, dagsmål och ljud behålls.</p>
@@ -112,6 +130,40 @@ export function render(ctx) {
     on(el, 'click', '[data-login]', () => ctx.login()),
     on(el, 'click', '[data-logout]', () => app.logout()),
     on(el, 'click', '[data-reset]', () => confirmReset(ctx)),
+    on(el, 'change', '[data-hud]', (e, b) => { store.update((q) => setPref(q, 'hud', b.checked)); app.renderSidebarStats(); }),
+    on(el, 'click', '[data-export]', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([exportProfile(store.state)], { type: 'application/json;charset=utf-8' }));
+      a.download = exportName();
+      document.body.append(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      announce('Kopian är nedladdad.');
+    }),
+    on(el, 'change', '[data-import]', async (e, input) => {
+      const box = el.querySelector('.import-preview');
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const res = parseImport(await file.text().catch(() => ''));
+      if (!res.ok) { box.innerHTML = `<p class="notice">${esc(res.message)}</p>`; return; }
+      const sm = res.summary;
+      const now = summarize(store.state);
+      box.innerHTML = `<div class="notice stack"><p><strong>Kopian innehåller</strong> ${sm.lessons} klarade lektioner, ${sm.missions} lösta uppdrag och ${sm.xp} XP${res.exportedAt ? `, sparad ${esc(new Date(res.exportedAt).toLocaleDateString('sv-SE'))}` : ''}.</p>
+        <p>Här finns nu ${now.lessons} lektioner och ${now.xp} XP. Allt läggs ihop, inget tas bort.</p>
+        <div class="row gap wrap"><button class="btn primary" type="button" data-import-ok>Lägg ihop</button><button class="btn ghost" type="button" data-import-no>Avbryt</button></div></div>`;
+      box.importData = res.profile;
+    }),
+    on(el, 'click', '[data-import-ok]', () => {
+      const box = el.querySelector('.import-preview');
+      if (!box.importData) return;
+      store.update((q) => applyImport(q, box.importData));
+      box.importData = null;
+      const now = summarize(store.state);
+      box.innerHTML = `<p class="notice good">Klart. Nu finns ${now.lessons} klarade lektioner och ${now.xp} XP här.</p>`;
+      app.renderSidebarStats();
+    }),
+    on(el, 'click', '[data-import-no]', () => { const box = el.querySelector('.import-preview'); box.importData = null; box.innerHTML = '<p class="tiny muted">Ingenting ändrades.</p>'; }),
   ];
   return { el, destroy() { stopLoop(); offs.forEach((f) => f()); } };
 }

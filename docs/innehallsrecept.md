@@ -9,6 +9,8 @@ Skriv först, i en kommentar ovanför lektionen:
 - **Lärandemål:** en mening. "Efter lektionen kan du ..."
 - **Aha-ögonblicket:** det som ska klicka. Exempel: "range(1, 5) slutar före 5."
 - **Typiska missuppfattningar:** 2–4 stycken. De blir felalternativ (med `why`), Hitta raden-övningar och Laga-övningar.
+- **Felhypotes och minsta avslöjande indata** (Masterplan V3): för varje missuppfattning, vilket värde visar att den är fel? Exempel: `antal > 3` i stället för `antal >= 3` avslöjas av exakt 3. Det värdet ska finnas bland testerna, och gärna bland det eleven själv kan välja att prova.
+- **Alla rätta sätt:** skriv minst två korrekta lösningar som ser olika ut. Testerna ska godkänna båda. Ett uppdrag med villkor rättas över hela intervallet (`src/engine/rule.js`), så där sker det automatiskt.
 
 ## 2. Texten
 

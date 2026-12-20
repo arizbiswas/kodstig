@@ -467,3 +467,14 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 :root[data-dark]:not([data-theme="minecraft"]) .diff-table tr.changed td:last-child { color: var(--good); }
 .mission-crumb { margin: 0 0 .4rem; color: var(--muted); }
 .mission-crumb a { text-decoration: underline; }
+.hud:empty { display: none; }
+.file-btn { position: relative; cursor: pointer; }
+.file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.save-status a { color: inherit; text-decoration: underline; }
+.help-pick { background: var(--accent-soft); border-radius: var(--radius-sm); padding: .7rem .9rem; margin-bottom: .8rem; display: grid; gap: .5rem; }
+.help-pick p { margin: 0; }
+.help-choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.help-choices .btn { min-height: 44px; }
+.help-answer:empty { display: none; }
+.help-answer { display: grid; gap: .4rem; }

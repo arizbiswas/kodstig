@@ -269,7 +269,7 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     } finally { btn.disabled = false; }
     lastRes = res;
     // Först svarspanelen (den kan bli högre), sedan scrollas återkopplingen fram.
-    if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok);
+    if (onAttempt && !(typeof answer === 'string' && !answer.trim()) && !(Array.isArray(answer) && ex.type === 'order' && !answer.length)) onAttempt(res.ok, res);
     if (isSql) showSql(res.run || null);
     else if (res.run && isWorld) { if (res.run.output) showOutput(res.run); stage.load(res.run); }
     else if (res.run) showOutput(res.run);

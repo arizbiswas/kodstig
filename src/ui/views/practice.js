@@ -8,6 +8,8 @@ import { renderExercise } from '../exercise.js';
 import { trackBadge } from './learn.js';
 import { miloSvg } from '../milo-moods.js';
 import { recordAnswer } from '../../state/memory.js';
+import { MISSIONS } from '../../content/missions.js';
+import { missionState } from '../../state/missions.js';
 
 const MODES = {
   fel: 'Mina fel',
@@ -49,6 +51,16 @@ export function render(ctx, params = {}) {
           ${done ? '<a class="btn secondary" href="#/ova?lage=blandat">Starta Blandat</a>' : '<a class="btn secondary" href="#/lar">Till lärstigen</a>'}
         </article>
       </div>
+      <section class="card practice-missions" aria-labelledby="pm-h">
+        <h2 id="pm-h">Uppdrag: gränsfall</h2>
+        <p class="muted small">Små problem där svaret avgörs precis vid gränsen. Spela om ett löst uppdrag: börja från den trasiga koden och hitta själv värdet som avslöjar felet.</p>
+        <ul class="pc-list">${MISSIONS.map((m) => {
+          const pr = missionState(p, m.id).proofs || {};
+          const status = pr.solved ? (pr.solved.help === 'none' ? 'Löst på egen hand' : 'Löst med hjälp') : missionState(p, m.id).ts ? 'Påbörjat' : 'Inte än';
+          return `<li><span class="pc-name">${esc(m.title)} <span class="tiny muted">· ${status}</span></span>
+            <span class="row gap wrap"><a class="btn ghost small" href="#/uppdrag/${m.id}${pr.solved ? '?igen=1' : ''}">${pr.solved ? 'Spela om' : 'Öppna'}</a></span></li>`;
+        }).join('')}</ul>
+      </section>
       <section class="card practice-chapters" aria-labelledby="pc-h">
         <h2 id="pc-h">Välj kapitel</h2>
         ${byTrack.length ? `<p class="muted small">Kapitelkoll: ${CHECK.size} blandade frågor, hälften från tidigare kapitel. När kapitlet är klart kan du ta Mästarutmaningen: ${MASTER.size} svårare uppgifter, alla rätt direkt, så blir kapitlet mästat 👑.</p>

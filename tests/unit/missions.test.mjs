@@ -43,7 +43,7 @@ test('uppdragen: belägg försvinner aldrig, XP ges en gång och räknas i svite
   solveMission(p, 'bokningen', 'example', '2026-12-20T10:20:00.000Z');
   assert.equal(missionState(p, 'bokningen').proofs.independent, undefined);
   assert.match(proofLines(p, 'bokningen').join(' '), /med ett exempel/);
-  assert.equal(nextMission(p), null);
+  assert.equal(nextMission(p).id, 'matchen');
   assert.equal(streakInfo(p, new Date('2026-12-20T18:00:00')).streak, 1);
   assert.ok(hasProgress(p));
 });
@@ -82,4 +82,15 @@ test('ta med koden: Python-filen innehåller villkoret och alla tester', () => {
   assert.match(r.output, /Alla 72 tester gick igenom/);
   const bad = runPython(pythonFile(m, ruleTask(m.task), 'gaster < platser'));
   assert.equal(bad.error.kind, 'AssertionError');
+});
+
+test('spela om: en ny lösning utan hjälp en annan dag blir ett eget belägg', () => {
+  const p = emptyProfile();
+  solveMission(p, 'porten', 'example', '2026-12-20T10:00:00.000Z');
+  solveMission(p, 'porten', 'none', '2026-12-20T11:00:00.000Z');
+  assert.equal(missionState(p, 'porten').proofs.again, undefined, 'samma dag räknas inte');
+  solveMission(p, 'porten', 'none', '2026-12-27T11:00:00.000Z');
+  assert.ok(missionState(p, 'porten').proofs.again);
+  assert.equal(missionState(p, 'porten').proofs.solved.help, 'example', 'första belägget finns kvar');
+  assert.match(proofLines(p, 'porten').join(' '), /igen en annan dag/);
 });

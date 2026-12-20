@@ -8,6 +8,7 @@
 //   found        eleven valde själv ett värde som avslöjade felet
 //   solved       villkoret klarar alla testvärden ({ at, help: 'none' | 'hint' | 'example' })
 //   independent  löst utan exempel, i ett uppdrag som inte hade någon startkod
+//   again        löst igen utan hjälp en senare dag (Spela om)
 import { MISSIONS, MISSION_BY_ID, MISSION_XP } from '../content/missions.js';
 
 const MAX_DRAFT = 200;
@@ -30,8 +31,11 @@ export function saveMission(p, id, patch, ts = Date.now()) {
 /** Markerar uppdraget som löst. Ger XP en gång (som bonus) och returnerar true första gången. */
 export function solveMission(p, id, help, at = new Date().toISOString()) {
   const m = MISSION_BY_ID.get(id);
+  const prev = missionState(p, id).proofs || {};
   const proofs = { solved: { at, help } };
   if (help === 'none' && m && !m.starter) proofs.independent = { at };
+  // Löst igen, utan hjälp, en annan dag än första gången: ett starkare belägg.
+  if (help === 'none' && prev.solved && String(prev.solved.at).slice(0, 10) !== String(at).slice(0, 10)) proofs.again = { at };
   saveMission(p, id, { proofs });
   const key = `mission:${id}`;
   if (p.bonuses[key]) return false;
@@ -63,5 +67,6 @@ export function proofLines(p, id) {
         : 'Du löste det utan hjälp.');
   }
   if (pr.independent) out.push('Du skrev hela villkoret själv, utan startkod.');
+  if (pr.again) out.push('Du löste det igen en annan dag, utan hjälp.');
   return out;
 }

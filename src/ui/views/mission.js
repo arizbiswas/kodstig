@@ -22,6 +22,7 @@ function valueText(m, task, input) {
   const vars = ruleVars(task);
   if (vars.length > 1) return vars.map((v) => `${v} = ${input[v]}`).join(', ');
   const n = input[vars[0]];
+  if (m.label) return m.label.replace('{n}', String(n));
   return `${n} ${n === 1 ? m.unit[0] : m.unit[1]}`;
 }
 const asInput = (task, v) => (typeof v === 'object' ? v : { [ruleVars(task)[0]]: v });
@@ -43,7 +44,7 @@ function sceneHtml(m, task, input, open, { small = false } = {}) {
   </figure>`;
 }
 
-export function render(ctx, id) {
+export function render(ctx, id, params = {}) {
   const { store } = ctx;
   const m = MISSION_BY_ID.get(id);
   if (!m) return { el: h('<section class="page"><h1>Uppdraget finns inte</h1><p><a href="#/lar">Till lärstigen</a></p></section>') };
@@ -54,10 +55,12 @@ export function render(ctx, id) {
   const idx = MISSIONS.indexOf(m);
 
   // Arbetsläget i minnet. Sparas med en kort fördröjning.
+  // Spela om: börja från startkoden igen. Beläggen finns kvar.
+  const replay = !!params.igen;
   const s = {
-    draft: typeof saved.draft === 'string' ? saved.draft : m.starter,
-    tested: Array.isArray(saved.tested) ? saved.tested : [],
-    help: saved.help || 'none',
+    draft: !replay && typeof saved.draft === 'string' ? saved.draft : m.starter,
+    tested: !replay && Array.isArray(saved.tested) ? saved.tested : [],
+    help: replay ? 'none' : saved.help || 'none',
     found: !!saved.proofs?.found,
     solved: !!saved.proofs?.solved,
     lastRun: null, // senaste körningen av alla testvärden (bara under passet)
@@ -258,7 +261,7 @@ export function render(ctx, id) {
       </div>
       <div class="variant-box"></div>
       <div class="pause card">
-        ${nextM ? `<p><strong>${esc(m.next.pause)}</strong></p>` : '<p><strong>Du har gjort alla tre uppdragen.</strong> Samma idé, gränsfall, finns i nästan all kod du kommer att skriva.</p>'}
+        ${nextM ? `<p><strong>${esc(m.next.pause)}</strong></p>` : '<p><strong>Du har gjort alla uppdragen.</strong> Samma idé, att pröva precis vid gränsen, finns i nästan all kod du kommer att skriva.</p>'}
         <div class="row gap wrap pause-choices">
           <a class="btn secondary" href="#/lar" data-pause>Klar för i dag</a>
           ${nextM ? `<a class="btn secondary" href="#/uppdrag/${nextM.id}">Prova nu: ${esc(nextM.title)}</a>` : '<a class="btn secondary" href="#/lar">Till lärstigen</a>'}
@@ -369,7 +372,10 @@ export function render(ctx, id) {
   ];
 
   // Redan löst tidigare: visa beläggen direkt, men låt eleven prova igen.
-  if (s.solved) {
+  if (replay) {
+    fb.className = 'feedback mission-fb info';
+    fb.textContent = m.starter ? 'Spela om: koden är trasig igen. Vilket värde avslöjar felet den här gången?' : 'Spela om: fältet är tomt igen. Kan du skriva villkoret utan att titta på förra lösningen?';
+  } else if (s.solved) {
     fb.className = 'feedback mission-fb info';
     fb.textContent = 'Du har redan löst det här uppdraget. Du får prova igen, till exempel genom att hitta värdet som avslöjar felet i startkoden.';
   } else if (saved.tested?.length || (saved.draft && saved.draft !== m.starter)) {

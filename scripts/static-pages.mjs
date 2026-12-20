@@ -183,7 +183,7 @@ function aboutPage() {
 <li>Repetition som kommer tillbaka precis när du håller på att glömma.</li>
 <li>Kodlabbet, där du kodar fritt och kan dela koden med en länk.</li>
 <li>Ett kort spår om hur AI fungerar, utan kod, med Milo som exempel.</li>
-<li>Milo, en AI-kompis som ger ledtrådar men aldrig svaret. Han körs i din egen webbläsare.</li>
+<li>Milo, en AI-kompis som ger ledtrådar i stället för färdiga svar. Han körs i din egen webbläsare.</li>
 </ul>
 <h2>Vem är Kodstig för?</h2>
 <p>Alla åldrar. Språket är enkelt, och du behöver inte kunna något om programmering innan. Du kan börja utan konto, och allt sparas då bara på din enhet.</p>

@@ -20,7 +20,7 @@ Produktfilosofin styr varje beslut: göra det lättare att börja, fortsätta, f
 
 Av de 60 förslagen är 55 byggda, 3 delvis byggda (5.2 felsökningsövningar, 5.9 Prova själv i senare kapitel, 7.4 täckning) och 2 inte byggda (4.12 veckoutmaning, 7.5 föräldra- och lärarsidor, som zira har sagt ska vänta). Tabellen längre ner går igenom alla 60.
 
-Testfallsfilen har körts mot Kodstigs egen Python-tolk: alla 21 godkända exempel ger rätt svar på hela sin domän (129 testfall), och alla 21 felaktiga exempel faller på sitt motexempel med exakt rätt antal fel. ChatGPT:s tolv referensprogram från CPython gav samma resultat i Kodstig utom ett: `len('🌱')` gav 2 i stället för 1. Det var en riktig bugg i tolken (tecken utanför det grundläggande teckenområdet räknades dubbelt) och den är rättad.
+Testfallsfilen körs nu mot Kodstigs egen Python-tolk vid varje bygge: alla 21 godkända exempel ger rätt svar på hela sin domän (129 testfall), och alla 21 felaktiga exempel faller på sitt motexempel med exakt rätt antal fel. ChatGPT:s tolv referensprogram från CPython gav samma resultat i Kodstig utom ett: `len('🌱')` gav 2 i stället för 1. Det var en riktig bugg i tolken (tecken utanför det grundläggande teckenområdet räknades dubbelt) och den är rättad.
 
 ### Motsägelser mellan underlagen, och vem som har rätt
 
@@ -50,8 +50,8 @@ Testfallsfilen har körts mot Kodstigs egen Python-tolk: alla 21 godkända exemp
 
 ### Det som båda missade
 
-1. **Rättningen av luckor jämför tecken.** En lucka där svaret är `>= 3` säger fel till `> 2`, trots att det är samma sak för heltal. Det är exakt ChatGPT:s varning, men den gäller hela appen, inte bara piloten. V3 kontrollerar jämförelser i luckor på riktigt, över ett intervall av tal.
-2. **Tolken räknade emoji fel.** Hittades med ChatGPT:s referensprogram och är rättad.
+1. **Python-tolken saknade `assert`.** Det är det enklaste sättet att skriva egna tester, och hela ChatGPT:s tanke bygger på att eleven testar själv. Det märktes först när uppdragets Python-fil skulle köras i Kodstig. Nu finns `assert`.
+2. **Tolken räknade emoji fel.** `len('🌱')` gav 2. Hittades med ChatGPT:s referensprogram och är rättad.
 3. **Inget sätt att flytta sina framsteg.** Utan konto finns ingen export. Det behövs för delade datorer, ny dator och en framtida egen domän.
 4. **Ingen väg att säga "jag tror att mitt svar är rätt".** Eleven ska kunna kopiera en anonym felrapport utan kod, och ingenting skickas.
 5. **Mental friktion vid "jag har bara två minuter".** Startsidan erbjuder i dag en hel lektion. V3 lägger till ett litet steg som alltid går att göra.
@@ -93,7 +93,7 @@ Rättningen är en ny övningstyp, `rule`, som kör elevens uttryck i Kodstigs e
 - Milo vinkar i stället för att sova efter en paus.
 - Toppfältet blir valbart (Inställningar). Frysningar beskrivs utan räknare.
 - Slutskärmen säger vilken hjälp som användes: "Du klarade det på egen hand" eller "Du klarade det med en ledtråd". Båda är bra, de är bara olika.
-- Luckor med jämförelser rättas på riktigt (se "Det som båda missade").
+- Kontrollerat: av alla luckor i kursen är bara en en jämförelse (`i < 5` i C#), och den godkänner redan tre skrivsätt. Kodövningar rättas på utskriften, så där godkänns alla rätta sätt redan.
 
 ### Etapp 5: Gränsfall som en familj
 
@@ -123,7 +123,7 @@ Status: **Finns** (byggt i fas 9–16), **Delvis**, **Saknas**. ChatGPT:s beslut
 
 | ID | Förslag | Status | ChatGPT | V3 |
 |---|---|---|---|---|
-| 1.1 | Demons resultat följer med | Finns | Nu | Behåll. Ger inga dubbla framsteg (testat). |
+| 1.1 | Demons resultat följer med | Finns | Nu | Behåll. Ger inga XP, så inget kan räknas dubbelt. |
 | 1.2 | Ingen teknisk inloggningstext | Finns | Nu | Etapp 2: ärligt läge när lagringen inte fungerar. |
 | 1.3 | Löfte och märken | Finns | Ändra | Etapp 4: "Gratis för alltid" blir "Gratis". |
 | 1.4 | Sidan Vårt löfte | Finns | Nu | Etapp 2: hur man tar med eller rensar sina framsteg. |

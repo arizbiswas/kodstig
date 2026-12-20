@@ -3,7 +3,7 @@
 // mängder med nyckel, så två enheter kan aldrig ge dubbla XP-belöningar.
 
 export const MODEL_VERSION = 1;
-export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: true };
+export const PREF_DEFAULTS = { name: '', track: 'python', goal: 10, sound: false, hud: true };
 const MAX_DRAFT = 20000;
 
 export function emptyProfile(epoch = 0, prefs = {}) {

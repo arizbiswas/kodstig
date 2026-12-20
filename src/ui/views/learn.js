@@ -167,7 +167,10 @@ export function render(ctx, params = {}) {
         <a class="btn secondary" href="#/uppdrag/${mission.id}">Öppna uppdraget</a></article>`);
     }
     // Fortsätt där du var: koden och tanken finns kvar, och nästa steg står som en mening.
-    if (resume) {
+    if (resume && resume.href === `#/lektion/${next.id}`) {
+      // Samma lektion som nästa steg: meningen hamnar i kortet i stället för ett eget kort.
+      slot.querySelector('.next-card h2')?.insertAdjacentHTML('afterend', `<p class="resume-text">${esc(resume.text)}</p>`);
+    } else if (resume) {
       slot.insertAdjacentHTML('afterbegin', `<article class="card resume-card" data-resume>
         <p class="eyebrow">Fortsätt där du var · ${esc(resume.title)}</p>
         <p class="resume-text">${esc(resume.text)}</p>

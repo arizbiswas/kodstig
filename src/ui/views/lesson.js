@@ -7,6 +7,7 @@ import { streakInfo, milestoneReached } from '../../state/streak.js';
 import { buildIcs, downloadIcs, appUrl } from '../../state/reminder.js';
 import { recordAnswer } from '../../state/memory.js';
 import { hookFor } from '../../content/hooks.js';
+import { setResume } from '../../state/missions.js';
 import { TIER_XP, isUnlocked } from '../../state/progression.js';
 import { scheduleLesson } from '../../state/review.js';
 import { renderExercise, sqlTableHtml } from '../exercise.js';
@@ -78,7 +79,7 @@ export function render(ctx, lessonId, params = {}) {
       <div class="lesson-progress" role="progressbar" aria-label="Framsteg i lektionen" aria-valuemin="0" aria-valuemax="${total + 1}">${Array.from({ length: total + 1 }, () => '<span class="seg"></span>').join('')}</div>
       <span class="row gap lesson-tools">
         <button class="icon-toggle" type="button" data-sound-toggle></button>
-        <a class="btn ghost small" href="#/fastnat">Fastnat?</a>
+        <button class="btn ghost small" type="button" data-help aria-expanded="false">Jag vill ha hjälp</button>
         <button class="btn ghost small" type="button" data-milo-lesson>Fråga Milo</button>
       </span>
     </div>
@@ -106,6 +107,11 @@ export function render(ctx, lessonId, params = {}) {
   const bar = el.querySelector('.lesson-progress');
   let current = null;
   let saveTimer = null;
+  // Senaste felet i lektionen, för "Fortsätt där du var" (Masterplan V3).
+  let lastMiss = null;
+  // Övningar där eleven själv valde hjälp ("Jag vill ha hjälp"). Visas ärligt på slutskärmen.
+  const helped = new Set();
+  let curEx = null;
 
   const persist = (now = false) => {
     clearTimeout(saveTimer);
@@ -253,8 +259,10 @@ export function render(ctx, lessonId, params = {}) {
     el.querySelector('.lesson-body').classList.add('practicing');
     const i = seq[pos];
     const ex = lesson.exercises[i];
+    curEx = { i, ex };
     const wrap = h(`<article class="card exercise-card" data-i="${i}">
       <h2 class="step-label">Övning ${pos + 1} av ${total}</h2>
+      <div class="help-slot"></div>
       <div class="ex-host"></div>
       <div class="row between nav-row answer-bar">
         <button class="btn ghost" type="button" data-prev>${pos === 0 ? 'Läs igen' : 'Föregående'}</button>
@@ -282,7 +290,8 @@ export function render(ctx, lessonId, params = {}) {
       example: lesson.example,
       soundOn: () => pref(store.state, 'sound'),
       onChange: (v) => { state.answers[i] = v; persist(); },
-      onAttempt: (ok) => {
+      onAttempt: (ok, res) => {
+        lastMiss = ok ? null : { step: state.step, title: res && res.title };
         // Första försöket på övningen (den här gången) räknas för minne och nivå.
         if (!attempted.has(i) && !state.solved[i]) { attempted.add(i); store.update((p) => recordAnswer(p, lesson, ex, ok)); }
         if (!ok && !state.missed.includes(i)) { state.missed.push(i); persist(); }
@@ -315,11 +324,69 @@ export function render(ctx, lessonId, params = {}) {
     }
   };
 
+  // "Jag vill ha hjälp" (Masterplan V3, etapp 3): eleven väljer vilken sorts hjälp
+  // som passar just nu. Varje val öppnar något som redan finns, i stället för en ny fråga.
+  const HELP = [
+    ['start', 'Jag vet inte var jag ska börja'],
+    ['what', 'Jag förstår inte vad som händer'],
+    ['syntax', 'Jag kan idén men glömmer hur man skriver'],
+    ['right', 'Jag tror att mitt svar är rätt'],
+    ['solution', 'Visa ett lösningsförslag'],
+    ['time', 'Jag har ont om tid'],
+  ];
+  const toggleHelp = (btn) => {
+    const slot = stage.querySelector('.help-slot');
+    if (!slot || !curEx) { ctx.navigate('/fastnat'); return; }
+    const open = !slot.innerHTML;
+    btn.setAttribute('aria-expanded', String(open));
+    slot.innerHTML = open ? `<section class="help-pick" aria-label="Välj hjälp">
+      <p class="small"><strong>Vad behöver du just nu?</strong> Ditt svar står kvar, vad du än väljer.</p>
+      <div class="help-choices">${HELP.map(([k, t]) => `<button class="btn ghost small" type="button" data-help-pick="${k}">${t}</button>`).join('')}</div>
+      <div class="help-answer" role="status" aria-live="polite"></div>
+    </section>` : '';
+  };
+  const pickHelp = (kind) => {
+    const box = stage.querySelector('.help-answer');
+    if (!box || !curEx) return;
+    const { i, ex } = curEx;
+    const isCode = ['code', 'debug'].includes(ex.type);
+    const traceBtn = stage.querySelector('[data-ex-trace]');
+    const openTheory = () => { const d = theory.querySelector('details'); d.open = true; theory.hidden = false; };
+    if (kind === 'start') {
+      box.innerHTML = `<p>${ex.hint ? `${inline(ex.hint)} ` : ''}Gör problemet mindre: ${isCode ? 'skriv bara första raden, kör, och se vad som händer. Bygg sedan vidare en rad i taget.' : 'läs uppgiften en gång till och leta efter det enda som ska hända.'}</p>
+        <p class="small">Teorin och exemplet finns bredvid övningen. <a href="#/fastnat">Fler sätt att ta sig vidare</a></p>`;
+      openTheory();
+      helped.add(i);
+    } else if (kind === 'what') {
+      if (traceBtn) { box.innerHTML = '<p>Kör koden steg för steg. Du ser varje rad och vad variablerna har för värden.</p>'; traceBtn.click(); } else { box.innerHTML = '<p>Läs exemplet i teorin rad för rad och säg högt vad varje rad gör. Jämför sedan med uppgiften.</p>'; openTheory(); }
+    } else if (kind === 'syntax') {
+      openTheory();
+      box.innerHTML = `<p>Exemplet bredvid visar hur det skrivs. Det är inte fusk att titta, det är så programmerare jobbar. ${lesson.pixel || lesson.game ? '' : `Allt från kapitlet på ett ställe: <a href="#/fusklapp/${chapter.id}">fusklappen</a>.`}</p>`;
+    } else if (kind === 'right') {
+      box.innerHTML = `<p>Tryck på Kontrollera. I återkopplingen ser du ${isCode ? 'vad din kod skrev ut och vad som väntades, för det första testet som skiljer sig' : 'varför svaret inte stämmer än'}. Jämför dem tecken för tecken.</p>
+        <p class="small">Tror du ändå att Kodstig rättar fel kan du kopiera en rapport och skicka den till den som gör Kodstig. Ingenting skickas automatiskt.</p>
+        <label class="row gap small"><input type="checkbox" data-help-code> Ta med mitt svar</label>
+        <div class="row gap wrap"><button class="btn ghost small" type="button" data-help-copy>Kopiera rapporten</button></div>
+        <p class="tiny muted" data-help-msg role="status"></p>`;
+    } else if (kind === 'solution') {
+      const sol = ex.type === 'choice' ? ex.options[ex.answer] : ex.type === 'fill' ? ex.answers.map((a) => a[0]).join('  ·  ') : ex.type === 'order' ? ex.lines.join('\n') : ex.type === 'findline' ? `Rad ${ex.line}` : ex.solution;
+      helped.add(i);
+      box.innerHTML = sol
+        ? `<p>Ett lösningsförslag. Läs det, stäng det och skriv sedan själv. Ditt svar står kvar.</p><details class="solution-peek" open><summary>Lösningsförslaget</summary><pre class="code-block small"><code>${esc(String(sol))}</code></pre></details>`
+        : '<p>Den här övningen har inget färdigt förslag. Prova Kör steg för steg, eller fråga Milo om en ledtråd.</p>';
+    } else if (kind === 'time') {
+      box.innerHTML = '<p>Bra att du säger till. Allt du har skrivit är sparat, och nästa gång börjar du precis här.</p><div class="row gap wrap"><a class="btn secondary small" href="#/lar">Spara och sluta för i dag</a></div>';
+    }
+    announce(box.textContent.slice(0, 160));
+  };
+
   const finish = () => {
     const firstTime = !store.state.completed[lesson.id];
     const lines = [];
     const missed = state.missed;
     const before = streakInfo(store.state);
+    if (helped.size) lines.push(`Du valde hjälp på ${helped.size === 1 ? 'en övning' : `${helped.size} övningar`}. Det är helt okej. Nästa gång kan du prova samma sak utan.`);
+    else if (!missed.length) lines.push('Allt rätt på första försöket, utan hjälp.');
     if (firstTime) {
       store.update((p) => { completeLesson(p, lesson.id); scheduleLesson(p, lesson.id, missed); saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }); });
       lines.push(`+${TIER_XP[lesson.tier]} XP`);
@@ -364,6 +431,15 @@ export function render(ctx, lessonId, params = {}) {
     on(el, 'click', '[data-prev]', () => go(state.step - 1)),
     on(el, 'click', '[data-next]', () => { if (state.step >= total) finish(); else go(state.step + 1); }),
     on(el, 'click', '[data-milo-lesson]', () => ctx.openMilo()),
+    on(el, 'click', '[data-help]', (e, b) => toggleHelp(b)),
+    on(el, 'click', '[data-help-pick]', (e, b) => pickHelp(b.dataset.helpPick)),
+    on(el, 'click', '[data-help-copy]', async () => {
+      const msg = el.querySelector('[data-help-msg]');
+      const withCode = el.querySelector('[data-help-code]')?.checked;
+      const code = withCode && current && current.code ? current.code() : null;
+      const text = ['Kodstig: rättningen kan vara fel', `Lektion: ${lesson.id}, övning ${curEx ? curEx.i + 1 : '?'} (${curEx ? curEx.ex.type : '?'})`, 'Kategori: jag tror att mitt svar är rätt', code ? `Svar:\n${code}` : 'Svar: inte med'].join('\n');
+      try { await navigator.clipboard.writeText(text); msg.textContent = 'Rapporten är kopierad.'; } catch { msg.textContent = text; }
+    }),
     on(el, 'click', '[data-sound-toggle]', () => {
       store.update((p) => setPref(p, 'sound', !pref(p, 'sound')));
       window.dispatchEvent(new Event('kodstig:sound'));
@@ -473,6 +549,16 @@ export function render(ctx, lessonId, params = {}) {
     destroy() {
       clearTimeout(saveTimer);
       if (saveTimer) persist(true);
+      // Fortsätt där du var: nästa steg som en mening. En klar lektion tar bort kortet.
+      const href = `#/lektion/${lesson.id}`;
+      if (store.state.completed[lesson.id]) {
+        if (store.state.resume && store.state.resume.href === href) store.update((p) => setResume(p, null));
+      } else if (state.step > 0) {
+        const text = lastMiss && lastMiss.step === state.step
+          ? `Övning ${state.step} av ${total}: ${String(lastMiss.title || 'inte riktigt än').replace(/[.!]?$/, '.')} Ditt svar finns kvar, och ledtrådarna också.`
+          : `Du är på övning ${Math.min(state.step, total)} av ${total}. Allt du har skrivit finns kvar.`;
+        store.update((p) => setResume(p, { href, title: lesson.title, text }));
+      }
       clearTimeout(exTimer);
       closeExTrace();
       if (current && current.destroy) current.destroy();

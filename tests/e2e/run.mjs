@@ -113,8 +113,8 @@ async function main() {
       assert(h1.includes('Din första kodrad.') && h1.includes('Början på något mer.'), h1);
       assert(await page.locator('a:has-text("Börja direkt, inget konto behövs")').isVisible());
       const badges = await page.locator('.hero .trust-badges').textContent();
-      for (const w of ['Gratis för alltid', 'Ingen gräns per dag', 'Ingen reklam', 'Ingen spårning', 'Fungerar offline', 'För alla åldrar']) assert(badges.includes(w), w);
-      assert((await page.locator('.milo-promise').textContent()).includes('ledtrådar, aldrig svaret'));
+      for (const w of ['Gratis', 'Ingen gräns per dag', 'Ingen reklam', 'Ingen spårning', 'Fungerar offline', 'För alla åldrar']) assert(badges.includes(w), w);
+      assert((await page.locator('.milo-promise').textContent()).includes('ledtrådar en i taget'));
       await page.locator('.welcome-foot .promise-badge').click();
       await page.locator('#pr-h').waitFor();
       const promise = await page.locator('.promise').textContent();
@@ -707,8 +707,13 @@ async function main() {
       await card.locator('[data-check]').click();
       await card.locator('.feedback.good').waitFor();
       await card.locator('details.compare').waitFor();
-      // Fastnat?
-      await page.locator('.lesson-top a[href="#/fastnat"]').click();
+      // Jag vill ha hjälp: eleven väljer sorts hjälp, svaret står kvar.
+      await page.locator('.lesson-top [data-help]').click();
+      await page.locator('[data-help-pick="solution"]').click();
+      await page.locator('.help-answer .solution-peek').waitFor();
+      assert((await card.locator('textarea').inputValue()).includes('# min egen kommentar'), 'svaret står kvar');
+      await page.locator('[data-help-pick="start"]').click();
+      await page.locator('.help-answer a[href="#/fastnat"]').click();
       await page.locator('.help h1').waitFor();
       assert(await page.locator('.help-steps li').count() >= 8);
       eq(page.errors.length, 0, page.errors.join('\n'));
