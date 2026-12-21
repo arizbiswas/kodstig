@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyProfile, completeLesson, claimBonus, addActivity } from '../../src/state/model.js';
 import { TRACKS, LESSONS, LESSON_BY_ID, loadAllTracks } from '../../src/content/index.js';
-import { projectCode, myProjects, baseLessons, diplomaStatus, earnedBadges, yearInCode, BADGES } from '../../src/state/showcase.js';
+import { projectCode, myProjects, baseLessons, diplomaStatus, earnedBadges, yearInCode, BADGES, BADGE_GROUPS, unseenBadges, recordBadges, badgeToastText } from '../../src/state/showcase.js';
+import { normalize, merge, setLab } from '../../src/state/model.js';
 import { buildStaticPages, firstLesson, slug, counts, SITE } from '../../scripts/static-pages.mjs';
 import { GLOSSARY } from '../../src/content/glossary.js';
 
@@ -63,6 +64,57 @@ test('Märken räknas fram ur profilen och har unika id:n', () => {
   assert.equal(ok.master, true);
   assert.equal(ok.ten, false);
   assert.equal(ok.diploma, false);
+});
+
+test('Fler märken: grupper, räknare, hemliga märken och spår', () => {
+  assert.ok(BADGES.length >= 40);
+  const groups = new Set(BADGE_GROUPS.map((g) => g.id));
+  assert.ok(BADGES.every((b) => groups.has(b.group) && b.icon && b.label && b.desc), 'varje märke har grupp, ikon och text');
+  assert.ok(BADGES.filter((b) => b.group === 'secret').every((b) => b.hint), 'hemliga märken har en ledtråd');
+  const p = emptyProfile();
+  // Lördag 6 juni 2026 kl 07.30 lokal tid: morgon och helg.
+  completeLesson(p, 'py-print', new Date(2026, 5, 6, 7, 30).toISOString());
+  completeLesson(p, LESSONS.find((l) => l.trackId === 'sql').id, new Date(2026, 5, 16, 15).toISOString());
+  completeLesson(p, LESSONS.find((l) => l.pixel && l.trackId === 'python').id, new Date(2026, 5, 16, 16).toISOString());
+  for (let i = 1; i <= 3; i++) claimBonus(p, `daily:2026-06-1${i}`);
+  setLab(p, 'python', 'print("hej")');
+  p.skipped.py1 = { at: '2026-06-16T10:00:00Z' };
+  const by = Object.fromEntries(earnedBadges(p).map((b) => [b.id, b]));
+  for (const id of ['py1', 'sql1', 'pixel', 'morning', 'weekend', 'comeback', 'daily1', 'lab', 'skip']) assert.equal(by[id].ok, true, id);
+  for (const id of ['cs1', 'ai1', 'daily10', 'ten', 'alltracks']) assert.equal(by[id].ok, false, id);
+  assert.equal(by.daily10.have, 3);
+  assert.equal(by.daily10.need, 10);
+  assert.equal(by.alltracks.have, 2);
+  assert.equal(by.ten.have, 3);
+});
+
+test('Nya märken sparas en gång, och gamla profiler får sina märken tyst', () => {
+  const p = emptyProfile();
+  assert.equal(p.badgesReady, true);
+  assert.deepEqual(unseenBadges(p), []);
+  completeLesson(p, 'py-print');
+  const fresh = unseenBadges(p).map((b) => b.id);
+  assert.ok(fresh.includes('first') && fresh.includes('py1'));
+  recordBadges(p, fresh, '2026-06-01T10:00:00Z');
+  assert.deepEqual(unseenBadges(p), []);
+  assert.equal(earnedBadges(p).find((b) => b.id === 'first').at, '2026-06-01T10:00:00Z');
+  assert.match(badgeToastText([BADGES[0]]), /Nytt märke: Första steget/);
+  assert.match(badgeToastText(BADGES.slice(0, 2)), /Nya märken: Första steget, Tio lektioner/);
+  assert.match(badgeToastText(BADGES.slice(0, 5)), /5 nya märken/);
+  // En profil från före märkeslistan (har framsteg men inget badgesReady).
+  const old = normalize({ completed: { 'py-print': { at: '2026-01-01T00:00:00Z' } } });
+  assert.equal(old.badgesReady, false);
+  assert.equal(normalize({}).badgesReady, true);
+  // Sammanslagning: tidigaste datumet vinner, och båda sidor måste vara klara.
+  const a = normalize(JSON.parse(JSON.stringify(p)));
+  const b = normalize(JSON.parse(JSON.stringify(p)));
+  b.badges.first = { at: '2026-05-01T10:00:00Z' };
+  b.badges.ten = { at: '2026-07-01T10:00:00Z' };
+  const m = merge(a, b);
+  assert.equal(m.badges.first.at, '2026-05-01T10:00:00Z');
+  assert.ok(m.badges.ten);
+  assert.equal(m.badgesReady, true);
+  assert.equal(merge(a, old).badgesReady, false);
 });
 
 test('Året i kod räknar bara det valda året', () => {

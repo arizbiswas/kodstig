@@ -7,7 +7,7 @@ import { openDialog, reducedMotion, esc, inline } from './dom.js';
 import { miloSvg } from './milo-moods.js';
 import { LOOP_SECONDS, startLoop, stopLoop } from './media.js';
 
-export function openCelebration({ title, lines = [], learned = [], struggled = false, days = null, hook = null, soundOn = () => false, primary, secondary }) {
+export function openCelebration({ title, lines = [], learned = [], badges = [], struggled = false, days = null, hook = null, soundOn = () => false, primary, secondary }) {
   const still = reducedMotion();
   const heading = struggled ? 'Du gav inte upp!' : 'Snyggt!';
   const sub = struggled ? 'Den här var klurig, och du tog dig igenom den. Det är precis så man lär sig.' : 'Lektionen är klar.';
@@ -22,6 +22,11 @@ export function openCelebration({ title, lines = [], learned = [], struggled = f
       ${learned.length ? `<section class="celebrate-learned" aria-labelledby="cl-h">
         <h3 id="cl-h">Det här kan du nu</h3>
         <ul>${learned.map((l) => `<li>${inline(l)}</li>`).join('')}</ul>
+      </section>` : ''}
+      ${badges.length ? `<section class="celebrate-badges" aria-labelledby="cb-h">
+        <h3 id="cb-h">${badges.length === 1 ? 'Nytt märke!' : `${badges.length} nya märken!`}</h3>
+        <ul>${badges.map((b) => `<li><span class="cb-icon" aria-hidden="true">${b.icon}</span><span><strong>${esc(b.label)}</strong><span class="tiny muted">${esc(b.desc)}</span></span></li>`).join('')}</ul>
+        <a class="tiny" href="#/utveckling?visa=marken" data-close-badges>Se alla märken</a>
       </section>` : ''}
       ${days ? `<p class="celebrate-days" data-days><span aria-hidden="true">📅</span> ${days.streakOn && days.streak > 1 ? `<strong>${days.streak} dagar i rad</strong> och ` : ''}<strong>${days.n === 1 ? 'Första dagen' : `Dag ${days.n}`}</strong> som du kodar.</p>` : ''}
       ${hook ? `<p class="celebrate-hook"><span class="eyebrow">Nästa gång</span> ${esc(hook)}</p>` : ''}

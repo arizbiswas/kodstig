@@ -26,6 +26,10 @@ export function emptyProfile(epoch = 0, prefs = {}) {
     missions: {},
     resume: null,
     levelSeen: 1,
+    // Upplåsta märken {id: {at}}. badgesReady är false för profiler från före
+    // märkeslistan: deras gamla märken sparas då tyst första gången.
+    badges: {},
+    badgesReady: true,
   };
 }
 
@@ -54,6 +58,8 @@ export function normalize(raw) {
   p.missions = obj(raw.missions);
   p.resume = raw.resume && typeof raw.resume === 'object' && !Array.isArray(raw.resume) ? raw.resume : null;
   p.levelSeen = Number.isInteger(raw.levelSeen) ? raw.levelSeen : 1;
+  p.badges = obj(raw.badges);
+  p.badgesReady = raw.badgesReady === true || !hasProgress(p);
   return p;
 }
 
@@ -99,6 +105,9 @@ export function merge(a, b) {
     for (const day of new Set([...Object.keys(da), ...Object.keys(db)])) out.activity[dev][day] = Math.max(da[day] || 0, db[day] || 0);
   }
   out.levelSeen = Math.max(a.levelSeen, b.levelSeen);
+  for (const k of new Set([...Object.keys(a.badges), ...Object.keys(b.badges)])) out.badges[k] = earlier(a.badges[k], b.badges[k]);
+  // Båda sidor måste ha märkeslistan, annars sparas gamla märken tyst en gång till.
+  out.badgesReady = a.badgesReady && b.badgesReady;
   return out;
 }
 

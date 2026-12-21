@@ -7,6 +7,7 @@ import { startActivity, deviceId } from './state/activity.js';
 import { requestPersist } from './state/persist.js';
 import { addActivity, hasProgress, merge, normalize, pref, setPref } from './state/model.js';
 import { levelInfo } from './state/progression.js';
+import { unseenBadges, recordBadges, badgeToastText } from './state/showcase.js';
 import { sessionTracks } from './state/review.js';
 import { LESSON_BY_ID, TRACKS, loadTrack, loadTracks, loadAllTracks, trackLoaded, trackById } from './content/index.js';
 import { Milo } from './ai/milo.js';
@@ -112,6 +113,8 @@ export class App {
     this.writeMode(user.guest ? 'guest' : 'account');
     store.on((type) => this.onStore(type));
     this.lastLevel = levelInfo(store.state).level;
+    // Märken som låstes upp utan att appen såg det (gamla profiler, en annan enhet).
+    this.checkBadges();
     this.prefetchContent();
     const dev = deviceId(local);
     this.stopActivity = startActivity((day, secs) => this.store && this.store.update((p) => addActivity(p, dev, day, secs)));
@@ -221,8 +224,25 @@ export class App {
         announce(`Du nådde nivå ${lvl}, ${info.title}.`);
         if (!shown) document.body.classList.add('levelup-static');
       }
+      this.checkBadges();
       if (type === 'replaced' && this.view && this.view.onReplaced) this.view.onReplaced();
     }
+  }
+
+  // Nya märken sparas i profilen och visas en gång. Lektionens slutskärm visar
+  // sina egna märken, så här hamnar de som låses upp någon annanstans.
+  checkBadges() {
+    const p = this.store.state;
+    const fresh = unseenBadges(p);
+    if (!fresh.length) {
+      if (!p.badgesReady) this.store.update((q) => { q.badgesReady = true; });
+      return;
+    }
+    const quiet = !p.badgesReady;
+    this.store.update((q) => recordBadges(q, fresh.map((b) => b.id)));
+    if (quiet) return;
+    toast(badgeToastText(fresh), 'success');
+    announce(badgeToastText(fresh));
   }
 
   // ---------- Routing ----------
