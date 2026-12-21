@@ -11,7 +11,7 @@ import { sessionTracks } from './state/review.js';
 import { LESSON_BY_ID, TRACKS, loadTrack, loadTracks, loadAllTracks, trackLoaded, trackById } from './content/index.js';
 import { Milo } from './ai/milo.js';
 import { h, esc, on, openDialog, toast, announce } from './ui/dom.js';
-import { ICONS, MILO_SVG } from './ui/icons.js';
+import { ICONS, miloAvatar } from './ui/icons.js';
 import { confetti, stopConfetti, stopLoop } from './ui/media.js';
 import { applyTheme, applyScheme, watchScheme, currentTheme, setTheme, themeName } from './ui/theme.js';
 import { MiloPanel } from './ui/milo-panel.js';
@@ -359,7 +359,7 @@ export class App {
             ${NAV.map((n) => `<a class="nav-link" href="#${n.path}" data-path="${n.path}">${ICONS[n.icon]}<span>${n.label}</span></a>`).join('')}
           </nav>
           <button class="milo-launch" type="button" data-milo aria-expanded="false" aria-controls="milo-panel">
-            <span class="milo-launch-avatar">${MILO_SVG}</span>
+            <span class="milo-launch-avatar">${miloAvatar()}</span>
             <span class="milo-launch-text"><strong>Milo</strong><small>AI-studiekompis</small></span>
           </button>
           <div class="side-foot">
@@ -374,7 +374,7 @@ export class App {
           <a class="brand" href="#/lar"><span class="brand-mark" aria-hidden="true">▙</span><span>Kodstig</span></a>
           <div class="topbar-actions">
             <div class="hud hud-mobile" role="group" aria-label="Din dag"></div>
-            <button class="milo-mini" type="button" data-milo aria-label="Öppna Milo" aria-expanded="false" aria-controls="milo-panel">${MILO_SVG}</button>
+            <button class="milo-mini" type="button" data-milo aria-label="Öppna Milo" aria-expanded="false" aria-controls="milo-panel">${miloAvatar()}</button>
             <a class="icon-btn" href="#/installningar" aria-label="Inställningar">${ICONS.gear}</a>
           </div>
         </header>
