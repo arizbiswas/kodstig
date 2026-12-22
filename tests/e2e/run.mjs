@@ -1702,6 +1702,49 @@ async function main() {
     }
 
     // 12. Alla HTML/CSS-lösningar klarar sina kontroller i en riktig webbläsare
+    await check('Märken: nytt märke visas en gång, samlingen har grupper och räknare', async () => {
+      const { context, page } = await newGuest(browser);
+      await markDone(page, ['py-print', 'py-var']);
+      const t = page.locator('.toast', { hasText: /nya märken/i });
+      await t.waitFor();
+      assert((await t.textContent()).includes('Första steget'));
+      await page.goto(`${BASE}#/utveckling?visa=marken`);
+      const ms = page.locator('#marken');
+      await ms.waitFor();
+      assert(await ms.evaluate((d) => d.open), 'märkena är utfällda');
+      assert(await ms.locator('.badge.ok[data-badge="first"] .badge-at').count(), 'datum för upplåst märke');
+      assert(/2 av 10/.test(await ms.locator('[data-badge="ten"] .badge-prog').first().textContent()), 'räknare 2 av 10');
+      assert(await ms.locator('.badge.secret').count() >= 1, 'hemliga märken syns som ledtrådar');
+      assert(await ms.locator('h3.badge-group', { hasText: 'Snart upplåsta' }).count());
+      // Samma märken visas inte igen efter omladdning.
+      await page.reload();
+      await page.waitForTimeout(600);
+      eq(await page.locator('.toast', { hasText: 'märke' }).count(), 0, 'ingen ny notis');
+      // En profil från före märkeslistan får sina märken utan notis.
+      await page.evaluate(() => { const k = 'kodstig.guest.v1'; const d = JSON.parse(localStorage.getItem(k)); d.doc.completed['cs-hello'] = { at: new Date().toISOString() }; delete d.doc.badgesReady; d.doc.badges = {}; d.rev = (d.rev || 0) + 1; localStorage.setItem(k, JSON.stringify(d)); });
+      await page.reload();
+      await page.waitForTimeout(600);
+      eq(await page.locator('.toast', { hasText: 'märke' }).count(), 0, 'ingen ny notis');
+      assert(await page.evaluate(() => JSON.parse(localStorage.getItem('kodstig.guest.v1')).doc.badges.cs1), 'märket är sparat tyst');
+      eq(page.errors.length, 0, page.errors.join('; '));
+      await context.close();
+    });
+
+    await check('Märken: slutskärmen visar nya märken', async () => {
+      const { context, page } = await newGuest(browser);
+      await finishLesson(page, 'py-print');
+      const sec = page.locator('dialog.celebrate .celebrate-badges');
+      await sec.waitFor();
+      const txt = await sec.textContent();
+      assert(txt.includes('Första steget') && txt.includes('Hej Python'), txt);
+      await page.waitForTimeout(400);
+      eq(await page.locator('.toast', { hasText: 'märke' }).count(), 0, 'ingen dubbel notis');
+      await sec.locator('a[href="#/utveckling?visa=marken"]').click();
+      await page.locator('#marken[open]').waitFor();
+      eq(page.errors.length, 0, page.errors.join('; '));
+      await context.close();
+    });
+
     await check('Innehåll: alla HTML/CSS-lösningar klarar kontrollerna i webbläsaren', async () => {
       const page = await browser.newPage();
       await page.goto(`http://localhost:${DEV_PORT}/`);

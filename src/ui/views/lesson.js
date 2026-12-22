@@ -1,5 +1,6 @@
 // En lektion: Läs → övningar → klart. Steg och utkast sparas på kontot så att
 // man kan lämna och fortsätta senare.
+import { unseenBadges, recordBadges } from '../../state/showcase.js';
 import { h, esc, rich, inline, on, codeEditor, announce, reveal } from '../dom.js';
 import { LESSON_BY_ID, LESSONS, TIER_NAMES, trackById } from '../../content/index.js';
 import { saveLessonState, completeLesson, pref, setPref } from '../../state/model.js';
@@ -454,12 +455,17 @@ export function render(ctx, lessonId, params = {}) {
 
   const finish = () => {
     const firstTime = !store.state.completed[lesson.id];
+    let newBadges = [];
     const lines = [];
     const missed = state.missed;
     if (helped.size) lines.push(`Du valde hjälp på ${helped.size === 1 ? 'en övning' : `${helped.size} övningar`}. Det är helt okej. Nästa gång kan du prova samma sak utan.`);
     else if (!missed.length) lines.push('Allt rätt på första försöket, utan hjälp.');
     if (firstTime) {
-      store.update((p) => { completeLesson(p, lesson.id); scheduleLesson(p, lesson.id, missed); saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }); });
+      store.update((p) => {
+        completeLesson(p, lesson.id); scheduleLesson(p, lesson.id, missed); saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} });
+        // Märken som låses upp här visas på slutskärmen i stället för som en notis.
+        if (p.badgesReady) { newBadges = unseenBadges(p); recordBadges(p, newBadges.map((b) => b.id)); }
+      });
       lines.push(`+${TIER_XP[lesson.tier]} XP`);
     } else {
       store.update((p) => saveLessonState(p, lesson.id, { step: 0, answers: {}, solved: {} }));
@@ -473,6 +479,7 @@ export function render(ctx, lessonId, params = {}) {
       lines,
       learned: learnedFrom(lesson),
       struggled: missed.length >= Math.max(2, Math.ceil(total / 2)),
+      badges: newBadges,
       days: after.daysCoded ? { n: after.daysCoded, streak: after.streak, streakOn: pref(store.state, 'streak') } : null,
       hook: next ? hookFor(next.id) : null,
       soundOn: () => pref(store.state, 'sound'),

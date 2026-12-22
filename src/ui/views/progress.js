@@ -7,7 +7,7 @@ import { knowledgeMap, levelChapter, solidConcepts, fadingConcepts } from '../..
 import { CONCEPT_BY_ID } from '../../content/concepts.js';
 import { pref, setPref } from '../../state/model.js';
 import { streakInfo, weekSummary } from '../../state/streak.js';
-import { myProjects, diplomaStatus, earnedBadges, yearInCode } from '../../state/showcase.js';
+import { myProjects, diplomaStatus, earnedBadges, yearInCode, BADGE_GROUPS } from '../../state/showcase.js';
 import { shareUrl, MAX_SHARE_CHARS } from '../../state/share.js';
 import { drawDiploma, drawYear, saveCanvas, fileSafe } from '../diploma.js';
 import { BASE_CHAPTERS, LEVELS, levelInfo, nextStepAdvice, today, trackProgress, missingReqs, REVIEW_XP, DAILY_XP } from '../../state/progression.js';
@@ -66,10 +66,36 @@ function yearHtml(y, openAttr) {
   </details>`;
 }
 
+const shortDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// Märken i grupper. Låsta märken med räknare visar hur långt man har kommit.
+// Hemliga märken visar bara en ledtråd tills de är upplåsta.
+function badgeHtml(b) {
+  const hidden = b.group === 'secret' && !b.ok;
+  const label = hidden ? 'Hemligt märke' : b.label;
+  const desc = hidden ? b.hint : b.desc;
+  const icon = b.ok ? b.icon : hidden ? '❔' : b.icon;
+  const prog = !b.ok && b.need > 1
+    ? `<span class="badge-prog"><span class="bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${b.need}" aria-valuenow="${b.have}"><span style="width:${Math.round((b.have / b.need) * 100)}%"></span></span><span class="tiny muted">${b.have} av ${b.need}</span></span>`
+    : '';
+  const when = b.ok && b.at ? `<span class="tiny badge-at">Upplåst ${esc(shortDate(b.at))}</span>` : '';
+  return `<li class="badge ${b.ok ? 'ok' : 'locked'}${hidden ? ' secret' : ''}" data-badge="${esc(b.id)}"><span class="badge-icon" aria-hidden="true">${icon}${b.ok || hidden ? '' : '<span class="badge-lock">🔒</span>'}</span><span><strong>${esc(label)}</strong><span class="tiny muted">${esc(desc)}</span>${prog}${when}</span><span class="sr-only">${b.ok ? ', upplåst' : ', inte upplåst än'}</span></li>`;
+}
+
 function badgesHtml(list, openAttr) {
   const n = list.filter((b) => b.ok).length;
-  return `<details class="card fold" data-k="ms" ${openAttr}><summary><h2>Märken <span class="muted">${n} av ${list.length}</span></h2></summary>
-    <ul class="badges">${list.map((b) => `<li class="badge ${b.ok ? 'ok' : ''}"><span class="badge-icon" aria-hidden="true">${b.ok ? b.icon : '🔒'}</span><span><strong>${esc(b.label)}</strong><span class="tiny muted">${esc(b.desc)}</span></span><span class="sr-only">${b.ok ? ', fått' : ', inte än'}</span></li>`).join('')}</ul>
+  // Närmast på tur: låsta märken med räknare, sorterade efter hur nära de är.
+  const close = list.filter((b) => !b.ok && b.need > 1 && b.have > 0).sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 3);
+  return `<details class="card fold" data-k="ms" id="marken" ${openAttr}><summary><h2>Märken <span class="muted">${n} av ${list.length}</span></h2></summary>
+    <div class="bar badge-total" role="progressbar" aria-label="Upplåsta märken" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${n}"><span style="width:${(n / list.length) * 100}%"></span></div>
+    <p class="tiny muted">Märken får du för sådant du har gjort. Du kan aldrig förlora ett märke, och det finns ingen tidsgräns.</p>
+    ${close.length ? `<h3 class="badge-group">Snart upplåsta</h3><ul class="badges">${close.map(badgeHtml).join('')}</ul>` : ''}
+    ${BADGE_GROUPS.map((g) => {
+      const items = list.filter((b) => b.group === g.id);
+      if (!items.length) return '';
+      const got = items.filter((b) => b.ok).length;
+      return `<h3 class="badge-group">${esc(g.label)} <span class="muted">${got} av ${items.length}</span></h3><ul class="badges">${items.map(badgeHtml).join('')}</ul>`;
+    }).join('')}
   </details>`;
 }
 
@@ -114,14 +140,14 @@ export function weekCard(wk, { compact = false } = {}) {
   </article>`;
 }
 
-export function render(ctx) {
+export function render(ctx, params = {}) {
   const { store } = ctx;
   const el = h(`<section class="page progress" aria-labelledby="pr-h">
     <header class="page-head"><h1 id="pr-h">Min utveckling</h1></header>
     <div class="progress-body"></div>
   </section>`);
   const body = el.querySelector('.progress-body');
-  const openDetails = new Set();
+  const openDetails = new Set(params.visa === 'marken' ? ['ms'] : []);
   let projects = [];
 
   const draw = () => {
@@ -293,5 +319,6 @@ export function render(ctx) {
     draw();
   });
   draw();
+  if (params.visa === 'marken') requestAnimationFrame(() => el.querySelector('#marken')?.scrollIntoView({ block: 'start' }));
   return { el, destroy() { unsub(); offs.forEach((f) => f()); } };
 }

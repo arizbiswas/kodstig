@@ -230,3 +230,10 @@ Läget efter läroplansutbyggnaden samma dag (commit 1af57c5): 130 lektioner, 72
 ## Blockvärld (20 december 2026)
 
 - [x] Minecraft-temat är omgjort till ett eget, originellt pixeltema, **Blockvärld**: egenritade texturer i kod, värld med fyra dygnslägen, Milo i pixelform, block som noder och knappar, blockregn vid firande. Inga texturer, figurer, typsnitt, ljud eller namn från Minecraft. Temaval och framsteg är oförändrade, Klassisk är fortfarande standard.
+
+## Fler märken (21 december 2026)
+
+- [x] zira bad om fler märken att samla. Märkena gick från 13 till **45**, i sju grupper: lektioner och nivåer, miniprojekt, språk och spår, vanor, repetition och minne, utmaningar och uppdrag, och tre **hemliga märken** som bara visar en ledtråd tills de är upplåsta.
+- [x] Låsta märken med räknare visar hur långt man har kommit ("4 av 10"), och "Snart upplåsta" visar de tre närmaste.
+- [x] Ett nytt märke visas en gång: på lektionens slutskärm, annars som en notis. Upplåsta märken sparas i profilen med datum (fältet `badges`), följer med mellan enheter och kan aldrig förloras. Gamla profiler får sina redan förtjänade märken tyst, utan en hög notiser.
+- [x] Samma regler som förut: märken är saker man har gjort, aldrig något man har missat. Ingen tidsgräns, inga säsongsmärken och ingen jämförelse med andra.
