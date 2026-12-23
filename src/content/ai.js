@@ -134,7 +134,7 @@ const chapters = [
             distractors: [{ line: 'Be AI:n göra hela uppgiften direkt', why: 'Då hoppar du över allt som gör att du lär dig.' }],
             explain: 'Själv först, sedan ledtråd, sedan själv igen. AI är ett stöd, inte en genväg.', hint: 'Det första steget gör du utan AI.' },
           { type: 'fill', prompt: 'Fyll i: prova ___ först, fråga AI sedan.', code: 'Prova ___ först, fråga AI sedan.', answers: [['själv']],
-            explain: 'Det är den viktigaste regeln när du lär dig med AI.', hint: 'Utan hjälp.' },
+            explain: 'När du provar själv först tränar din egen hjärna. Det är den viktigaste regeln när du lär dig med AI.', hint: 'Utan hjälp.' },
         ],
       },
     ],
