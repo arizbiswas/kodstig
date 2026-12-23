@@ -30,7 +30,7 @@ export default [
             explain: 'Först SELECT, sedan vilka kolumner (* för alla), sist FROM och tabellens namn.',
             hint: 'En fråga börjar alltid med SELECT.' },
           { type: 'fill', prompt: 'Fyll i ordet som säger vilken tabell frågan ska läsa från.', code: 'SELECT * ___ djur;', answers: [['FROM', 'from']],
-            explain: 'FROM följt av tabellens namn talar om var raderna finns.', hint: 'Ett engelskt ord som betyder från.' },
+            explain: 'FROM är engelska för ”från”. Det talar om vilken tabell raderna ska hämtas från.', hint: 'Ett engelskt ord som betyder från.' },
           Q('Skriv en fråga som hämtar **alla kolumner** och **alla rader** från tabellen `djur`.', DJUR, 'SELECT * FROM djur;', {
             starter: 'SELECT ', explain: 'SELECT * FROM djur ger hela tabellen. Kör den gärna och titta på resultatet.', hint: 'SELECT, stjärna, FROM och tabellens namn.' }),
           Q('Tabellen heter `filmer` den här gången. Hämta alla kolumner och alla rader.', FILMER, 'SELECT * FROM filmer;', {
@@ -47,7 +47,7 @@ export default [
             explain: 'Kolumnerna kommer i den ordning du skriver dem efter SELECT.',
             why: { 1: 'SQL följer din ordning, inte tabellens.', 2: 'Bara de kolumner du namnger kommer med. Alla får du med *.' } },
           { type: 'fill', prompt: 'Fyll i tecknet som ska stå mellan kolumnnamnen.', code: 'SELECT namn___ alder FROM djur;', answers: [[',']],
-            explain: 'Kolumnerna skiljs åt med kommatecken.', hint: 'Samma tecken som i en uppräkning.' },
+            explain: 'Kommatecken betyder ”och en till”, precis som i en uppräkning på svenska.', hint: 'Samma tecken som i en uppräkning.' },
           { type: 'order', prompt: 'Ordna raderna så att frågan visar namn och vikt från `djur`.',
             lines: ['SELECT namn,', '  vikt', 'FROM djur;'],
             distractors: [{ line: 'FROM djur, vikt;', why: 'Kolumnerna står efter SELECT, inte efter FROM.' }],
@@ -79,7 +79,7 @@ export default [
             distractors: [{ line: 'IF vikt > 5', why: 'SQL filtrerar med WHERE, inte IF.' }],
             explain: 'SELECT, FROM och sist WHERE med villkoret.', hint: 'WHERE kommer efter FROM.' },
           { type: 'fill', prompt: 'Fyll i jämförelsen så att bara djur som är **exakt** 1 år gamla kommer med.', code: 'SELECT namn FROM djur WHERE alder ___ 1;', answers: [['=', '==']],
-            explain: 'I SQL räcker ett likhetstecken för att jämföra.', hint: 'Ett tecken.' },
+            explain: 'I SQL betyder ett likhetstecken ”är lika med”. Frågan läses ”där ålder är 1”.', hint: 'Ett tecken.' },
           Q('Visa `namn` på alla **katter**.', DJUR, "SELECT namn FROM djur WHERE art = 'katt';", {
             starter: 'SELECT namn FROM djur\n', explain: "Text inom enkla citattecken: 'katt'.", hint: "WHERE art = 'katt'" }),
           Q('Visa `namn` och `alder` på djur som är **yngre än 3 år**.', DJUR, 'SELECT namn, alder FROM djur WHERE alder < 3;', {
@@ -128,7 +128,7 @@ export default [
             distractors: [{ line: 'LIMIT 2 ORDER BY minuter', why: 'LIMIT står alltid allra sist.' }],
             explain: 'Sortera först, längst först med DESC, och ta sedan bara två rader.', hint: 'LIMIT kommer sist.' },
           { type: 'fill', prompt: 'Fyll i så att filmerna sorteras från **högst** betyg till lägst.', code: 'SELECT titel FROM filmer ORDER BY betyg ___;', answers: [['DESC', 'desc']],
-            explain: 'DESC betyder fallande, alltså från störst till minst.', hint: 'Fyra bokstäver, kort för descending.' },
+            explain: 'DESC är kort för descending, ”fallande”. Då kommer det största först, som när man går nedför en trappa.', hint: 'Fyra bokstäver, kort för descending.' },
           Q('Visa `titel` och `minuter` för alla filmer, sorterade från **kortast till längst**.', FILMER, 'SELECT titel, minuter FROM filmer ORDER BY minuter;', {
             explain: 'Utan DESC sorterar ORDER BY från minst till störst.', hint: 'ORDER BY minuter' }),
           Q('Visa `titel` och `betyg` för de **tre** filmerna med **högst betyg**.', FILMER, 'SELECT titel, betyg FROM filmer ORDER BY betyg DESC LIMIT 3;', {
@@ -167,10 +167,10 @@ export default [
             explain: 'COUNT räknar raderna efter WHERE. Det finns tre katter.',
             why: { 1: '8 är alla djur. WHERE tar bort de som inte är katter först.', 2: 'COUNT ger ett tal, inte namnen.' } },
           { type: 'choice', prompt: 'Vilken funktion ger den **högsta** vikten?', options: ['MAX(vikt)', 'SUM(vikt)', 'COUNT(vikt)'], answer: 0,
-            explain: 'MAX hittar det största värdet i kolumnen.',
+            explain: 'MAX är kort för maximum, ”det största”. Den hittar det högsta värdet i kolumnen.',
             why: { 1: 'SUM lägger ihop alla vikter.', 2: 'COUNT räknar hur många rader som har en vikt.' } },
           { type: 'fill', prompt: 'Fyll i funktionen som räknar ut **medelåldern**.', code: 'SELECT ___(alder) FROM djur;', answers: [['AVG', 'avg']],
-            explain: 'AVG står för average, medelvärde.', hint: 'Tre bokstäver, engelska för medel.' },
+            explain: 'AVG är kort för average, som betyder medelvärde.', hint: 'Tre bokstäver, engelska för medel.' },
           { type: 'order', prompt: 'Ordna raderna: hur mycket väger alla hundar tillsammans?',
             lines: ['SELECT SUM(vikt)', 'FROM djur', "WHERE art = 'hund';"],
             distractors: [{ line: 'SELECT COUNT(vikt)', why: 'COUNT räknar hundarna. Du vill lägga ihop vikterna, med SUM.' }],
@@ -197,7 +197,7 @@ export default [
             distractors: [{ line: 'WHERE genre', why: 'WHERE filtrerar rader. För att dela in i grupper används GROUP BY.' }],
             explain: 'GROUP BY kommer efter FROM (och efter WHERE om det finns).', hint: 'GROUP BY sist.' },
           { type: 'fill', prompt: 'Fyll i så att medelbetyget räknas **per genre**.', code: 'SELECT genre, AVG(betyg) FROM filmer GROUP BY ___;', answers: [['genre']],
-            explain: 'Grupperingen görs på samma kolumn som du vill se svaret per.', hint: 'Samma kolumn som står först i SELECT.' },
+            explain: 'GROUP BY betyder ”dela in i grupper efter”. Du vill ha ett svar per genre, så grupperna görs på genre.', hint: 'Samma kolumn som står först i SELECT.' },
           Q('Visa **antal filmer per genre**: kolumnerna `genre` och antalet.', FILMER, 'SELECT genre, COUNT(*) FROM filmer GROUP BY genre;', {
             explain: 'En rad per genre, med antalet bredvid.', hint: 'GROUP BY genre' }),
           Q('Visa **medelvikten per art**: kolumnerna `art` och medelvikten.', DJUR, 'SELECT art, AVG(vikt) FROM djur GROUP BY art;', {
@@ -220,7 +220,7 @@ export default [
             distractors: [{ line: 'WHERE AVG(betyg) > 7', why: 'Ett villkor med AVG gäller grupper, och skrivs med HAVING.' }],
             explain: 'HAVING kommer efter GROUP BY och filtrerar grupperna.', hint: 'HAVING sist.' },
           { type: 'fill', prompt: 'Fyll i ordet som filtrerar grupperna.', code: 'SELECT art, COUNT(*) FROM djur GROUP BY art ___ COUNT(*) = 1;', answers: [['HAVING', 'having']],
-            explain: 'HAVING filtrerar efter att grupperna har räknats.', hint: 'Sex bokstäver.' },
+            explain: 'HAVING betyder ”som har”. WHERE kollar enskilda rader, HAVING kollar grupperna efter att de har räknats.', hint: 'Sex bokstäver.' },
           Q('Visa de **genrer** som har **två eller fler** filmer, med antalet.', FILMER, 'SELECT genre, COUNT(*) FROM filmer GROUP BY genre HAVING COUNT(*) >= 2;', {
             explain: 'Alla genrer har två filmer här, men villkoret skulle ta bort en genre med bara en.', hint: 'HAVING COUNT(*) >= 2' }),
           Q('Visa `art` och medelvikt för arter där **medelvikten är under 5 kilo**.', DJUR, 'SELECT art, AVG(vikt) FROM djur GROUP BY art HAVING AVG(vikt) < 5;', {
@@ -237,10 +237,10 @@ export default [
             explain: '%e betyder vad som helst, följt av e sist. Pelle och Kurre slutar på e.',
             why: { 1: "Det hade varit 'e%'. Här står % först, så det är slutet som ska vara e.", 2: '% är ett jokertecken med LIKE. Det betyder vilka tecken som helst.' } },
           { type: 'choice', prompt: 'Vilka åldrar kommer med?', code: 'SELECT namn FROM djur WHERE alder BETWEEN 3 AND 7;', options: ['3, 4, 5, 6 och 7', '4, 5 och 6', 'Bara 3 och 7'], answer: 0,
-            explain: 'BETWEEN tar med båda ändarna.',
+            explain: 'BETWEEN betyder ”mellan”, och i SQL räknas båda ändarna med.',
             why: { 1: 'BETWEEN räknar med gränserna också.', 2: 'BETWEEN är ett intervall, allt mellan 3 och 7.' } },
           { type: 'fill', prompt: 'Fyll i ordet så att både hundar och hamstrar kommer med.', code: "SELECT namn FROM djur WHERE art ___ ('hund', 'hamster');", answers: [['IN', 'in']],
-            explain: 'IN jämför med alla värden i listan.', hint: 'Två bokstäver.' },
+            explain: 'IN betyder ”i”. Frågan läses ”där arten finns i listan”, så du slipper skriva flera OR.', hint: 'Två bokstäver.' },
           { type: 'order', prompt: 'Ordna raderna: djur vars namn innehåller "rr" någonstans, sorterade på namn.',
             lines: ['SELECT namn FROM djur', "WHERE namn LIKE '%rr%'", 'ORDER BY namn;'],
             distractors: [{ line: "WHERE namn = '%rr%'", why: 'Med = letar SQL efter exakt den texten. Mönster kräver LIKE.' }],
@@ -267,7 +267,7 @@ export default [
             explain: 'COUNT(lag) hoppar över NULL. Ali, Bea och Eva har ett lag.',
             why: { 1: '5 är COUNT(*), alla rader. COUNT(kolumn) räknar bara värden som finns.', 2: '2 är antalet som saknar lag.' } },
           { type: 'fill', prompt: 'Fyll i så att bara medlemmar **med** ett lag kommer med.', code: 'SELECT namn FROM medlemmar WHERE lag IS ___ NULL;', answers: [['NOT', 'not']],
-            explain: 'IS NOT NULL betyder att värdet finns.', hint: 'Ordet för inte.' },
+            explain: 'NOT betyder ”inte”, och NULL betyder ”inget värde”. IS NOT NULL läses alltså ”har ett värde”.', hint: 'Ordet för inte.' },
           { type: 'order', prompt: 'Ordna raderna: namnen på medlemmar som saknar lag, i bokstavsordning.',
             lines: ['SELECT namn FROM medlemmar', 'WHERE lag IS NULL', 'ORDER BY namn;'],
             distractors: [{ line: "WHERE lag = ''", why: 'En tom text är inte samma sak som NULL. Saknade värden hittar du med IS NULL.' }],
@@ -313,7 +313,7 @@ export default [
             explain: 'Kund 4 är Jonas, vara 7 är Tangentbord.',
             why: { 1: 'Erik är kund 2. Titta efter id 4 i kunder.', 2: 'kund_id pekar på kunder och vara_id på varor, i den ordningen.' } },
           { type: 'fill', prompt: 'Fyll i namnet på kolumnen i `ordrar` som pekar på en vara.', code: 'SELECT ___ FROM ordrar WHERE id = 1;', answers: [['vara_id']],
-            explain: 'vara_id är en främmande nyckel som pekar på varor.id.', hint: 'Den slutar på _id.' },
+            explain: 'id betyder identitet. vara_id är en främmande nyckel: den pekar på id i tabellen varor.', hint: 'Den slutar på _id.' },
           { type: 'order', prompt: 'Ordna stegen för att ta reda på vad order 3 innehöll.',
             lines: ['SELECT vara_id FROM ordrar WHERE id = 3;', '-- svaret är 5', 'SELECT namn FROM varor WHERE id = 5;'],
             distractors: [{ line: 'SELECT namn FROM kunder WHERE id = 5;', why: 'vara_id pekar på tabellen varor, inte kunder.' }],
@@ -338,7 +338,7 @@ export default [
             distractors: [{ line: 'ON ordrar.kund_id = varor.id;', why: 'kund_id pekar på kunder. För varor är det vara_id.' }],
             explain: 'FROM den ena tabellen, JOIN den andra, och ON med nyckeln som binder ihop dem.', hint: 'ON kommer direkt efter JOIN.' },
           { type: 'fill', prompt: 'Fyll i kopplingen mellan ordrar och kunder.', code: 'SELECT kunder.namn FROM ordrar\nJOIN kunder ON ordrar.___ = kunder.id;', answers: [['kund_id']],
-            explain: 'kund_id i ordrar pekar på id i kunder.', hint: 'Den främmande nyckeln för kunder.' },
+            explain: 'ON betyder ”där”. kund_id i ordrar pekar på id i kunder, så raderna paras ihop när de två är lika.', hint: 'Den främmande nyckeln för kunder.' },
           Q('Visa **ordernumret** (`ordrar.id`) och **kundens namn** för alla ordrar.', BUTIK, 'SELECT ordrar.id, kunder.namn FROM ordrar JOIN kunder ON ordrar.kund_id = kunder.id;', {
             require: [R(/\bjoin\b/i, 'Använd JOIN för att hämta kundens namn.')],
             explain: 'JOIN med ON parar ihop varje order med rätt kund.', hint: 'JOIN kunder ON ordrar.kund_id = kunder.id' }),
@@ -361,7 +361,7 @@ export default [
             explain: 'COUNT(kolumn) hoppar över NULL, så kunder utan ordrar får 0.',
             why: { 1: 'COUNT(*) fungerar, men räknar fel här.', 2: 'Skillnaden syns för kunder utan ordrar.' } },
           { type: 'fill', prompt: 'Fyll i så att alla varor kommer med, även de som aldrig har sålts.', code: 'SELECT varor.namn, ordrar.id FROM varor\n___ JOIN ordrar ON ordrar.vara_id = varor.id;', answers: [['LEFT', 'left']],
-            explain: 'LEFT JOIN behåller alla rader från varor.', hint: 'Vänster på engelska.' },
+            explain: 'LEFT betyder ”vänster”. Tabellen till vänster om JOIN, varor, får behålla alla sina rader, även de utan order.', hint: 'Vänster på engelska.' },
           { type: 'order', prompt: 'Ordna raderna: antal ordrar per kund, med namn.',
             lines: ['SELECT kunder.namn, COUNT(ordrar.id)', 'FROM kunder', 'LEFT JOIN ordrar ON ordrar.kund_id = kunder.id', 'GROUP BY kunder.namn;'],
             distractors: [{ line: 'GROUP BY ordrar.id', why: 'Du vill ha en rad per kund, så grupperingen görs på kunden.' }],
@@ -400,7 +400,7 @@ export default [
         example: '-- 1. Skapa tabellen\nCREATE TABLE spel (\n  id INTEGER PRIMARY KEY,\n  namn TEXT NOT NULL,\n  poang INTEGER\n);\n\n-- 2. Titta på den (den är tom än så länge)\nSELECT * FROM spel;',
         exercises: [
           { type: 'choice', prompt: 'Vilken datatyp passar för ett **pris med ören**, till exempel 19.90?', options: ['REAL', 'INTEGER', 'TEXT'], answer: 0,
-            explain: 'REAL är decimaltal.',
+            explain: 'REAL betyder ”reellt tal”, alltså ett tal som kan ha decimaler, som 19.90.',
             why: { 1: 'INTEGER är heltal, så ören skulle försvinna.', 2: 'Som text går det inte att räkna med priset.' } },
           { type: 'choice', prompt: 'Vad betyder `NOT NULL` efter en kolumn?', code: 'namn TEXT NOT NULL', options: ['Kolumnen måste ha ett värde', 'Kolumnen får inte vara text', 'Kolumnen är tom'], answer: 0,
             explain: 'Försöker du lägga in en rad utan namn blir det ett fel.',
@@ -410,7 +410,7 @@ export default [
             distractors: [{ line: 'NEW TABLE husdjur (', why: 'Det heter CREATE TABLE.' }],
             explain: 'CREATE TABLE, namnet, och kolumnerna inom parentes med kommatecken emellan.', hint: 'Parentesen stängs sist.' },
           { type: 'fill', prompt: 'Fyll i datatypen för kolumnen `antal`, som är ett heltal.', code: 'CREATE TABLE lager (\n  id INTEGER PRIMARY KEY,\n  antal ___\n);', answers: [['INTEGER', 'integer', 'INT', 'int']],
-            explain: 'INTEGER är heltal.', hint: 'Samma typ som id har.' },
+            explain: 'INTEGER betyder heltal. Databasen vill veta vilken sorts värde kolumnen ska hålla.', hint: 'Samma typ som id har.' },
           Q('Skapa en tabell `elever` med kolumnerna `id` (INTEGER PRIMARY KEY), `namn` (TEXT) och `klass` (TEXT).', '', 'CREATE TABLE elever (id INTEGER PRIMARY KEY, namn TEXT, klass TEXT);', {
             starter: 'CREATE TABLE elever (\n  \n);',
             check: "SELECT name, type FROM pragma_table_info('elever') ORDER BY cid;",
@@ -431,7 +431,7 @@ export default [
             distractors: [{ line: "  (200, 'Muminpappans memoarer');", why: 'Värdena måste komma i samma ordning som kolumnerna: titel först, sedan sidor.' }],
             explain: 'Tabell, kolumner, VALUES och värdena i samma ordning.', hint: 'VALUES kommer före värdena.' },
           { type: 'fill', prompt: 'Fyll i ordet som kommer före värdena.', code: "INSERT INTO bocker (titel) ___ ('Ronja Rövardotter');", answers: [['VALUES', 'values']],
-            explain: 'VALUES följs av värdena inom parentes.', hint: 'Engelska för värden.' },
+            explain: 'VALUES betyder ”värden”. Det kommer före parentesen med värdena som ska sparas.', hint: 'Engelska för värden.' },
           Q("Lägg till boken **'Ronja Rövardotter'** av **'Astrid Lindgren'** med **240** sidor.", BOCKER, "INSERT INTO bocker (titel, forfattare, sidor) VALUES ('Ronja Rövardotter', 'Astrid Lindgren', 240);", {
             starter: 'INSERT INTO bocker (titel, forfattare, sidor)\nVALUES ',
             check: 'SELECT titel, forfattare, sidor, utlanad FROM bocker ORDER BY id;',
@@ -454,7 +454,7 @@ export default [
             explain: 'Då ser du exakt vad som kommer att tas bort innan det är för sent.',
             why: { 1: 'Då försvinner allt, och det går inte alltid att få tillbaka.', 2: 'Det är onödigt riskabelt. En vanlig DELETE med WHERE räcker.' } },
           { type: 'fill', prompt: 'Fyll i ordet som anger det nya värdet.', code: 'UPDATE bocker ___ sidor = 250 WHERE id = 2;', answers: [['SET', 'set']],
-            explain: 'SET kolumn = värde talar om vad som ska ändras.', hint: 'Tre bokstäver.' },
+            explain: 'SET betyder ”sätt”. Raden läses ”uppdatera bocker, sätt sidor till 250”.', hint: 'Tre bokstäver.' },
           { type: 'order', prompt: 'Ordna raderna: lämna tillbaka alla böcker av Astrid Lindgren.',
             lines: ['UPDATE bocker', 'SET utlanad = 0', "WHERE forfattare = 'Astrid Lindgren';"],
             distractors: [{ line: 'DELETE FROM bocker', why: 'Att lämna tillbaka är en ändring, inte att ta bort boken.' }],
