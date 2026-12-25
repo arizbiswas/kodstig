@@ -1,0 +1,59 @@
+# Kodstig
+
+> Kodstig är en gratis svensk lärapp för nybörjare i programmering: 217 korta lektioner och 1421 övningar i Python, C#, HTML/CSS, Git och SQL. Ingen reklam, ingen spårning, all kod körs i webbläsaren.
+
+Appen är en ensidig webbapp (https://arizbiswas.github.io/kodstig/). Sidorna nedan är vanlig HTML och går att läsa utan JavaScript.
+
+## Sidor
+
+- [Om Kodstig](https://arizbiswas.github.io/kodstig/om.html): vad appen är, för vem och hur den fungerar
+- [Vad du lär dig](https://arizbiswas.github.io/kodstig/innehall.html): alla spår, kapitel och lektioner, med en karta mot Lgr22
+- [Fakta för skolor](https://arizbiswas.github.io/kodstig/skola.html): dataskydd, vad som hämtas utifrån och varför det inte finns någon cookie-ruta
+- [Begrepp](https://arizbiswas.github.io/kodstig/begrepp/): programmeringsbegrepp förklarade på svenska
+
+## Begrepp
+
+- [Variabel](https://arizbiswas.github.io/kodstig/begrepp/variabel.html): Ett namn som håller ett värde, så att du kan använda och ändra värdet senare.
+- [Värde](https://arizbiswas.github.io/kodstig/begrepp/varde.html): Själva datan, till exempel talet 5, texten "hej" eller True.
+- [Datatyp](https://arizbiswas.github.io/kodstig/begrepp/datatyp.html): Vilken sorts värde något är: heltal, decimaltal, text eller sant/falskt. Typen avgör vad du kan göra med värdet.
+- [Heltal (int)](https://arizbiswas.github.io/kodstig/begrepp/heltal-int.html): Ett tal utan decimaler. I C# ger division mellan två heltal ett heltal.
+- [Decimaltal (double/float)](https://arizbiswas.github.io/kodstig/begrepp/decimaltal-double-float.html): Ett tal med decimaler. I koden skrivs decimaltecknet alltid som punkt.
+- [Text (string/str)](https://arizbiswas.github.io/kodstig/begrepp/text-string-str.html): En följd av tecken mellan citattecken.
+- [Booleskt värde (bool)](https://arizbiswas.github.io/kodstig/begrepp/booleskt-varde-bool.html): Ett värde som är antingen sant eller falskt: True/False i Python, true/false i C#.
+- [Operator](https://arizbiswas.github.io/kodstig/begrepp/operator.html): Ett tecken som gör något med värden, som + (plus), == (lika med) eller && (och).
+- [Jämförelse](https://arizbiswas.github.io/kodstig/begrepp/jamforelse.html): Ett uttryck som frågar hur två värden förhåller sig, och svarar sant eller falskt.
+- [Villkor (if)](https://arizbiswas.github.io/kodstig/begrepp/villkor-if.html): Låter programmet välja väg: koden i blocket körs bara om villkoret är sant.
+- [Loop](https://arizbiswas.github.io/kodstig/begrepp/loop.html): Upprepar ett block flera gånger. while upprepar så länge ett villkor gäller, for går igenom en följd.
+- [Oändlig loop](https://arizbiswas.github.io/kodstig/begrepp/oandlig-loop.html): En loop vars villkor aldrig blir falskt. Kontrollera att något i loopen ändrar villkoret.
+- [Ackumulator](https://arizbiswas.github.io/kodstig/begrepp/ackumulator.html): En variabel som samlar ihop ett resultat medan en loop går, till exempel en summa.
+- [Funktion / metod](https://arizbiswas.github.io/kodstig/begrepp/funktion-metod.html): Ett namngivet kodblock som du kan anropa många gånger. I C# kallas det ofta metod.
+- [Parameter](https://arizbiswas.github.io/kodstig/begrepp/parameter.html): En variabel i funktionens definition som tar emot ett värde när funktionen anropas.
+- [Argument](https://arizbiswas.github.io/kodstig/begrepp/argument.html): Värdet du skickar in när du anropar en funktion.
+- [Return (returvärde)](https://arizbiswas.github.io/kodstig/begrepp/return-returvarde.html): Skickar tillbaka ett värde från en funktion och avslutar den.
+- [Lista / array](https://arizbiswas.github.io/kodstig/begrepp/lista-array.html): En samling värden i ordning. En array i C# har fast storlek, en List kan växa.
+- [Index](https://arizbiswas.github.io/kodstig/begrepp/index-i-lista.html): Ett elements position i en lista. Första elementet har index 0.
+- [Ordbok (dict)](https://arizbiswas.github.io/kodstig/begrepp/ordbok-dict.html): Kopplar nycklar till värden, som ett uppslagsverk.
+- [Syntaxfel](https://arizbiswas.github.io/kodstig/begrepp/syntaxfel.html): Koden följer inte språkets regler, till exempel ett saknat kolon eller semikolon. Programmet kan då inte köras alls.
+- [Gränsfall](https://arizbiswas.github.io/kodstig/begrepp/gransfall.html): Ett värde precis vid en gräns eller i ytterkanten: 0, tom lista, exakt 18 år. Bra att testa extra noga.
+- [Validering](https://arizbiswas.github.io/kodstig/begrepp/validering.html): Att kontrollera att ett värde är rimligt innan programmet använder det.
+- [HTML-element / tagg](https://arizbiswas.github.io/kodstig/begrepp/html-element-tagg.html): Byggstenarna i en webbsida. De flesta har en starttagg och en sluttagg.
+- [Attribut](https://arizbiswas.github.io/kodstig/begrepp/attribut.html): Extra information i en starttagg, skrivet namn="värde".
+- [CSS-regel](https://arizbiswas.github.io/kodstig/begrepp/css-regel.html): En väljare och deklarationer som bestämmer hur element ser ut.
+- [Klassväljare](https://arizbiswas.github.io/kodstig/begrepp/klassvaljare.html): Väljer alla element med en viss klass. Skrivs med punkt i CSS.
+- [Boxmodell](https://arizbiswas.github.io/kodstig/begrepp/boxmodell.html): Varje element är en låda med innehåll, padding, kant (border) och marginal (margin), inifrån och ut.
+- [Flexbox](https://arizbiswas.github.io/kodstig/begrepp/flexbox.html): Ett layoutsätt som placerar barn på en rad eller kolumn och fördelar utrymmet mellan dem.
+- [Grid](https://arizbiswas.github.io/kodstig/begrepp/grid.html): Ett layoutsätt för rutnät med rader och kolumner.
+- [Responsiv design](https://arizbiswas.github.io/kodstig/begrepp/responsiv-design.html): En sida som anpassar sig till olika skärmbredder, ofta med media queries och flexibla bredder.
+- [Semantisk HTML](https://arizbiswas.github.io/kodstig/begrepp/semantisk-html.html): Element som beskriver vad innehållet är, som header, nav, main och footer.
+- [Kaskad och specificitet](https://arizbiswas.github.io/kodstig/begrepp/kaskad-och-specificitet.html): Reglerna som avgör vilken CSS som vinner när flera gäller samma element. Id slår klass, som slår element.
+- [Fokus](https://arizbiswas.github.io/kodstig/begrepp/fokus.html): Det element som just nu tar emot tangentbordet. Fokus måste synas för den som navigerar med Tab.
+- [Uttryck](https://arizbiswas.github.io/kodstig/begrepp/uttryck.html): Kod som har ett värde. Datorn räknar ut uttrycket och får fram värdet. 2 + 3, namn och namn + "!" är alla uttryck.
+- [Sats](https://arizbiswas.github.io/kodstig/begrepp/sats.html): En hel instruktion som gör något, till exempel en tilldelning, en utskrift eller en if-sats. En sats har inget eget värde, till skillnad från ett uttryck.
+- [Tilldelning](https://arizbiswas.github.io/kodstig/begrepp/tilldelning.html): Att ge en variabel ett värde med =. Datorn räknar först ut högersidan och sparar sedan resultatet i variabeln till vänster.
+- [Anrop](https://arizbiswas.github.io/kodstig/begrepp/anrop.html): Att köra en funktion eller metod: skriv namnet och parenteser, med eventuella argument inuti.
+- [Indrag](https://arizbiswas.github.io/kodstig/begrepp/indrag.html): Mellanslag i början av en rad. I Python visar indraget vilka rader som hör till en loop, en if eller en funktion. Brukar vara 4 mellanslag.
+- [Block](https://arizbiswas.github.io/kodstig/begrepp/block.html): Raderna som hör ihop under en if, en loop eller en funktion. Python visar blocket med indrag, C# med { och }.
+- [Kommentar](https://arizbiswas.github.io/kodstig/begrepp/kommentar.html): Text i koden som datorn hoppar över. Den är till för människor som läser koden. # i Python, // i C#.
+- [Felmeddelande](https://arizbiswas.github.io/kodstig/begrepp/felmeddelande.html): Datorns förklaring när något går fel. Läs typen av fel och radnumret först, de berättar ofta exakt var du ska titta.
+- [Undantag (exception)](https://arizbiswas.github.io/kodstig/begrepp/undantag-exception.html): Ett fel som uppstår medan programmet körs. Det kan fångas med try och except i Python eller try och catch i C#.
+- [Klass och objekt](https://arizbiswas.github.io/kodstig/begrepp/klass-och-objekt.html): En klass är en ritning som beskriver vilka data och metoder något har. Ett objekt är en sak som byggts från ritningen.
