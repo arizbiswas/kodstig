@@ -97,7 +97,7 @@ export function render(ctx, params = {}) {
       <div class="board-slot"></div>
       <div class="board-side">
         <div class="next-slot"></div>
-        <div class="side-cards"><div class="offer-slot"></div><div class="review-slot"></div><div class="daily-slot"></div><div class="week-slot"></div></div>
+        <div class="side-cards"><div class="mission-slot"></div><div class="offer-slot"></div><div class="review-slot"></div><div class="daily-slot"></div><div class="week-slot"></div></div>
       </div>
     </section>
     <section class="path-wrap" aria-labelledby="path-h">
@@ -148,6 +148,8 @@ export function render(ctx, params = {}) {
     resumeSlot.innerHTML = '';
     const next = availableLessons(store.state, track.id)[0];
     const advice = nextStepAdvice(store.state, track.id);
+    const missionSlot = el.querySelector('.mission-slot');
+    missionSlot.innerHTML = '';
     let adviceHtml = '';
     if (advice && advice.enoughXp) {
       const target = advice.lesson || advice.path;
@@ -178,7 +180,7 @@ export function render(ctx, params = {}) {
     const mission = nextMission(store.state, track.id);
     const resume = resumeOf(store.state);
     if (mission && !beginner() && !(resume && resume.href === `#/uppdrag/${mission.id}`)) {
-      slot.insertAdjacentHTML('beforeend', `<article class="card mission-card"><p class="eyebrow">Uppdrag · cirka ${mission.minutes} minuter</p>
+      missionSlot.insertAdjacentHTML('beforeend', `<article class="card mission-card"><p class="eyebrow">Uppdrag · cirka ${mission.minutes} minuter</p>
         <h2>${esc(mission.title)}</h2><p class="muted">${esc(mission.teaser)}</p>
         <a class="btn secondary" href="#/uppdrag/${mission.id}">Öppna uppdraget</a></article>`);
     }
@@ -376,7 +378,19 @@ export function render(ctx, params = {}) {
   const renderStations = () => {
     stations.innerHTML = track.chapters.map((ch, i) => {
       const st = chapterState(store.state, ch);
-      const label = { done: 'klart', skipped: 'uttestat', open: st.done ? `${st.done} av ${ch.lessons.length} lektioner klara` : 'öppet', locked: 'låst' }[st.status];
+      // Pixelvärlden är en bonus som är öppen hela tiden. Den märks som bonus så att
+      // den inte ser ut som nästa kapitel mitt bland de låsta.
+      const bonus = ch.lessons.every((l) => l.pixel || l.game) && st.status === 'open';
+      const label = bonus ? `bonus, öppen när du vill${st.done ? `, ${st.done} av ${ch.lessons.length} lektioner klara` : ''}` : { done: 'klart', skipped: 'uttestat', open: st.done ? `${st.done} av ${ch.lessons.length} lektioner klara` : 'öppet', locked: 'låst' }[st.status];
+      if (bonus) {
+        return `<li class="station s-bonus ${i % 2 ? 'right' : 'left'}" data-ch="${ch.id}">
+        <button class="station-btn" type="button" aria-expanded="${openChapter === ch.id}" aria-controls="chapter-panel" data-chapter="${ch.id}">
+          <span class="station-node" aria-hidden="true">★</span>
+          <span class="station-text"><span class="station-num">Bonus · när du vill</span><span class="station-title">${esc(ch.title)}</span>
+          <span class="station-meta">${st.done}/${ch.lessons.length}<span class="sr-only">, ${label}</span></span></span>
+        </button>
+      </li>`;
+      }
       return `<li class="station s-${st.status} ${i % 2 ? 'right' : 'left'}" data-ch="${ch.id}">
         <button class="station-btn" type="button" aria-expanded="${openChapter === ch.id}" aria-controls="chapter-panel" data-chapter="${ch.id}">
           <span class="station-node" aria-hidden="true">${st.status === 'done' || st.status === 'skipped' ? ICONS.check : st.status === 'locked' ? ICONS.lock : `<b>${i + 1}</b>`}</span>

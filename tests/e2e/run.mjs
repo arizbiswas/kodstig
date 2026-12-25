@@ -373,7 +373,7 @@ async function main() {
           await page.locator('.exercise-card .feedback.bad:has-text("Rad 1")').waitFor();
         }
         if (!(await page.locator('.exercise-card .feedback.good').isVisible())) await solveExercise(page, ex);
-        if (ex.type === 'findline' || ex.type === 'trace') assert(await page.locator('.exercise-card details.why-ok').isVisible(), 'Varför? efter rätt svar');
+        if (ex.type === 'findline' || ex.type === 'trace') assert(await page.locator('.exercise-card details.why-ok, .exercise-card .feedback.good .fb-detail').first().isVisible(), 'Varför? eller förklaringen efter rätt svar');
         await page.locator('[data-next]').click();
       }
       assert(sawTrace && sawFind, 'lektionen har Spåra och Hitta raden');
@@ -1742,6 +1742,92 @@ async function main() {
       await sec.locator('a[href="#/utveckling?visa=marken"]').click();
       await page.locator('#marken[open]').waitFor();
       eq(page.errors.length, 0, page.errors.join('; '));
+      await context.close();
+    });
+
+    await check('Vilja fortsätta: mobil lektion, slutskärm och lärstig', async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      page.errors = [];
+      page.on('pageerror', (e) => page.errors.push(e.message));
+      await page.goto(BASE);
+      await page.locator('.hero [data-guest]').click();
+      await page.locator('#learn-h').waitFor();
+      // Ny användare: nästa lektion står före brädet.
+      const order = await page.evaluate(() => { const n = document.querySelector('.next-card').getBoundingClientRect().top; const b = document.querySelector('.board').getBoundingClientRect().top; return n < b; });
+      assert(order, 'nästa-kortet ligger före brädet på mobil');
+      eq(await page.locator('.next-slot .mission-card').count(), 0, 'uppdraget ligger inte i nästa-kortet');
+      // Pixelvärlden är märkt som bonus.
+      assert(await page.locator('.station.s-bonus .station-num:has-text("Bonus")').count(), 'Pixelvärlden är bonus');
+      // Dagsmålet visas med siffror på mobil.
+      assert(await page.locator('.topbar .hud-goal .hud-num').isVisible(), 'dagsmålets siffror syns');
+      await page.goto(`${BASE}#/lektion/py-print`);
+      await page.locator('[data-warm-skip], [data-start]').first().waitFor();
+      assert(!(await page.locator('.topbar').isVisible()), 'rubrikraden är dold i lektionen');
+      if (await page.locator('[data-warm-skip]').isVisible()) await page.locator('[data-warm-skip]').click();
+      // Börja öva syns utan att man rullar.
+      const startBox = await page.locator('[data-start]').boundingBox();
+      assert(startBox && startBox.y + startBox.height <= 844, `Börja öva syns direkt (${startBox && startBox.y})`);
+      await page.locator('[data-start]').click();
+      await page.locator('.exercise-card').waitFor();
+      const lesson = LESSON_BY_ID.get('py-print');
+      // Första snabba frågan: Varför? att öppna. Nästa: förklaringen direkt.
+      let quick = 0;
+      for (let n = 0; n < lesson.sequence.length; n++) {
+        const i = Number(await page.locator('.exercise-card').getAttribute('data-i'));
+        const ex = lesson.exercises[i];
+        await solveExercise(page, ex);
+        if (ex.type === 'choice' && lesson.exercises[i].explain) {
+          quick++;
+          if (quick === 1) assert(await page.locator('.exercise-card details.why-ok').isVisible(), 'första gången: säg det med egna ord');
+          else assert(await page.locator('.exercise-card .feedback.good p.fb-detail').isVisible() && !(await page.locator('.exercise-card details.why-ok').count()), 'sedan: förklaringen direkt');
+        }
+        await page.locator('[data-next]').click();
+        if (await page.locator('dialog.celebrate').isVisible()) break;
+      }
+      assert(quick >= 2, 'minst två flervalsfrågor');
+      const dlg = page.locator('dialog.celebrate');
+      await dlg.waitFor();
+      const next = await dlg.locator('.celebrate-next').textContent();
+      assert(next.includes('Variabler') && /cirka \d+ minuter/.test(next), next);
+      eq(await dlg.locator('.btn.primary').count(), 1, 'en huvudknapp');
+      await dlg.locator('[data-primary]').click();
+      await page.waitForURL(/lektion\/py-var/);
+      eq(page.errors.length, 0, page.errors.join('; '));
+      await context.close();
+    });
+
+    await check('Kodfält: felraden markeras på rätt rad även när symbolraden döljs', async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(BASE);
+      await page.locator('.hero [data-guest]').click();
+      await page.locator('#learn-h').waitFor();
+      await finishLesson(page, 'py-print').catch(() => {});
+      await page.goto(`${BASE}#/lektion/py-var`);
+      await startPractice(page);
+      const lesson = LESSON_BY_ID.get('py-var');
+      for (let n = 0; n < lesson.sequence.length; n++) {
+        const i = Number(await page.locator('.exercise-card').getAttribute('data-i'));
+        if (lesson.exercises[i].type === 'code') break;
+        await solveExercise(page, lesson.exercises[i]);
+        await page.locator('[data-next]').click();
+      }
+      const ta = page.locator('.exercise-card textarea');
+      await ta.tap();
+      await ta.fill('x = 1\nprint(Jag heter Milo)');
+      await page.locator('.exercise-card [data-check]').click();
+      await page.locator('.editor-hl').waitFor();
+      await page.waitForTimeout(700); // symbolraden döljs efter 400 ms
+      const off = await page.evaluate(() => {
+        const ta = document.querySelector('.exercise-card textarea');
+        const hl = document.querySelector('.editor-hl');
+        const lh = parseFloat(getComputedStyle(ta).lineHeight);
+        const pad = parseFloat(getComputedStyle(ta).paddingTop);
+        const want = ta.getBoundingClientRect().top + pad + lh - ta.scrollTop;
+        return Math.abs(hl.getBoundingClientRect().top - want);
+      });
+      assert(off < 3, `markeringen är ${off} px fel`);
       await context.close();
     });
 

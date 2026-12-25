@@ -237,3 +237,20 @@ Läget efter läroplansutbyggnaden samma dag (commit 1af57c5): 130 lektioner, 72
 - [x] Låsta märken med räknare visar hur långt man har kommit ("4 av 10"), och "Snart upplåsta" visar de tre närmaste.
 - [x] Ett nytt märke visas en gång: på lektionens slutskärm, annars som en notis. Upplåsta märken sparas i profilen med datum (fältet `badges`), följer med mellan enheter och kan aldrig förloras. Gamla profiler får sina redan förtjänade märken tyst, utan en hög notiser.
 - [x] Samma regler som förut: märken är saker man har gjort, aldrig något man har missat. Ingen tidsgräns, inga säsongsmärken och ingen jämförelse med andra.
+
+## Vilja fortsätta (25 december 2026)
+
+zira bad om en genomgång av hela appen med målet att den ska vara så lätt och rolig att man bara vill fortsätta. Appen användes som tre personer (en 12-åring som aldrig kodat, en stressad vuxen med fem minuter och någon som kommer tillbaka efter en veckas paus), på mobil och dator, i båda temana och i mörkt läge. Det mesta från expertgranskningen var redan lagat. De tio viktigaste sakerna som fanns kvar:
+
+- [x] **Lektionen på mobil får hela skärmen.** Appens rubrikrad göms under lektionen. Krysset i lektionsraden leder tillbaka.
+- [x] **Svarsraden längst ner säger inte samma sak två gånger.** På smal skärm visar den bara en ikon och knapparna, eftersom beskedet redan står ovanför. Inget radbryts längre till tre rader.
+- [x] **Förklaringen efter rätt svar syns direkt.** "Säg det med egna ord först" kommer en gång per lektion, sedan står förklaringen ("Därför: …") utan ett extra tryck.
+- [x] **Felmarkeringen i kodfältet hamnar på rätt rad.** På mobil hamnade den en rad för lågt när symbolraden försvann (bugg).
+- [x] **Nästa lektion först på lärstigen på mobil.** Man ser Fortsätt direkt, i stället för att rulla förbi lektionerna som redan är klara. Uppdraget ligger nu bland de andra korten.
+- [x] **Slutskärmen har ett enda nästa steg.** Ett kort med nästa lektions namn, hur lång tid den tar och vad man får göra, och en stor knapp Fortsätt. "Klar för nu, till lärstigen" ligger lugnt under.
+- [x] **Ordningspusslet på mobil är kompaktare.** Varje kodrad tar en rad i stället för två.
+- [x] **Börja öva syns alltid på mobil.** Knappen ligger kvar längst ner medan man läser.
+- [x] **Pixelvärlden är märkt som bonus.** Den såg ut som nästa kapitel mitt bland de låsta.
+- [x] **Dagsmålet visar siffror på mobil** ("3/10"), så att ringen i rubrikraden förklarar sig själv.
+
+Kvar till senare: lektionerna längre in är 14–16 minuter, vilket är långt för den som bara har fem minuter. Det kräver att innehållet delas upp, och bör vänta på pilottestet.
