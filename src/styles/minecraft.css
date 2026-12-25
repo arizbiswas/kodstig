@@ -304,6 +304,7 @@
 [data-theme="minecraft"] .lesson-progress .seg.cur { box-shadow: inset 0 0 0 2px #ffd34d; }
 [data-theme="minecraft"] .lesson-top { background: linear-gradient(rgb(21 17 12 / 94%), rgb(21 17 12 / 94%)), var(--tx-deep) 0 0 / 64px 64px; }
 [data-theme="minecraft"] .answer-bar { background: var(--stone-panel); border-top: 3px solid var(--edge); }
+[data-theme="minecraft"] .card.read .start-row { background: var(--stone-panel); border-top: 3px solid var(--edge); }
 [data-theme="minecraft"] .answer-bar.is-good { background: linear-gradient(rgb(30 58 24 / 92%), rgb(30 58 24 / 92%)), var(--tx-grass) 0 0 / 64px 64px; color: #c9f7b0; }
 [data-theme="minecraft"] .answer-bar.is-bad { background: #4a3a12; color: #ffe08a; }
 [data-theme="minecraft"] .exercise .feedback.bad { background: #4a3a12; color: #ffe08a; }

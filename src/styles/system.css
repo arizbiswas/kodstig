@@ -92,13 +92,18 @@ h3 { font-size: var(--fs-3); }
 .goal-ring .gr-check { fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .hud-mobile { gap: 0; }
 .hud-mobile .hud-item { padding: .2rem .35rem; font-size: .88rem; }
-.hud-mobile .hud-goal .hud-num, .hud-mobile .hud-xp small { display: none; }
+/* Dagsmålet visas som "3/10" bredvid ringen även på mobil, så att ringen förklarar sig själv. */
+.hud-mobile .hud-goal small, .hud-mobile .hud-xp small { display: none; }
+.hud-mobile .hud-goal { gap: .2rem; }
+.hud-mobile .hud-goal .goal-ring { width: 24px; height: 24px; }
+@media (max-width: 380px) { .hud-mobile .hud-goal .hud-num { display: none; } }
 @media (max-width: 360px) { .hud-mobile .hud-xp { display: none; } }
 
 /* ---------- Lärstigen som spelbräde ---------- */
 .board-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 1.4rem; align-items: start; margin-bottom: 2rem; }
 .board-side { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 4.2rem; }
 .board-side .side-cards { display: flex; flex-direction: column; gap: 1rem; }
+.side-cards > div:empty { display: none; }
 .board { background: linear-gradient(180deg, color-mix(in srgb, var(--track, var(--accent)) 9%, var(--surface)) 0, var(--surface) 160px); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.1rem 1.1rem 1.6rem; }
 [data-tc="python"] { --track: var(--track-python); }
 [data-tc="csharp"] { --track: var(--track-csharp); }
@@ -161,6 +166,12 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 @media (max-width: 900px) {
   .board-wrap { grid-template-columns: 1fr; }
   .board-side { position: static; }
+  /* Mobil: nästa lektion först, så att Fortsätt syns utan att man rullar förbi
+     lektionerna som redan är klara. Brädet och de andra korten kommer sedan. */
+  .board-side { display: contents; }
+  .board-side .next-slot { order: -1; }
+  .board-side .next-slot:empty { display: none; }
+  .board-side .side-cards { order: 1; }
   .node-milo { width: 140px; }
   .node-milo .milo { width: 52px; }
 }
@@ -311,6 +322,14 @@ a.node-btn:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
 
 .milestone-banner { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius-sm); background: var(--gold-soft); color: var(--gold-ink); border: 2px solid var(--gold); }
 .celebrate-hook { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border-radius: var(--radius-sm); background: var(--accent-soft); }
+/* Slutskärmens nästa steg: ett kort med titel, tid och krok, och en enda stor knapp. */
+.celebrate-next { margin: var(--s-3) 0 var(--s-2); padding: var(--s-3) var(--s-4) var(--s-4); border-radius: var(--radius-sm); background: var(--surface); border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line)); text-align: center; }
+.celebrate-next .eyebrow { display: block; margin: 0; }
+.celebrate-next-title { margin: 2px 0 0; font-size: 1.15rem; }
+.celebrate-next .celebrate-hook { margin: var(--s-1) 0 var(--s-3); padding: 0; background: none; }
+.celebrate-next .btn.primary { width: 100%; justify-content: center; }
+.celebrate-later { margin: 0; text-align: center; }
+.celebrate-later .btn { font-size: .92rem; }
 .celebrate-hook .eyebrow { display: block; margin-bottom: 2px; }
 .celebrate-remind { margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); border: 2px dashed var(--line); border-radius: var(--radius-sm); }
 .celebrate-remind h3 { margin: 0 0 var(--s-1); }

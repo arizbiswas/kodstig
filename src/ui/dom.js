@@ -119,8 +119,11 @@ export function codeEditor({ value = '', lang = 'python', label = 'Kod', onInput
   // Raden visas medan man skriver. Den döljs med en kort fördröjning så att sidan
   // inte hoppar under fingret när man trycker på en knapp under kodfältet.
   let hideTimer = null;
-  wrap.addEventListener('focusin', () => { clearTimeout(hideTimer); wrap.classList.add('is-typing'); });
-  wrap.addEventListener('focusout', () => { clearTimeout(hideTimer); hideTimer = setTimeout(() => { if (!wrap.contains(document.activeElement)) wrap.classList.remove('is-typing'); }, 400); });
+  // Symbolraden flyttar kodfältet när den visas eller döljs, så en markerad rad
+  // (till exempel raden med felet) placeras om efteråt.
+  const setTyping = (on) => { wrap.classList.toggle('is-typing', on); placeHl(); };
+  wrap.addEventListener('focusin', () => { clearTimeout(hideTimer); setTyping(true); });
+  wrap.addEventListener('focusout', () => { clearTimeout(hideTimer); hideTimer = setTimeout(() => { if (!wrap.contains(document.activeElement)) setTyping(false); }, 400); });
   // Knapparna tar inte fokus från textfältet, så mobilens tangentbord stannar uppe.
   const keyRow = wrap.querySelector('.key-row');
   keyRow.addEventListener('pointerdown', (e) => { if (e.target.closest('.key')) e.preventDefault(); });

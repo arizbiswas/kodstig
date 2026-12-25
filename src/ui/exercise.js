@@ -29,7 +29,7 @@ const SOLUTION_AFTER = 2;
 // eller när man har tänkt en stund.
 const HINT_WAIT_MS = 15000;
 
-export function renderExercise(ex, { lang, saved, solved = false, onChange, onSolved, onAttempt, onAskWhy = null, soundOn = () => true, idPrefix = 'ex', example = '' }) {
+export function renderExercise(ex, { lang, saved, solved = false, onChange, onSolved, onAttempt, onAskWhy = null, askWhy: askWhyFirst = () => false, soundOn = () => true, idPrefix = 'ex', example = '' }) {
   const isCode = ex.type === 'code' || ex.type === 'debug';
   const isWorld = ex.type === 'world';
   const isGame = ex.type === 'game';
@@ -217,10 +217,12 @@ export function renderExercise(ex, { lang, saved, solved = false, onChange, onSo
     }
     // Med en liten miss räcker den: ingen extra ledtråd under.
     const detail = res.ok ? res.detail : small ? null : firstHint(res);
-    // Snabba frågor: "Varför?" efter rätt svar. Eleven tänker först och öppnar sedan förklaringen.
-    const askWhy = res.ok && detail && ['choice', 'fill', 'order', 'findline', 'trace'].includes(ex.type);
+    // Snabba frågor: "Varför?" efter rätt svar, men bara en gång per lektion (den som
+    // anropar bestämmer). Annars står förklaringen direkt, så att man slipper ett extra tryck.
+    const quick = ['choice', 'fill', 'order', 'findline', 'trace'].includes(ex.type);
+    const askWhy = res.ok && detail && quick && askWhyFirst();
     if (askWhy) html += `<details class="why-ok"><summary><strong>Varför stämmer det?</strong> Säg det med egna ord först, öppna sedan.</summary><p class="fb-detail">${prompt(detail)}</p></details>`;
-    else if (detail) html += `<p class="fb-detail">${res.ok ? '<strong>Därför fungerar det:</strong> ' : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
+    else if (detail) html += `<p class="fb-detail">${res.ok ? `<strong>${quick ? 'Därför:' : 'Därför fungerar det:'}</strong> ` : '<strong>Ledtråd 1:</strong> '}${prompt(detail)}</p>`;
     // Rätt med egen kod: visa vårt förslag också, för det finns ofta flera bra sätt.
     if (res.ok && (isCode || isSql || ex.type === 'web') && ex.solution && editor && norm(editor.value) !== norm(ex.solution)) {
       html += `<details class="compare"><summary>Jämför med vårt förslag</summary>

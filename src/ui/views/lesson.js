@@ -214,7 +214,7 @@ export function render(ctx, lessonId, params = {}) {
         <ul>${tips.map((t) => `<li>${inline(t)}</li>`).join('')}</ul>
         <p class="tiny muted">Inget kan gå sönder. Ändra, kör och se vad som händer. Återställ tar tillbaka exemplet.</p>
       </section>` : ''}
-      <div class="row end"><button class="btn primary" type="button" data-start>${Object.keys(state.solved).length ? 'Fortsätt öva' : 'Börja öva'}</button></div>
+      <div class="row end start-row"><button class="btn primary" type="button" data-start>${Object.keys(state.solved).length ? 'Fortsätt öva' : 'Börja öva'}</button></div>
     </article>`;
     const ifr = stage.querySelector('iframe');
     // SQL: tabellerna laddas första gången de fälls ut (toggle bubblar inte, så lyssna direkt).
@@ -254,6 +254,7 @@ export function render(ctx, lessonId, params = {}) {
     }
   };
   let readStage = null;
+  let whyAsked = false;
 
   const showExercise = (pos) => {
     if (current && current.destroy) current.destroy();
@@ -290,6 +291,8 @@ export function render(ctx, lessonId, params = {}) {
     if (state.solved[i]) setBar('good', '<span class="ab-icon" aria-hidden="true">✓</span> Klar');
     current = renderExercise(ex, {
       onAskWhy: () => ctx.openMilo({ attach: true, prefill: 'Varför blev det fel? Ge mig en ledtråd, inte svaret.' }),
+      // "Säg det med egna ord först" en gång per lektion. Sedan står förklaringen direkt.
+      askWhy: () => (whyAsked ? false : (whyAsked = true)),
       lang: lesson.lang,
       saved: state.answers[i],
       solved: !!state.solved[i],
@@ -482,9 +485,10 @@ export function render(ctx, lessonId, params = {}) {
       badges: newBadges,
       days: after.daysCoded ? { n: after.daysCoded, streak: after.streak, streakOn: pref(store.state, 'streak') } : null,
       hook: next ? hookFor(next.id) : null,
+      next: next ? { title: next.title, minutes: lessonMinutes(next) } : null,
       soundOn: () => pref(store.state, 'sound'),
-      primary: next ? { label: `Nästa: ${next.title}`, onClick: () => ctx.navigate(`/lektion/${next.id}`) } : { label: 'Till lärstigen', onClick: () => ctx.navigate('/lar') },
-      secondary: next ? { label: 'Till lärstigen', onClick: () => ctx.navigate(`/lar?kapitel=${chapter.id}`) } : null,
+      primary: next ? { label: 'Fortsätt', ariaLabel: `Fortsätt med ${next.title}`, onClick: () => ctx.navigate(`/lektion/${next.id}`) } : { label: 'Till lärstigen', onClick: () => ctx.navigate('/lar') },
+      secondary: next ? { label: 'Klar för nu, till lärstigen', onClick: () => ctx.navigate(`/lar?kapitel=${chapter.id}`) } : null,
     });
     state.step = 0; state.answers = {}; state.solved = {};
     updateBar();

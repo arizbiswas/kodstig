@@ -303,6 +303,8 @@ legend { padding: 0; margin-bottom: .4em; font-weight: 600; }
 .station.s-locked .station-node { background: var(--locked); }
 .station.s-skipped .station-node { background: color-mix(in srgb, var(--done) 55%, var(--surface)); }
 .station.s-locked .station-title { color: var(--muted); }
+.station.s-bonus .station-node { background: var(--surface); color: var(--gold); border: 2px dashed color-mix(in srgb, var(--gold) 70%, var(--line)); font-size: 1.4rem; }
+.station.s-bonus .station-btn { border-style: dashed; }
 .station.active .station-btn { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
 @media (hover: hover) { .station-btn:hover { border-color: var(--accent); } }
 .chapter-panel { margin-top: 1.4rem; }
@@ -352,11 +354,12 @@ legend { padding: 0; margin-bottom: .4em; font-weight: 600; }
 /* Långa rader bryts med hängande indrag i stället för att klippas på mobil. */
 .order-head { align-items: center; }
 .order-answer li { flex-wrap: wrap; }
-.order-line { flex: 1 1 15rem; }
+.order-line { flex: 1 1 9rem; }
 .order-tools { margin-left: auto; }
 .order-answer li.order-empty { color: var(--code-text); opacity: .85; }
 .order-tools { display: flex; gap: .2rem; flex: none; }
 .order-tools .btn { min-width: 2.4rem; min-height: 2.4rem; padding: 0 .5rem; }
+@media (max-width: 560px) { .order-tools .btn { min-width: 2.2rem; min-height: 2.2rem; padding: 0 .3rem; } .order-tools { gap: .15rem; } }
 .order-pool { display: flex; flex-direction: column; gap: .35rem; }
 .order-pick { text-align: left; padding: .6rem .8rem; min-height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; overflow-x: auto; }
 .order-pick:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -798,6 +801,14 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
   body.focus-lesson .milo-panel { bottom: calc(8px + env(safe-area-inset-bottom)); }
   body.focus-lesson .toasts { bottom: 96px; }
   .lesson-top { top: 57px; }
+  /* Fokusläge: appens rubrikrad göms under lektionen, så övningen börjar högre upp.
+     Krysset i lektionsraden leder tillbaka. */
+  body.focus-lesson .topbar { display: none; }
+  body.focus-lesson .lesson-top { top: 0; }
+  body.focus-lesson .main { padding-top: .4rem; }
+  /* Läs och prova: knappen till övningarna ligger kvar längst ner medan man läser. */
+  .card.read .start-row { position: sticky; bottom: 0; z-index: 4; margin: 1rem -.4rem -.4rem; padding: .7rem .4rem calc(.7rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .card.read .start-row .btn { flex: 1 1 auto; justify-content: center; }
   .lesson-tools [data-milo-lesson] { display: none; }
   .lesson-tools [data-help] { padding: .35rem .7rem; }
   .lesson-tools .help-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -815,7 +826,12 @@ a.track-btn { text-decoration: none; color: inherit; justify-content: center; }
 .answer-bar.is-bad .ab-icon { background: #e0b44a; color: #fff; }
 .answer-bar.is-good, .answer-bar.is-bad { animation: bar-in .28s ease-out; }
 @keyframes bar-in { from { transform: translateY(12px); opacity: .4; } to { transform: none; opacity: 1; } }
-@media (max-width: 560px) { .answer-status { font-size: .9rem; } }
+@media (max-width: 560px) {
+  /* Samma besked står redan i återkopplingen ovanför. På smal skärm visar raden bara
+     en ikon och knapparna, så att inget radbryts till tre rader. */
+  .answer-status { font-size: 0; flex: 1 1 auto; }
+  .answer-status .ab-icon { font-size: .95rem; }
+}
 
 /* Fel svar: mjuk ton, aldrig röd larmkänsla. */
 .exercise .feedback.bad { background: var(--warn-soft); color: #5c4300; }
